@@ -1,0 +1,183 @@
+use super::*;
+
+pub enum Alignment {
+    Start,
+    Center,
+    End,
+}
+
+fn max(a: Size, b: Size) -> Size {
+    Size::new(a.w.max(b.w), a.h.max(b.h))
+}
+
+pub struct MinSize<W> {
+    pub(crate) widget: W,
+    pub(crate) offset: Vec2D,
+    pub(crate) alignment: Alignment,
+    pub(crate) size: Size<Option<f32>>,
+}
+
+impl<T, W> Widget<T> for MinSize<W>
+where
+    T: Application,
+    W: Widget<T>,
+{
+    fn event(
+        &mut self,
+        event: &Event,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.event(event, cx, data)
+    }
+    fn update(
+        &mut self,
+        flags: &<T as Application>::Flags,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.update(flags, cx, data)
+    }
+    fn lifecycle(
+        &mut self,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.lifecycle(event, idents, cx, data)
+    }
+    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        let size = Size::new(
+            self.size.w.unwrap_or(bc.min.w),
+            self.size.h.unwrap_or(bc.min.h),
+        );
+        let min_size = self.widget.layout(&bc.with_min(size.w, size.h), cx);
+        self.offset = match self.alignment {
+            Alignment::Start => Vec2D::new(0., 0.),
+            Alignment::Center => Vec2D::new((size.w - min_size.w) / 2., (size.h - min_size.h) / 2.),
+            Alignment::End => Vec2D::new(size.w - min_size.w, size.h - min_size.h),
+        };
+        max(min_size, size)
+    }
+    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+        self.widget
+            .paint(&rect.translate(self.offset).crop(rect), cx, scene)
+    }
+}
+
+pub struct MaxSize<W> {
+    pub(crate) widget: W,
+    pub(crate) offset: Vec2D,
+    pub(crate) alignment: Alignment,
+    pub(crate) size: Size<Option<f32>>,
+}
+
+impl<T, W> Widget<T> for MaxSize<W>
+where
+    T: Application,
+    W: Widget<T>,
+{
+    fn event(
+        &mut self,
+        event: &Event,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.event(event, cx, data)
+    }
+    fn update(
+        &mut self,
+        flags: &<T as Application>::Flags,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.update(flags, cx, data)
+    }
+    fn lifecycle(
+        &mut self,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.lifecycle(event, idents, cx, data)
+    }
+    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        let size = Size::new(
+            self.size.w.unwrap_or(bc.max.w),
+            self.size.h.unwrap_or(bc.max.h),
+        );
+        let max_size = self.widget.layout(&bc.with_max(size.w, size.h), cx);
+        self.offset = match self.alignment {
+            Alignment::Start => Vec2D::new(0., 0.),
+            Alignment::Center => Vec2D::new((size.w - max_size.w) / 2., (size.h - max_size.h) / 2.),
+            Alignment::End => Vec2D::new(size.w - max_size.w, size.h - max_size.h),
+        };
+        max(max_size, size)
+    }
+    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+        self.widget
+            .paint(&rect.translate(self.offset).crop(rect), cx, scene)
+    }
+}
+
+pub struct FixedSize<W> {
+    pub(crate) widget: W,
+    pub(crate) offset: Vec2D,
+    pub(crate) alignment: Alignment,
+    pub(crate) size: Size<Option<f32>>,
+}
+
+impl<T, W> Widget<T> for FixedSize<W>
+where
+    T: Application,
+    W: Widget<T>,
+{
+    fn event(
+        &mut self,
+        event: &Event,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.event(event, cx, data)
+    }
+    fn update(
+        &mut self,
+        flags: &<T as Application>::Flags,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.update(flags, cx, data)
+    }
+    fn lifecycle(
+        &mut self,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<T>,
+        data: &mut T,
+    ) -> Flags<<T as Application>::Flags> {
+        self.widget.lifecycle(event, idents, cx, data)
+    }
+    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        let size = Size::new(
+            self.size.w.unwrap_or(bc.max.w),
+            self.size.h.unwrap_or(bc.max.h),
+        );
+        let fixed_size = self
+            .widget
+            .layout(&BoxConstraints::tight(size.w, size.h), cx);
+        self.offset = match self.alignment {
+            Alignment::Start => Vec2D::new(0., 0.),
+            Alignment::Center => {
+                Vec2D::new((size.w - fixed_size.w) / 2., (size.h - fixed_size.h) / 2.)
+            }
+            Alignment::End => Vec2D::new(size.w - fixed_size.w, size.h - fixed_size.h),
+        };
+        max(fixed_size, size)
+    }
+    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+        self.widget
+            .paint(&rect.translate(self.offset).crop(rect), cx, scene)
+    }
+}

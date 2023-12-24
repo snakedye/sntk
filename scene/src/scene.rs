@@ -1,0 +1,328 @@
+use crate::{
+    alloc::{Alloc, Element},
+    id::Id,
+    rect::Rect,
+    shader::Shader,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Damage {
+    id: Id,
+    rect: Rect,
+}
+
+impl Damage {
+    fn new(id: Id, rect: Rect) -> Self {
+        Damage { id, rect }
+    }
+}
+
+pub struct Scene<T> {
+    index: usize,
+    alloc: Alloc<T>,
+    damage: Vec<Damage>,
+}
+
+impl<T> Scene<T> {
+    pub fn new(alloc: Alloc<T>) -> Self {
+        Self {
+            index: 0,
+            alloc,
+            damage: Vec::new(),
+        }
+    }
+    fn current_id(&self) -> Id {
+        Id::new(self.index)
+    }
+    fn insert(&mut self, element: Element<T>) -> (Id, Option<Damage>)
+    where
+        T: PartialEq,
+    {
+        let id = self.current_id();
+        self.index += 1;
+        if let Some(p_element) = self.alloc.get(id) {
+            if element.ne(&p_element) {
+                let damage = Damage::new(id, p_element.rect().merge(&element.rect()));
+                self.alloc.insert(id, element);
+                return (id, Some(damage));
+            } else {
+                return (id, None);
+            }
+        } else {
+            return (self.alloc.push(element), None);
+        }
+    }
+    fn is_dirty(&self, id: Id) -> bool {
+        if let Some((damage_id, element)) = self.damage.last().map(|d| d.id).zip(self.alloc.get(id))
+        {
+            if id.raw() > damage_id.raw() {
+                return self.is_dirty(element.parent());
+            } else if id == damage_id {
+                return true;
+            }
+        }
+        false
+    }
+    /// A reference to the [`Alloc`] backing the [`Scene`].
+    pub fn alloc(&self) -> &Alloc<T> {
+        &self.alloc
+    }
+    /// Create a [`SceneBuilder`].
+    pub fn builder(&mut self) -> SceneBuilder<T> {
+        self.index = 0;
+        SceneBuilder {
+            parent: Id::ROOT,
+            scene: self,
+        }
+    }
+    fn clear_inner<C>(&self, id: Id, canvas: &mut C, rect: Rect)
+    where
+        T: Shader<C>,
+    {
+        if let Some((parent, id)) = self
+            .alloc
+            .get(id)
+            .map(|e| e.parent())
+            .and_then(|id| self.alloc.get(id).zip(Some(id)))
+        {
+            let shader = parent.as_ref();
+            if !shader.is_opaque() {
+                self.clear_inner(id, canvas, rect);
+            }
+            shader.clear(canvas, rect);
+        }
+    }
+    pub fn get_damage(&mut self) -> impl Iterator<Item = Rect> + '_ {
+        self.damage.drain(0..).map(|d| d.rect)
+    }
+    pub fn clear<C>(&self, canvas: &mut C)
+    where
+        T: Shader<C>,
+    {
+        for damage in self.damage.iter() {
+            self.clear_inner(damage.id, canvas, damage.rect)
+        }
+    }
+    pub fn paint<C>(&self, canvas: &mut C)
+    where
+        T: Shader<C>,
+    {
+        for damage in self.damage.iter() {
+            for element in self.alloc.branch_iter(damage.id) {
+                element.as_ref().paint(canvas, element.rect());
+            }
+        }
+    }
+    pub fn full_paint<C>(&self, canvas: &mut C)
+    where
+        T: Shader<C>,
+    {
+        for element in self.alloc.branch_iter(Id::ROOT) {
+            element.as_ref().paint(canvas, element.rect());
+        }
+    }
+}
+
+/// An helper type to build and replace [`Element`] of the [`Scene`].
+pub struct SceneBuilder<'a, T> {
+    parent: Id,
+    scene: &'a mut Scene<T>,
+}
+
+impl<'a, T> SceneBuilder<'a, T> {
+    pub fn fork_at<'c>(&'c mut self, parent: Id) -> SceneBuilder<'c, T>
+    where
+        'a: 'c,
+    {
+        SceneBuilder {
+            parent,
+            scene: self.scene,
+        }
+    }
+    pub fn fork<'c>(&'c mut self) -> SceneBuilder<'c, T>
+    where
+        'a: 'c,
+    {
+        SceneBuilder {
+            parent: Id::new(self.scene.index.saturating_sub(1)),
+            scene: self.scene,
+        }
+    }
+    pub fn map<'c, F, U>(&'c mut self, f: F) -> U
+    where
+        'a: 'c,
+        F: FnOnce(SceneBuilder<'c, T>) -> U,
+    {
+        let sb = SceneBuilder {
+            parent: Id::new(self.scene.index.saturating_sub(1)),
+            scene: self.scene,
+        };
+        f(sb)
+    }
+    pub fn insert(&mut self, rect: Rect, texture: T) -> Id
+    where
+        T: PartialEq,
+    {
+        let element = Element::new(self.parent, rect, texture);
+        let (id, damage) = self.scene.insert(element);
+        if let Some(damage) = damage.filter(|_| !self.scene.is_dirty(id)) {
+            self.scene.damage.push(damage);
+        }
+        id
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scene_tree() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let mut scene_builder = scene.builder();
+
+        scene_builder.insert(Rect::UNBOUNDED, 0);
+        scene_builder.insert(Rect::UNBOUNDED, 21);
+        let mut builder_a = SceneBuilder::fork_at(&mut scene_builder, Id::new(1));
+        builder_a.insert(Rect::UNBOUNDED, 2);
+        builder_a.insert(Rect::UNBOUNDED, 3);
+        scene_builder.insert(Rect::UNBOUNDED, 4);
+
+        assert_eq!(
+            Some(Id::new(1)),
+            scene.alloc.get(Id::new(3)).map(|e| e.parent())
+        );
+
+        assert_eq!(
+            Some(&21),
+            scene
+                .alloc
+                .get(Id::new(3))
+                .and_then(|e| scene.alloc.get(e.parent()))
+                .map(|e| e.as_ref())
+        );
+    }
+
+    #[test]
+    fn scene_damage() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..4 {
+            scene_builder.insert(Rect::UNBOUNDED, i);
+        }
+        let mut builder_a = scene_builder.fork_at(Id::new(3));
+        builder_a.insert(Rect::UNBOUNDED, 2);
+
+        let mut scene_builder = scene.builder();
+
+        scene_builder.insert(Rect::UNBOUNDED, 0);
+        scene_builder.insert(Rect::UNBOUNDED, 1);
+        scene_builder.insert(Rect::UNBOUNDED, 1);
+        scene_builder.insert(Rect::UNBOUNDED, 5);
+
+        println!("{:?}", scene.damage);
+
+        assert_eq!(Id::new(2), scene.damage[0].id);
+        assert_eq!(Id::new(3), scene.damage[1].id);
+    }
+
+    #[test]
+    fn iter_branch() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..4 {
+            scene_builder.insert(Rect::UNBOUNDED, i);
+        }
+        let mut builder_a = scene_builder.fork_at(Id::new(3));
+        for i in 0..3 {
+            builder_a.insert(Rect::UNBOUNDED, i);
+        }
+        for i in 0..2 {
+            scene_builder.insert(Rect::UNBOUNDED, i);
+        }
+
+        let count = scene.alloc.branch_iter(Id::new(3)).count();
+
+        assert_eq!(4, count);
+    }
+
+    #[test]
+    fn scene_is_dirty_nested() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..4 {
+            scene_builder.insert(Rect::UNBOUNDED, i);
+        }
+        let mut builder_a = scene_builder.fork_at(Id::new(3));
+        builder_a.insert(Rect::UNBOUNDED, 2);
+        scene_builder.insert(Rect::UNBOUNDED, 5);
+
+        let mut scene_builder = scene.builder();
+
+        scene_builder.insert(Rect::UNBOUNDED, 0);
+        scene_builder.insert(Rect::UNBOUNDED, 1);
+        scene_builder.insert(Rect::UNBOUNDED, 2);
+        scene_builder.insert(Rect::UNBOUNDED, 5);
+
+        let id = Id::new(4);
+
+        println!("{:?}", scene.damage);
+        println!("{:#?}", scene.alloc.get(id));
+
+        assert_eq!(true, scene.is_dirty(id));
+    }
+
+    #[test]
+    fn scene_builder_map() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let mut scene_builder = scene.builder();
+        for i in 0..5 {
+            scene_builder.insert(Rect::UNBOUNDED, i);
+            scene_builder.map(|mut builder| {
+                for j in 1..5 {
+                    builder.insert(Rect::UNBOUNDED, j);
+                }
+            });
+        }
+
+        println!("{:#?}", scene.alloc);
+
+        assert_eq!(scene.alloc().iter().count(), 25);
+    }
+
+    #[test]
+    fn scene_is_dirty_multiple() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..5 {
+            scene_builder.insert(Rect::UNBOUNDED, i);
+        }
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..3 {
+            scene_builder.insert(Rect::UNBOUNDED, i);
+        }
+        for i in 3..5 {
+            scene_builder.insert(Rect::UNBOUNDED, 1);
+        }
+
+        assert_eq!(scene.damage.len(), 2);
+    }
+}

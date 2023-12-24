@@ -1,0 +1,16 @@
+[package]
+name = "sntk"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+#
+[workspace]
+members=["./sntk-core", "./scene", "./renderer"]
+
+[dependencies]
+bitflags = "2.4.1"
+scene = { path="./scene/" }
+renderer = { path="./renderer/" }
+sntk-core = { path="./sntk-core/" }
+vanilla = { git="https://gitlab.com/snakedye/vanilla.git" }
