@@ -1,72 +1,39 @@
-use sntk_core::window::WindowHandle;
+use crate::platform::wayland::WaylandContext;
+use sntk_core::widget::Application;
 use vanilla::{
-    smithay_client_toolkit::reexports::calloop::channel::Sender, window::toplevel::TopLevelBuilder,
+    smithay_client_toolkit::reexports::calloop::{channel, EventLoop},
+    window::manager::{GenericWindowManager, WindowBuilder},
+    Client,
 };
 
-mod context;
-mod toplevel;
+pub mod wayland;
 
-pub use context::WaylandContext;
-pub use toplevel::TopLevel;
+pub type StandardClient<T> = Client<GenericWindowManager<WaylandContext<T>>>;
 
-type WindowAdapter<T> = Sender<WindowBuilder<T>>;
+pub fn init_client<T>(data: T) -> (EventLoop<'static, StandardClient<T>>, StandardClient<T>)
+where
+    T: 'static + Application,
+    T::StyleSheet: Default,
+{
+    let (adapter, chan) = channel::channel(); // The channel should be inserted into the event_loop.
 
-pub enum WindowBuilder<T> {
-    TopLevel(TopLevelBuilder<TopLevel<T>>),
-}
+    let (event_loop, client) = Client::new(|display, _| {
+        GenericWindowManager::new(WaylandContext::new(&display.shm, adapter, data))
+    });
 
-/// A [`sntk_core::window::WindowHandle`] for Wayland.
-struct WaylandHandle<T> {
-    window: vanilla::window::WindowHandle,
-    adapter: WindowAdapter<T>,
-}
-
-impl<T> WaylandHandle<T> {
-    pub fn new(window: vanilla::window::WindowHandle, adapter: WindowAdapter<T>) -> Self {
-        Self { window, adapter }
-    }
-}
-
-impl<T> WindowHandle<T> for WaylandHandle<T> {
-    fn close(&self) {
-        self.window.close();
-    }
-    fn fullscreen(&self) {
-        self.window.fullscreen();
-    }
-    fn maximize(&self) {
-        self.window.maximize()
-    }
-    fn minimize(&self) {
-        self.window.minimize()
-    }
-    fn set_title(&self, title: String) {
-        self.window.set_title(title)
-    }
-    fn grab(&self, serial: u32) {
-        self.window._move(serial)
-    }
-    fn system_menu(&self, serial: u32, point: scene::rect::Point) {
-        self.window
-            .system_menu(serial, (point.x as i32, point.y as i32))
-    }
-    fn create_window(
-        &self,
-        window: sntk_core::window::Window,
-        widget: Box<dyn sntk_core::widget::Widget<T>>,
-    ) {
-        match window {
-            sntk_core::window::Window::Toplevel(toplevel) => {
-                let mut builder =
-                    TopLevelBuilder::new(TopLevel::new_inner(widget)).app_id(&toplevel.app_id);
-                builder.max_size = toplevel.max_size.map(|size| (size.w, size.h));
-                builder.min_size = toplevel.min_size.map(|size| (size.w, size.h));
-                self.adapter
-                    .send(WindowBuilder::TopLevel(builder))
-                    .expect("Failed to create toplevel!");
+    event_loop
+        .handle()
+        .insert_source(chan, move |event, _, client| {
+            if let channel::Event::Msg(builder) = event {
+                match builder {
+                    wayland::WindowBuilder::TopLevel(toplevel) => {
+                        client.create_window(toplevel.as_dyn());
+                    } //_ => {}
+                };
+                todo!("insert the window in the Client!")
             }
-            _ => {}
-        }
-        todo!()
-    }
+        })
+        .expect("Failed to insert channel!");
+
+    (event_loop, client)
 }

@@ -85,7 +85,7 @@ where
         );
         Size::new(w + self.style.border_width, h + self.style.border_width)
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
         let border = rectangle::Border::default()
             .color(self.style.border)
             .width(self.style.border_width)
@@ -97,7 +97,7 @@ where
         scene.map(|mut builder| {
             let rect = rect.pad(self.style.border_width);
             builder.insert(rect, background.into());
-            self.widget.paint(&rect, cx, &mut builder.fork())
+            self.widget.paint(&rect, &mut builder.fork())
         });
     }
 }

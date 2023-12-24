@@ -65,7 +65,7 @@ where
     ) -> sntk_core::Flags<<T as Application>::Flags> {
         self.widget.lifecycle(event, idents, cx, data)
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
-        self.widget.paint(rect, cx, scene)
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.widget.paint(rect, scene)
     }
 }

@@ -39,15 +39,32 @@ pub trait WindowHandle<T> {
     fn create_window(&self, window: Window, widget: Box<dyn Widget<T>>);
 }
 
+#[derive(Debug)]
 pub(crate) struct DummyWindow;
 
 impl<T> WindowHandle<T> for DummyWindow {
-    fn close(&self) {}
-    fn fullscreen(&self) {}
-    fn grab(&self, _serial: u32) {}
-    fn maximize(&self) {}
-    fn minimize(&self) {}
-    fn set_title(&self, _title: String) {}
-    fn system_menu(&self, _serial: u32, _point: Point) {}
-    fn create_window(&self, _: Window, _: Box<dyn Widget<T>>) {}
+    fn close(&self) {
+        eprintln!("{:?}: failed to close!", self)
+    }
+    fn fullscreen(&self) {
+        eprintln!("{:?}: failed to toggle fullscreen!", self)
+    }
+    fn grab(&self, _serial: u32) {
+        eprintln!("{:?}: failed to grab!", self)
+    }
+    fn maximize(&self) {
+        eprintln!("{:?}: failed to toggle maximize!", self)
+    }
+    fn minimize(&self) {
+        eprintln!("{:?}: failed to toggle minimize!", self)
+    }
+    fn set_title(&self, _title: String) {
+        eprintln!("{:?}: failed to set the title!", self)
+    }
+    fn system_menu(&self, _serial: u32, _point: Point) {
+        eprintln!("{:?}: failed to launch the system menu!", self)
+    }
+    fn create_window(&self, _: Window, _: Box<dyn Widget<T>>) {
+        eprintln!("{:?}: failed to create the window!", self)
+    }
 }

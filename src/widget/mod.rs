@@ -7,7 +7,7 @@ mod text;
 
 pub use sntk_core::widget::*;
 
-pub use {debug::*, div::*, text::*};
+pub use {constraints::*, debug::*, div::*, text::*};
 
 use renderer::scene::rect::{Rect, Size, Vec2D};
 

@@ -1,14 +1,10 @@
-use renderer::{shader::rectangle, FontCache};
+use renderer::shader::rectangle;
 use sntk::{
-    platform::{TopLevel, WaylandContext},
-    widget::{Div, DivStyle, Label, WidgetBuilder},
+    platform::{init_client, wayland::TopLevel},
+    widget::{DivStyle, Label, WidgetBuilder},
 };
 use sntk_core::widget::{Map, Widget};
-use vanilla::{
-    smithay_client_toolkit::reexports::calloop::channel,
-    window::{manager::GenericWindowManager, toplevel::TopLevelBuilder},
-    Client,
-};
+use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 fn window() -> impl Widget<()> {
     DivStyle::default()
@@ -24,21 +20,13 @@ fn window() -> impl Widget<()> {
 }
 
 fn main() {
-    let (adapter, chan) = channel::channel(); // The channel should be inserted into the event_loop.
-    let (mut event_loop, mut client) = Client::new(|display, _| {
-        GenericWindowManager::new(WaylandContext::new(&display.shm, adapter, ()))
-    });
+    let (mut event_loop, mut client) = init_client(());
 
-    event_loop
-        .handle()
-        .insert_source(chan, |_, _, _| {
-            panic!("We shouldn't receive any event from this channel!")
-        })
-        .unwrap();
-
-    let widget = window();
-
-    client.create_window(TopLevelBuilder::new(TopLevel::new(widget)).min_size((100, 100)));
+    client.create_window(
+        TopLevelBuilder::new(TopLevel::new(window()))
+            .min_size((100, 100))
+            .as_dyn(),
+    );
 
     event_loop.run(None, &mut client, |_| {}).unwrap();
 }

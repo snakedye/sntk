@@ -244,7 +244,6 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         toplevel: &vanilla::window::toplevel::TopLevelHandle,
     ) {
         let Size { w, h } = self.size;
-        let handle = super::WaylandHandle::new(toplevel.handle.clone(), cx.adapter.clone());
         match cx.pool.create_buffer(
             (w + 2 * WINDOW_PADDING) as i32,
             (w + 2 * WINDOW_PADDING) as i32 * 4,
@@ -253,8 +252,6 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((offset, wl_buf, buf)) => {
-                let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
-
                 let mut scene = cx.scene.builder();
 
                 scene.insert(
@@ -274,7 +271,6 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                         w as f32,
                         h as f32,
                     ),
-                    &mut context,
                     &mut scene,
                 );
 

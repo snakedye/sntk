@@ -58,7 +58,7 @@ mod tests {
 
         assert_eq!(size, Size::new(200., 200.));
 
-        Widget::<()>::paint(&widget, &Rect::UNBOUNDED, &mut context, &mut builder);
+        Widget::<()>::paint(&widget, &Rect::UNBOUNDED, &mut builder);
 
         assert_eq!(scene.alloc().iter().count(), 1);
         assert_eq!(

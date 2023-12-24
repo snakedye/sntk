@@ -1,5 +1,3 @@
-use std::any::type_name;
-
 use super::*;
 
 pub trait Application {
@@ -18,12 +16,7 @@ pub trait Widget<T: Application> {
         data: &mut T,
     ) -> Flags<T::Flags>;
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size;
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene);
-    // Replace by Styleable trait.
-    // fn id(&self) -> &'static str {
-    //     let name = type_name::<Self>();
-    //     name.rsplit("::").next().unwrap_or(name)
-    // }
+    fn paint(&self, rect: &Rect, scene: &mut Scene);
 }
 
 impl Application for () {
@@ -63,8 +56,8 @@ where
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.as_mut().layout(bc, cx)
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
-        self.as_ref().paint(rect, cx, scene)
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.as_ref().paint(rect, scene)
     }
 }
 
@@ -100,5 +93,5 @@ where
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max
     }
-    fn paint(&self, _: &Rect, _cx: &mut Context<T>, _: &mut Scene) {}
+    fn paint(&self, _: &Rect, _: &mut Scene) {}
 }

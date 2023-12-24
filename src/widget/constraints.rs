@@ -1,7 +1,9 @@
 use super::*;
 
+#[derive(Debug, PartialEq, Eq, Default)]
 pub enum Alignment {
     Start,
+    #[default]
     Center,
     End,
 }
@@ -11,10 +13,21 @@ fn max(a: Size, b: Size) -> Size {
 }
 
 pub struct MinSize<W> {
-    pub(crate) widget: W,
-    pub(crate) offset: Vec2D,
-    pub(crate) alignment: Alignment,
-    pub(crate) size: Size<Option<f32>>,
+    widget: W,
+    offset: Vec2D,
+    alignment: Alignment,
+    size: Size<Option<f32>>,
+}
+
+impl<W> MinSize<W> {
+    pub fn new(widget: W) -> Self {
+        Self {
+            widget,
+            offset: Default::default(),
+            alignment: Default::default(),
+            size: Default::default(),
+        }
+    }
 }
 
 impl<T, W> Widget<T> for MinSize<W>
@@ -60,17 +73,28 @@ where
         };
         max(min_size, size)
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget
-            .paint(&rect.translate(self.offset).crop(rect), cx, scene)
+            .paint(&rect.translate(self.offset).crop(rect), scene)
     }
 }
 
 pub struct MaxSize<W> {
-    pub(crate) widget: W,
-    pub(crate) offset: Vec2D,
-    pub(crate) alignment: Alignment,
-    pub(crate) size: Size<Option<f32>>,
+    widget: W,
+    offset: Vec2D,
+    alignment: Alignment,
+    size: Size<Option<f32>>,
+}
+
+impl<W> MaxSize<W> {
+    pub fn new(widget: W) -> Self {
+        Self {
+            widget,
+            offset: Default::default(),
+            alignment: Default::default(),
+            size: Default::default(),
+        }
+    }
 }
 
 impl<T, W> Widget<T> for MaxSize<W>
@@ -116,17 +140,28 @@ where
         };
         max(max_size, size)
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget
-            .paint(&rect.translate(self.offset).crop(rect), cx, scene)
+            .paint(&rect.translate(self.offset).crop(rect), scene)
     }
 }
 
 pub struct FixedSize<W> {
-    pub(crate) widget: W,
-    pub(crate) offset: Vec2D,
-    pub(crate) alignment: Alignment,
-    pub(crate) size: Size<Option<f32>>,
+    widget: W,
+    offset: Vec2D,
+    alignment: Alignment,
+    size: Size<Option<f32>>,
+}
+
+impl<W> FixedSize<W> {
+    pub fn new(widget: W) -> Self {
+        Self {
+            widget,
+            offset: Default::default(),
+            alignment: Default::default(),
+            size: Default::default(),
+        }
+    }
 }
 
 impl<T, W> Widget<T> for FixedSize<W>
@@ -176,8 +211,8 @@ where
         };
         max(fixed_size, size)
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget
-            .paint(&rect.translate(self.offset).crop(rect), cx, scene)
+            .paint(&rect.translate(self.offset).crop(rect), scene)
     }
 }

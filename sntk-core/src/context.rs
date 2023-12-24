@@ -1,7 +1,6 @@
 use renderer::FontCache;
 
 use crate::{
-    style::DefaultStyleSheet,
     widget::Application,
     window::{DummyWindow, WindowHandle},
 };

@@ -93,7 +93,7 @@ where
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max
     }
-    fn paint(&self, rect: &Rect, _cx: &mut Context<T>, scene: &mut Scene) {
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
         scene.insert(*rect, self.clone().into());
     }
 }

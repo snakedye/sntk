@@ -68,9 +68,9 @@ where
         let Size { w, h } = self.widget.layout(&bc.crop(right + left, top + bottom), cx);
         Size::new(w + left + right, h + top + bottom)
     }
-    fn paint(&self, Rect { x, y, w, h }: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+    fn paint(&self, Rect { x, y, w, h }: &Rect, scene: &mut Scene) {
         let [top, right, bottom, left] = self.padding;
         let rect = Rect::new(x + left, y + top, w - left - right, h - top - bottom);
-        self.widget.paint(&rect, cx, scene)
+        self.widget.paint(&rect, scene)
     }
 }

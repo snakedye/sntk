@@ -68,12 +68,9 @@ where
         self.flags = self.flags.other().into();
         self.size
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
         // Since some layout widgets can't know they offset before layout
-        self.widget.paint(
-            &Rect::new(rect.x, rect.y, self.size.w, self.size.h),
-            cx,
-            scene,
-        )
+        self.widget
+            .paint(&Rect::new(rect.x, rect.y, self.size.w, self.size.h), scene)
     }
 }

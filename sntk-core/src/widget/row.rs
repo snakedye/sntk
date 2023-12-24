@@ -84,11 +84,10 @@ where
 
         Size::new(asize.w.max(bsize.w), asize.h + bsize.h)
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
-        self.top.paint(rect, cx, scene);
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.top.paint(rect, scene);
         self.bottom.paint(
             &rect.translate(Vec2D::new(0., self.y_offset)).crop(rect),
-            cx,
             scene,
         )
     }

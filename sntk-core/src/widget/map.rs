@@ -54,7 +54,7 @@ where
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, &mut cx.transmute())
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
-        self.widget.paint(rect, &mut cx.transmute(), scene)
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.widget.paint(rect, scene)
     }
 }

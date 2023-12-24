@@ -90,12 +90,7 @@ where
         // We should compute the size of the buffer but we'll just return its max size now.
         buf.size().into()
     }
-    fn paint(
-        &self,
-        rect: &scene::rect::Rect,
-        cx: &mut sntk_core::context::Context<T>,
-        scene: &mut Scene,
-    ) {
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
         let color = self
             .attrs
             .color_opt

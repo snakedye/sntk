@@ -1,4 +1,4 @@
-use sntk_core::widget::*;
+use super::*;
 
 pub struct Flags<F, W> {
     widget: W,
@@ -19,8 +19,8 @@ where
 {
     fn event(
         &mut self,
-        event: &sntk_core::Event,
-        cx: &mut sntk_core::context::Context<T>,
+        event: &Event,
+        cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<<T as Application>::Flags> {
         self.widget.event(event, cx, data) | sntk_core::Flags::from(self.flags)
@@ -28,16 +28,16 @@ where
     fn update(
         &mut self,
         flags: &<T as Application>::Flags,
-        cx: &mut sntk_core::context::Context<T>,
+        cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<<T as Application>::Flags> {
         self.widget.update(flags, cx, data) | sntk_core::Flags::from(self.flags)
     }
     fn lifecycle(
         &mut self,
-        event: &sntk_core::LifeCycle,
-        idents: &sntk_core::style::identity::Identifiers,
-        cx: &mut sntk_core::context::Context<T>,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<<T as Application>::Flags> {
         self.widget.lifecycle(event, idents, cx, data) | sntk_core::Flags::from(self.flags)
@@ -49,12 +49,7 @@ where
     ) -> scene::rect::Size {
         self.widget.layout(bc, cx)
     }
-    fn paint(
-        &self,
-        rect: &scene::rect::Rect,
-        cx: &mut sntk_core::context::Context<T>,
-        scene: &mut Scene,
-    ) {
-        self.widget.paint(rect, cx, scene)
+    fn paint(&self, rect: &scene::rect::Rect, scene: &mut Scene) {
+        self.widget.paint(rect, scene)
     }
 }

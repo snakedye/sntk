@@ -50,7 +50,7 @@ where
         println!("log::layout: {:?} -> {:?}", bc, size);
         size
     }
-    fn paint(&self, rect: &Rect, cx: &mut Context<T>, scene: &mut Scene) {
-        self.0.paint(rect, cx, scene)
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.0.paint(rect, scene)
     }
 }
