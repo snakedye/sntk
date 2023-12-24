@@ -1,9 +1,14 @@
 use super::*;
 
+/// Represents a horizontal row layout with top and bottom content.
 pub struct Row<A, B> {
+    /// Total number of elements in the row.
     len: usize,
+    /// Content at the top of the row.
     top: A,
+    /// Content at the bottom of the row.
     bottom: B,
+    /// Vertical offset for rendering the row.
     y_offset: f32,
 }
 

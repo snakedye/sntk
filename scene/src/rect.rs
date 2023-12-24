@@ -1,5 +1,6 @@
 use std::ops::{Add, Sub};
 
+/// A 2D vector.
 pub type Vec2D<T = f32> = Point<T>;
 
 /// A 2D point.

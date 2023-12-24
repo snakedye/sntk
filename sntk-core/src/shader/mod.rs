@@ -4,6 +4,7 @@ use renderer::{
     Canvas,
 };
 
+/// [`SceneShader`] used to paint the [`scene::Scene`].
 #[derive(PartialEq, Clone, Debug)]
 pub enum Shader {
     Quad(rectangle::Fill),

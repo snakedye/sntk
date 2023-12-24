@@ -5,9 +5,12 @@ use crate::{
     shader::Shader,
 };
 
+/// Represents damage information, indicating a region that needs to be updated or redrawn.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Damage {
+    /// Identifier associated with the damage.
     id: Id,
+    /// The damaged area.
     rect: Rect,
 }
 
@@ -17,9 +20,12 @@ impl Damage {
     }
 }
 
+/// Represents a rendering scene.
 pub struct Scene<T> {
     index: usize,
+    /// Allocator for managing [`Shader`] in the scene.
     alloc: Alloc<T>,
+    /// Vector of [`Damage`] areas in the scene.
     damage: Vec<Damage>,
 }
 

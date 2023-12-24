@@ -12,11 +12,12 @@ fn max(a: Size, b: Size) -> Size {
     Size::new(a.w.max(b.w), a.h.max(b.h))
 }
 
+/// Wrapper struct imposing a minimum size constraint on a wrapped widget.
 pub struct MinSize<W> {
     widget: W,
     offset: Vec2D,
     alignment: Alignment,
-    size: Size<Option<f32>>,
+    size: Size<Option<Unit>>,
 }
 
 impl<W> MinSize<W> {
@@ -62,8 +63,14 @@ where
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let size = Size::new(
-            self.size.w.unwrap_or(bc.min.w),
-            self.size.h.unwrap_or(bc.min.h),
+            self.size
+                .w
+                .map(|u| u.to_absolute(bc.min.w))
+                .unwrap_or(bc.min.w),
+            self.size
+                .h
+                .map(|u| u.to_absolute(bc.min.h))
+                .unwrap_or(bc.min.h),
         );
         let min_size = self.widget.layout(&bc.with_min(size.w, size.h), cx);
         self.offset = match self.alignment {
@@ -79,11 +86,12 @@ where
     }
 }
 
+/// Wrapper struct imposing a maximum size constraint on a wrapped widget.
 pub struct MaxSize<W> {
     widget: W,
     offset: Vec2D,
     alignment: Alignment,
-    size: Size<Option<f32>>,
+    size: Size<Option<Unit>>,
 }
 
 impl<W> MaxSize<W> {
@@ -129,8 +137,14 @@ where
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let size = Size::new(
-            self.size.w.unwrap_or(bc.max.w),
-            self.size.h.unwrap_or(bc.max.h),
+            self.size
+                .w
+                .map(|u| u.to_absolute(bc.max.w))
+                .unwrap_or(bc.max.w),
+            self.size
+                .h
+                .map(|u| u.to_absolute(bc.max.h))
+                .unwrap_or(bc.max.h),
         );
         let max_size = self.widget.layout(&bc.with_max(size.w, size.h), cx);
         self.offset = match self.alignment {
@@ -146,11 +160,12 @@ where
     }
 }
 
+/// Wrapper struct imposing a fixed size constraint on a wrapped widget.
 pub struct FixedSize<W> {
     widget: W,
     offset: Vec2D,
     alignment: Alignment,
-    size: Size<Option<f32>>,
+    size: Size<Option<Unit>>,
 }
 
 impl<W> FixedSize<W> {
@@ -196,8 +211,14 @@ where
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let size = Size::new(
-            self.size.w.unwrap_or(bc.max.w),
-            self.size.h.unwrap_or(bc.max.h),
+            self.size
+                .w
+                .map(|u| u.to_absolute(bc.max.w))
+                .unwrap_or(bc.max.w),
+            self.size
+                .h
+                .map(|u| u.to_absolute(bc.max.h))
+                .unwrap_or(bc.max.h),
         );
         let fixed_size = self
             .widget

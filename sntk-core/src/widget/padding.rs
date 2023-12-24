@@ -1,7 +1,10 @@
 use super::*;
 
+/// Represents a widget that adds padding around its underlying widget ([`Widget`]).
 pub struct Padding<W> {
+    /// Underlying widget to which padding is applied.
     widget: W,
+    /// Padding values: [top, right, bottom, left].
     padding: [f32; 4],
 }
 
@@ -37,14 +40,6 @@ where
             })
             .unwrap_or(*event);
         self.widget.event(&event, cx, data)
-        // match event {
-        //     Event::Pointer(point, pointer) => self.widget.event(
-        //         &Event::Pointer(*point - Vec2D::new(left, top), *pointer),
-        //         cx,
-        //         data,
-        //     ),
-        //     _ => self.widget.event(event, cx, data),
-        // }
     }
     fn update(
         &mut self,

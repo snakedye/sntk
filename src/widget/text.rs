@@ -37,15 +37,15 @@ where
 {
     fn event(
         &mut self,
-        event: &sntk_core::Event,
-        cx: &mut sntk_core::context::Context<T>,
-        data: &mut T,
+        _event: &sntk_core::Event,
+        _cx: &mut sntk_core::context::Context<T>,
+        _data: &mut T,
     ) -> sntk_core::Flags<<T as Application>::Flags> {
         Flags::default()
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        _flags: &<T as Application>::Flags,
         cx: &mut sntk_core::context::Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
@@ -63,8 +63,8 @@ where
     }
     fn lifecycle(
         &mut self,
-        event: &sntk_core::LifeCycle,
-        idents: &sntk_core::style::identity::Identifiers,
+        _event: &sntk_core::LifeCycle,
+        _idents: &sntk_core::style::identity::Identifiers,
         cx: &mut sntk_core::context::Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {

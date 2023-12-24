@@ -2,6 +2,7 @@ use std::marker::PhantomData;
 
 use crate::widget::Application;
 
+/// A wrapper around the lenses data.
 pub struct Lens<T, U> {
     data: U,
     _t: PhantomData<T>,

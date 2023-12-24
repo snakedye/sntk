@@ -4,7 +4,7 @@ use sntk_core::{
     context::Context,
     style::identity::Identifiers,
     widget::{Application, BoxConstraints, Widget},
-    ChangeFlags, LifeCycle, MouseButton, Pointer, WindowState,
+    ChangeFlags, MouseButton, Pointer, WindowState,
 };
 use vanilla::{
     smithay_client_toolkit::{
@@ -54,7 +54,7 @@ impl<T: Application> TopLevel<T> {
         data: &mut T,
     ) -> sntk_core::Flags<T::Flags> {
         let mut flags =
-            sntk_core::Flags::from_change(flags) | self.widget.event(&event, cx, data).into();
+            sntk_core::Flags::from_change(flags) | self.widget.event(&event, cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
         }
@@ -82,8 +82,7 @@ impl<T: Application> TopLevel<T> {
         let mut flags = sntk_core::Flags::from_change(flags)
             | self
                 .widget
-                .lifecycle(&event, &Identifiers::new(), cx, data)
-                .into();
+                .lifecycle(&event, &Identifiers::new(), cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
         }
@@ -313,14 +312,14 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         &mut self,
         cx: &mut WaylandContext<T>,
         toplevel: &vanilla::window::toplevel::TopLevelHandle,
-        time: u32, // The delay between the previous and the current frame.
+        _time: u32, // The delay between the previous and the current frame.
     ) {
         self.paint(cx, toplevel)
     }
     fn visit(
         &mut self,
-        cx: &mut WaylandContext<T>,
-        toplevel: &vanilla::window::toplevel::TopLevelHandle,
+        _cx: &mut WaylandContext<T>,
+        _toplevel: &vanilla::window::toplevel::TopLevelHandle,
     ) {
     }
 }

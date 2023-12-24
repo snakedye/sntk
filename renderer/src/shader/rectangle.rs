@@ -3,6 +3,7 @@ use tiny_skia::Stroke;
 use super::*;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// A rectangle fill [`Shader`].
 pub struct Fill {
     pub color: Color,
     pub radii: [f32; 4],
@@ -30,6 +31,7 @@ impl Fill {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// A rectangle stroke [`Shader`].
 pub struct Border {
     pub width: f32,
     pub color: Color,

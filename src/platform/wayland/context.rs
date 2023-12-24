@@ -12,7 +12,7 @@ use vanilla::{
 
 use super::WindowAdapter;
 
-/// A set of object shared with all [`Window`].
+/// A set of object shared with all [`vanilla::window::Window`].
 pub struct WaylandContext<T: Application> {
     pub(super) data: T,
     pub(super) fonts: FontCache,

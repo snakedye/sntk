@@ -1,9 +1,14 @@
 use super::*;
 
+/// Represents a vertical column layout with left and right content.
 pub struct Column<A, B> {
+    /// Total number of elements in the column.
     len: usize,
+    /// Content on the left side of the column.
     left: A,
+    /// Content on the right side of the column.
     right: B,
+    /// Horizontal offset for rendering the column.
     x_offset: f32,
 }
 

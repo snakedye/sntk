@@ -1,5 +1,4 @@
 use std::cell::RefCell;
-use std::ops::{Deref, DerefMut};
 use std::rc::{Rc, Weak};
 
 use cosmic_text::{Buffer, FontSystem, SwashCache};
@@ -8,12 +7,16 @@ use tiny_skia::{Color, Path, PathBuilder};
 
 use crate::Canvas;
 
+/// Caches for handling fonts in a GUI application.
 pub struct FontCache {
+    /// Font system used for managing fonts.
     pub font_system: FontSystem,
+    /// Cache for swash rendering.
     pub swash_cache: SwashCache,
 }
 
 impl FontCache {
+    /// Create a new [`FontCache`].
     pub fn new() -> Self {
         let font_system = FontSystem::new();
         let swash_cache = SwashCache::new();
@@ -22,6 +25,7 @@ impl FontCache {
             swash_cache,
         }
     }
+    /// Retrieve the [`cosmic_text::Command`] of the matching [`CacheKey`].
     pub fn get_commands(
         &mut self,
         cache_key: cosmic_text::CacheKey,

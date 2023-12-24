@@ -2,8 +2,12 @@ use crate::lens::Lens;
 
 use super::*;
 
+/// Represents a widget that applies a mapping function (`f`) to its data
+/// before passing it to an underlying [`Widget`].
 pub struct Map<F, W> {
+    /// Mapping function applied to the widget's data.
     f: F,
+    /// Underlying widget to render the transformed data.
     widget: W,
 }
 

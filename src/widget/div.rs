@@ -31,7 +31,7 @@ impl DivStyle {
         self.radii = radii;
         self
     }
-    pub fn finish<W>(mut self, widget: W) -> Div<W> {
+    pub fn finish<W>(self, widget: W) -> Div<W> {
         Div {
             widget,
             style: self,

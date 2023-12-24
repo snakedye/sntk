@@ -9,17 +9,22 @@ pub enum Window {
 }
 
 #[derive(Debug, Clone)]
+/// The properties of a top-level window in a GUI application.
 pub struct Toplevel {
+    /// Unique identifier for the application.
     pub app_id: String,
+    /// Title of the top-level window.
     pub title: String,
+    /// Minimum size constraints for the window.
     pub min_size: Option<Size<u32>>,
+    /// Maximum size constraints for the window.
     pub max_size: Option<Size<u32>>,
 }
 
 #[derive(Debug, Clone, Copy)]
 pub struct Popup {}
 
-/// A handle to the platform window.
+/// Platform-specific window handle.
 pub trait WindowHandle<T> {
     /// Close the window.
     fn close(&self);

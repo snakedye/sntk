@@ -1,13 +1,22 @@
 use super::*;
 
+/// Represents an application
 pub trait Application {
+    /// The application flags, must implement `bitflags::Flags`, `Clone`, and `Copy`.
     type Flags: bitflags::Flags + Clone + Copy;
+    /// The application's style sheet.
     type StyleSheet;
 }
 
+/// Represents a GUI widget
 pub trait Widget<T: Application> {
+    /// Handles events and returns flags representing changes in the widget.
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> Flags<T::Flags>;
+
+    /// Updates the widget based on external flags and application context.
     fn update(&mut self, flags: &T::Flags, cx: &mut Context<T>, data: &mut T) -> Flags<T::Flags>;
+
+    /// Manages the lifecycle events of the widget.
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
@@ -15,7 +24,11 @@ pub trait Widget<T: Application> {
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<T::Flags>;
+
+    /// Performs layout for the widget based on given box constraints.
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size;
+
+    /// Paints the widget on the rendering scene.
     fn paint(&self, rect: &Rect, scene: &mut Scene);
 }
 

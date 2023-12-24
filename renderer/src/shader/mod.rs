@@ -10,6 +10,7 @@ use tiny_skia::{Path, PathBuilder};
 
 pub use text::TextBuffer;
 
+/// A RGBA color.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Color(tiny_skia::Color);
 
@@ -33,7 +34,12 @@ impl From<tiny_skia::Color> for Color {
 
 impl From<cosmic_text::Color> for Color {
     fn from(color: cosmic_text::Color) -> Self {
-        Color(tiny_skia::Color::from_rgba8(color.r(), color.g(), color.b(), color.a()))
+        Color(tiny_skia::Color::from_rgba8(
+            color.r(),
+            color.g(),
+            color.b(),
+            color.a(),
+        ))
     }
 }
 

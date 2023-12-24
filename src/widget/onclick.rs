@@ -37,7 +37,7 @@ where
         data: &mut T,
     ) -> sntk_core::Flags<<T as Application>::Flags> {
         let mut flags = ChangeFlags::empty();
-        if let Event::Pointer(_, sntk_core::Pointer::Press { serial, button }) = event {
+        if let Event::Pointer(_, sntk_core::Pointer::Press { serial: _, button }) = event {
             if self.button.eq(button) {
                 (self.f)(data);
                 flags |= ChangeFlags::UPDATE;
