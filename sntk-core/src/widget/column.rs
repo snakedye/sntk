@@ -1,6 +1,7 @@
 use super::*;
 
 /// Represents a vertical column layout with left and right content.
+/// Column layout for arranging widgets horizontally.
 pub struct Column<A, B> {
     /// Total number of elements in the column.
     len: usize,
@@ -18,6 +19,7 @@ where
     A: Widget<T>,
     B: Widget<T>,
 {
+    /// Creates a new column layout with two widgets.
     pub fn new(left: A, right: B) -> Self {
         Self {
             len: 2,
@@ -26,6 +28,7 @@ where
             x_offset: 0.,
         }
     }
+    /// Adds a new column.
     pub fn push<C>(self, right: C) -> Column<Self, Pod<T, C>>
     where
         C: Widget<T>,

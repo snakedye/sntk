@@ -21,6 +21,9 @@ impl Default for Color {
 }
 
 impl Color {
+    pub fn new(color: tiny_skia::Color) -> Self {
+        Self(color)
+    }
     pub fn unwrap(self) -> tiny_skia::Color {
         self.0
     }
@@ -54,7 +57,10 @@ impl From<u32> for Color {
 
 impl From<&'_ str> for Color {
     fn from(hex: &'_ str) -> Self {
-        let int = u32::from_str_radix(&hex[1..], 16).unwrap();
+        let mut int = u32::from_str_radix(&hex[1..], 16).unwrap();
+        if hex.len() == 7 {
+            int |= 0xff000000;
+        }
         int.into()
     }
 }
@@ -94,5 +100,22 @@ impl<'a> Shader<Canvas<'a>> for ClearShader {
                 tiny_skia::Transform::identity(),
             )
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn color_from_str() {
+        let color = Color::from("#ffffff");
+        assert_eq!(color, Color::new(tiny_skia::Color::WHITE));
+        let color = Color::from("#ff000000");
+        assert_eq!(color, Color::new(tiny_skia::Color::BLACK));
+        let color = Color::from("#000000");
+        assert_eq!(color, Color::new(tiny_skia::Color::BLACK));
+        let color = Color::from("#00000000");
+        assert_eq!(color, Color::new(tiny_skia::Color::TRANSPARENT));
     }
 }

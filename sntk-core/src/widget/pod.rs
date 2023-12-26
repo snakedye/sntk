@@ -1,3 +1,5 @@
+use crate::ChangeFlags;
+
 use super::*;
 
 pub struct Pod<T, W>
@@ -32,7 +34,13 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> Flags<T::Flags> {
         if let Event::Pointer(point, _) = event {
             if Rect::new(0., 0., self.size.w, self.size.h).contains(point) {
-                self.flags = self.widget.event(event, cx, data);
+                self.flags = self.widget.event(event, cx, data)
+                    | Flags::from_change(ChangeFlags::POINTER_FOCUS);
+            } else if self.flags.change().contains(ChangeFlags::POINTER_FOCUS) {
+                // The event sent should signal a leave.
+                self.flags =
+                    self.widget
+                        .event(&Event::Pointer(*point, crate::Pointer::Leave), cx, data);
             }
         } else {
             self.flags = self.widget.event(event, cx, data);

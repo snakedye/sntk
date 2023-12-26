@@ -12,7 +12,7 @@ use vanilla::{
 
 use super::WindowAdapter;
 
-/// A set of object shared with all [`vanilla::window::Window`].
+/// Wayland context for managing the application's state and resources.
 pub struct WaylandContext<T: Application> {
     pub(super) data: T,
     pub(super) fonts: FontCache,

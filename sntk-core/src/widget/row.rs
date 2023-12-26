@@ -18,6 +18,7 @@ where
     A: Widget<T>,
     B: Widget<T>,
 {
+    /// Creates a new row layout with two widgets.
     pub fn new(top: A, bottom: B) -> Self {
         Self {
             len: 2,
@@ -26,6 +27,7 @@ where
             y_offset: 0.,
         }
     }
+    /// Adds a new row.
     pub fn push<C>(self, bottom: C) -> Row<Self, Pod<T, C>>
     where
         C: Widget<T>,

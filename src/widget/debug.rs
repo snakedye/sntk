@@ -1,10 +1,44 @@
+use sntk_core::style::Styleable;
+
 use super::*;
 
+/// A wrapper widget that logs calls made to its child widget for debugging purposes.
+///
+/// The `Debug` widget serves as a debugging aid by logging information about function
+/// calls and events that occur within its child widget. This can be useful for
+/// diagnosing and understanding the flow of events in the widget hierarchy.
+///
+/// # Examples
+///
+/// ```
+/// // Create a debuggable widget by wrapping an existing widget with Debug.
+/// let debuggable_widget = Debug(existing_widget);
+/// ```
+///
+/// In the example above, the `debuggable_widget` will log calls made to its child widget,
+/// providing insights into the sequence of events during the application's execution.
 pub struct Debug<W>(W);
 
 impl<W> Debug<W> {
     pub fn new(widget: W) -> Self {
         Debug(widget)
+    }
+}
+
+impl<W> Styleable for Debug<W>
+where
+    W: Styleable,
+{
+    type Style<'a> = W::Style<'a>;
+
+    fn is_node(&self) -> bool {
+        self.0.is_node()
+    }
+    fn id(&self) -> &'static str {
+        self.0.id()
+    }
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.0.style(style)
     }
 }
 
@@ -42,7 +76,7 @@ where
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
         let t_flags = self.0.lifecycle(event, idents, cx, data);
-        println!("log::lifecycle: {:?} -> {:?}", event, t_flags);
+        println!("log::lifecycle: {:?}, {:?} -> {:?}", event, idents, t_flags);
         t_flags
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
@@ -51,6 +85,7 @@ where
         size
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        println!("log::paint: {:?}", rect);
         self.0.paint(rect, scene)
     }
 }

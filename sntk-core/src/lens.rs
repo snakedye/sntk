@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use crate::widget::Application;
 
-/// A wrapper around the lenses data.
+/// A lens for mapping and transforming data within the widget system.
 pub struct Lens<T, U> {
     data: U,
     _t: PhantomData<T>,

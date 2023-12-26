@@ -40,6 +40,8 @@ pub enum Pointer {
     Press { serial: u32, button: MouseButton },
     /// Indicates a button release event with the associated serial and button.
     Release { serial: u32, button: MouseButton },
+    /// Indicates that the pointer left the bounds.
+    Leave,
 }
 
 /// Represents different types of mouse buttons.

@@ -1,5 +1,20 @@
 use super::*;
 
+/// A wrapper widget that emits an application flag in addition to its child widget's behavior.
+///
+/// The `Flags` widget allows the emission of an application flag along with the regular
+/// behavior of its child widget. This can be useful for signaling specific events or
+/// conditions to the application when certain actions occur within the widget hierarchy.
+///
+/// # Examples
+///
+/// ```
+/// // Create a widget that emits a specific flag along with its regular behavior.
+/// let flag_emitting_widget = Flags::new(child_widget, AppFlags::SOME_EVENT);
+/// ```
+///
+/// In the example above, the `flag_emitting_widget` will behave like its child widget
+/// but also emit the `SOME_EVENT` flag to the application.
 pub struct Flags<F, W> {
     widget: W,
     flags: F,

@@ -9,25 +9,28 @@ mod toplevel;
 pub use context::WaylandContext;
 pub use toplevel::TopLevel;
 
+/// Type alias representing a channel for sending window builders.
 type WindowAdapter<T> = Sender<WindowBuilder<T>>;
 
+/// The different types of [`vanilla::window::Window`] that can added to the [`vanilla::Client`].
 pub enum WindowBuilder<T> {
+    /// Top-level window builder.
     TopLevel(TopLevelBuilder<TopLevel<T>>),
 }
 
 /// A [`sntk_core::window::WindowHandle`] for Wayland.
-struct WaylandHandle<T> {
-    window: vanilla::window::WindowHandle,
-    adapter: WindowAdapter<T>,
+struct WaylandWindowHandle<'a, T> {
+    adapter: &'a WindowAdapter<T>,
+    window: &'a vanilla::window::WindowHandle,
 }
 
-impl<T> WaylandHandle<T> {
-    pub fn new(window: vanilla::window::WindowHandle, adapter: WindowAdapter<T>) -> Self {
+impl<'a, T> WaylandWindowHandle<'a, T> {
+    pub fn new(window: &'a vanilla::window::WindowHandle, adapter: &'a WindowAdapter<T>) -> Self {
         Self { window, adapter }
     }
 }
 
-impl<T> WindowHandle<T> for WaylandHandle<T> {
+impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
     fn close(&self) {
         self.window.close();
     }
@@ -52,11 +55,11 @@ impl<T> WindowHandle<T> for WaylandHandle<T> {
     }
     fn create_window(
         &self,
-        window: sntk_core::window::Window,
+        params: sntk_core::window::WindowParams,
         widget: Box<dyn sntk_core::widget::Widget<T>>,
     ) {
-        match window {
-            sntk_core::window::Window::Toplevel(toplevel) => {
+        match params {
+            sntk_core::window::WindowParams::Toplevel(toplevel) => {
                 let mut builder =
                     TopLevelBuilder::new(TopLevel::new_inner(widget)).app_id(&toplevel.app_id);
                 builder.max_size = toplevel.max_size.map(|size| (size.w, size.h));
@@ -67,6 +70,5 @@ impl<T> WindowHandle<T> for WaylandHandle<T> {
             }
             _ => {}
         }
-        todo!()
     }
 }

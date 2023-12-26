@@ -1,10 +1,14 @@
 use super::*;
 
 #[derive(Debug, PartialEq, Eq, Default)]
+/// The different alignment options for widgets in a layout.
 pub enum Alignment {
+    /// Align at the start of the available space.
     Start,
+    /// Default alignment, centering the widget within the available space.
     #[default]
     Center,
+    /// Align at the end of the available space.
     End,
 }
 
@@ -12,15 +16,20 @@ fn max(a: Size, b: Size) -> Size {
     Size::new(a.w.max(b.w), a.h.max(b.h))
 }
 
-/// Wrapper struct imposing a minimum size constraint on a wrapped widget.
+/// Widget ensuring a minimum size constraint for its underlying widget.
 pub struct MinSize<W> {
+    /// Underlying widget to which the minimum size constraint is applied.
     widget: W,
+    /// Offset for positioning the widget within its layout.
     offset: Vec2D,
+    /// Alignment of the widget within its layout.
     alignment: Alignment,
+    /// Minimum size constraint for the widget.
     size: Size<Option<Unit>>,
 }
 
 impl<W> MinSize<W> {
+    /// Creates a new `MinSize` widget with the provided underlying widget.
     pub fn new(widget: W) -> Self {
         Self {
             widget,
@@ -28,6 +37,24 @@ impl<W> MinSize<W> {
             alignment: Default::default(),
             size: Default::default(),
         }
+    }
+
+    /// Sets the minimum width for the widget.
+    pub fn with_width(mut self, width: Unit) -> Self {
+        self.size.w = Some(width);
+        self
+    }
+
+    /// Sets the minimum height for the widget.
+    pub fn with_height(mut self, height: Unit) -> Self {
+        self.size.h = Some(height);
+        self
+    }
+
+    /// Sets the minimum size for the widget.
+    pub fn with_size(mut self, width: Option<Unit>, height: Option<Unit>) -> Self {
+        self.size = Size::new(width, height);
+        self
     }
 }
 
@@ -42,7 +69,11 @@ where
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
-        self.widget.event(event, cx, data)
+        let event = event
+            .pointer()
+            .map(|(point, pointer)| Event::Pointer(point - self.offset, pointer))
+            .unwrap_or(*event);
+        self.widget.event(&event, cx, data)
     }
     fn update(
         &mut self,
@@ -86,15 +117,20 @@ where
     }
 }
 
-/// Wrapper struct imposing a maximum size constraint on a wrapped widget.
+/// Widget ensuring a maximum size constraint for its underlying widget.
 pub struct MaxSize<W> {
+    /// Underlying widget to which the maximum size constraint is applied.
     widget: W,
+    /// Offset for positioning the widget within its layout.
     offset: Vec2D,
+    /// Alignment of the widget within its layout.
     alignment: Alignment,
+    /// Maximum size constraint for the widget.
     size: Size<Option<Unit>>,
 }
 
 impl<W> MaxSize<W> {
+    /// Creates a new `MaxSize` widget with the provided underlying widget.
     pub fn new(widget: W) -> Self {
         Self {
             widget,
@@ -102,6 +138,24 @@ impl<W> MaxSize<W> {
             alignment: Default::default(),
             size: Default::default(),
         }
+    }
+
+    /// Sets the maximum width for the widget.
+    pub fn with_width(mut self, width: Unit) -> Self {
+        self.size.w = Some(width);
+        self
+    }
+
+    /// Sets the maximum height for the widget.
+    pub fn with_height(mut self, height: Unit) -> Self {
+        self.size.h = Some(height);
+        self
+    }
+
+    /// Sets the maximum size for the widget.
+    pub fn with_size(mut self, width: Option<Unit>, height: Option<Unit>) -> Self {
+        self.size = Size::new(width, height);
+        self
     }
 }
 
@@ -116,7 +170,11 @@ where
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
-        self.widget.event(event, cx, data)
+        let event = event
+            .pointer()
+            .map(|(point, pointer)| Event::Pointer(point - self.offset, pointer))
+            .unwrap_or(*event);
+        self.widget.event(&event, cx, data)
     }
     fn update(
         &mut self,
@@ -160,15 +218,20 @@ where
     }
 }
 
-/// Wrapper struct imposing a fixed size constraint on a wrapped widget.
+/// Widget with a fixed size constraint for its underlying widget.
 pub struct FixedSize<W> {
+    /// Underlying widget to which the fixed size constraint is applied.
     widget: W,
+    /// Offset for positioning the widget within its layout.
     offset: Vec2D,
+    /// Alignment of the widget within its layout.
     alignment: Alignment,
+    /// Fixed size constraint for the widget.
     size: Size<Option<Unit>>,
 }
 
 impl<W> FixedSize<W> {
+    /// Creates a new `FixedSize` widget with the provided underlying widget.
     pub fn new(widget: W) -> Self {
         Self {
             widget,
@@ -176,6 +239,24 @@ impl<W> FixedSize<W> {
             alignment: Default::default(),
             size: Default::default(),
         }
+    }
+
+    /// Sets the fixed width for the widget.
+    pub fn with_width(mut self, width: Unit) -> Self {
+        self.size.w = Some(width);
+        self
+    }
+
+    /// Sets the fixed height for the widget.
+    pub fn with_height(mut self, height: Unit) -> Self {
+        self.size.h = Some(height);
+        self
+    }
+
+    /// Sets the fixed size for the widget.
+    pub fn with_size(mut self, width: Option<Unit>, height: Option<Unit>) -> Self {
+        self.size = Size::new(width, height);
+        self
     }
 }
 
@@ -190,7 +271,11 @@ where
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
-        self.widget.event(event, cx, data)
+        let event = event
+            .pointer()
+            .map(|(point, pointer)| Event::Pointer(point - self.offset, pointer))
+            .unwrap_or(*event);
+        self.widget.event(&event, cx, data)
     }
     fn update(
         &mut self,

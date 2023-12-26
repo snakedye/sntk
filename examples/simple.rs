@@ -1,7 +1,7 @@
 use renderer::shader::rectangle;
 use sntk::{
     platform::{init_client, wayland::TopLevel},
-    widget::{DivStyle, Label, WidgetBuilder},
+    widget::{DivStyle, Label, Unit::*, WidgetBuilder},
 };
 use sntk_core::widget::{Map, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
@@ -11,9 +11,9 @@ fn window() -> impl Widget<()> {
         .background("#ffF65275")
         .border("#ff0080FF")
         .border_width(2.)
-        .radii([5.; 4])
+        .radii([Percent(10.); 4])
         .finish(
-            Map::new(Label::default(), |_| "hello world!")
+            Map::new(Label::default(), |_| "hello my world! hello my friend")
                 .column(rectangle::Fill::default().color("#ff66B2FF"))
                 .padding([5.; 4]),
         )

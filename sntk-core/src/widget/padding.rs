@@ -1,10 +1,8 @@
 use super::*;
 
-/// Represents a widget that adds padding around its underlying widget ([`Widget`]).
+/// Widget for adding padding around another widget.
 pub struct Padding<W> {
-    /// Underlying widget to which padding is applied.
     widget: W,
-    /// Padding values: [top, right, bottom, left].
     padding: [f32; 4],
 }
 
@@ -32,12 +30,10 @@ where
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
-        let [top, right, bottom, left] = self.padding;
+        let [top, _, _, left] = self.padding;
         let event = event
             .pointer()
-            .map(|(point, pointer)| {
-                Event::Pointer(point - Vec2D::new(left + right, top + bottom), pointer)
-            })
+            .map(|(point, pointer)| Event::Pointer(point - Vec2D::new(left, top), pointer))
             .unwrap_or(*event);
         self.widget.event(&event, cx, data)
     }

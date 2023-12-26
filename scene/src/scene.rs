@@ -169,7 +169,7 @@ impl<'a, T> SceneBuilder<'a, T> {
     where
         T: PartialEq,
     {
-        let element = Element::new(self.parent, rect, texture);
+        let element = Element::new(self.parent, rect.ceil(), texture);
         let (id, damage) = self.scene.insert(element);
         if let Some(damage) = damage.filter(|_| !self.scene.is_dirty(id)) {
             self.scene.damage.push(damage);

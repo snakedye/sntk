@@ -113,7 +113,7 @@ impl Shader<Canvas<'_>> for TextBuffer {
                 layout
                     .glyphs
                     .iter()
-                    .map(move |glyph| glyph.physical((0., layout.line_y), 1.))
+                    .map(move |glyph| glyph.physical((rect.x, rect.y), 1.))
             });
             for glyph in glyph_iter {
                 let pb = canvas.get_path_builder();
@@ -123,14 +123,11 @@ impl Shader<Canvas<'_>> for TextBuffer {
                     .unwrap()
                     .get_commands(glyph.cache_key)
                     .expect("Failed to find the glyph!");
-                if let Some(path) = command_to_path(pb, glyph.y as f32, commands) {
+                if let Some(path) = command_to_path(pb, buf.metrics().line_height, commands) {
                     canvas.fill_path(
                         path,
                         tiny_skia::Shader::SolidColor(self.color.unwrap()),
-                        tiny_skia::Transform::from_translate(
-                            rect.x + glyph.x as f32,
-                            rect.y + glyph.y as f32,
-                        ),
+                        tiny_skia::Transform::from_translate(glyph.x as f32, glyph.y as f32),
                     );
                 }
             }

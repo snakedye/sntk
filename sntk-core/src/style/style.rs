@@ -8,22 +8,27 @@ pub trait StyleSheet<T> {
     fn style(&self, idents: &Identifiers) -> Option<T>;
 }
 
+/// Trait for objects that can be styled in a GUI application.
 pub trait Styleable {
-    fn id(&self) -> &str {
+    /// The style of the object.
+    type Style<'a>;
+
+    /// Returns the identifier of the styleable object.
+    fn id(&self) -> &'static str {
         let name = type_name::<Self>();
-        name.rsplit("::").next().unwrap_or(name)
+        name.rsplit("::")
+            .next()
+            .unwrap_or(name)
+            .split('>')
+            .next()
+            .unwrap_or(name)
     }
-    fn is_style_node(&self) -> bool {
+
+    /// Applies the specified style to the object.
+    fn style<'a>(&mut self, style: Self::Style<'a>);
+
+    /// Checks if the object is a styleable node.
+    fn is_node(&self) -> bool {
         false
-    }
-}
-
-#[derive(Default)]
-pub struct DefaultStyleSheet;
-
-impl<T> StyleSheet<T> for DefaultStyleSheet {
-    fn style(&self, idents: &Identifiers) -> Option<T> {
-        println!("log: {:?}", idents);
-        None
     }
 }

@@ -1,17 +1,26 @@
 use super::*;
 use renderer::shader::{rectangle, Color};
+use sntk_core::style::Styleable;
 
+/// A container element.
 pub struct Div<W> {
+    /// Underlying widget contained within the div.
     widget: W,
+    /// Style properties for the div.
     style: DivStyle,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+/// Style properties for the Div widget.
+#[derive(Debug, Clone, Copy, Default)]
 pub struct DivStyle {
-    background: Color,
-    border: Color,
-    border_width: f32,
-    radii: [f32; 4],
+    /// Background color of the div.
+    pub background: Color,
+    /// Border color of the div.
+    pub border: Color,
+    /// Border width of the div.
+    pub border_width: f32,
+    /// Radii for the corners of the div.
+    pub radii: [Unit; 4],
 }
 
 impl DivStyle {
@@ -27,7 +36,7 @@ impl DivStyle {
         self.border_width = width;
         self
     }
-    pub fn radii(mut self, radii: [f32; 4]) -> Self {
+    pub fn radii(mut self, radii: [Unit; 4]) -> Self {
         self.radii = radii;
         self
     }
@@ -36,6 +45,17 @@ impl DivStyle {
             widget,
             style: self,
         }
+    }
+}
+
+impl<W> Styleable for Div<W> {
+    type Style<'a> = DivStyle;
+
+    fn id(&self) -> &'static str {
+        "Div"
+    }
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.style = style;
     }
 }
 
@@ -89,10 +109,14 @@ where
         let border = rectangle::Border::default()
             .color(self.style.border)
             .width(self.style.border_width)
-            .radii(self.style.radii.map(|r| r + self.style.border_width));
+            .radii(
+                self.style
+                    .radii
+                    .map(|r| r.to_absolute(rect.w.min(rect.h)) + self.style.border_width),
+            );
         let background = rectangle::Fill::default()
             .color(self.style.background)
-            .radii(self.style.radii);
+            .radii(self.style.radii.map(|r| r.to_absolute(rect.w.min(rect.h))));
         scene.insert(*rect, border.into());
         scene.map(|mut builder| {
             let rect = rect.pad(self.style.border_width);

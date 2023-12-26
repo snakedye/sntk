@@ -75,8 +75,8 @@ impl<T> Size<T> {
 }
 
 impl Size {
-    pub const fn to_int(&self) -> Size<u32> {
-        Size::new(self.w as u32, self.h as u32)
+    pub fn to_int(&self) -> Size<u32> {
+        Size::new(self.w.ceil() as u32, self.h.ceil() as u32)
     }
 }
 
@@ -97,8 +97,17 @@ impl Rect {
         h: f32::INFINITY,
     };
 
-    pub const fn to_int(&self) -> Rect<i32> {
-        Rect::new(self.x as i32, self.y as i32, self.w as i32, self.h as i32)
+    pub fn ceil(&self) -> Rect {
+        Rect::new(self.x.floor(), self.y.floor(), self.w.ceil(), self.h.ceil())
+    }
+
+    pub fn to_int(&self) -> Rect<i32> {
+        Rect::new(
+            self.x.floor() as i32,
+            self.y.floor() as i32,
+            self.w.ceil() as i32,
+            self.h.ceil() as i32,
+        )
     }
 }
 

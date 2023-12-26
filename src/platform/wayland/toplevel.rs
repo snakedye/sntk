@@ -14,11 +14,11 @@ use vanilla::{
     window::toplevel::TopLevelHandler,
 };
 
-pub const WINDOW_PADDING: u32 = 10;
+const WINDOW_PADDING: u32 = 20;
 
 use super::context::WaylandContext;
 
-/// A **sntk** [`TopLevelHandler`].
+/// Top-level window representation.
 pub struct TopLevel<T> {
     size: Size<u32>,
     buf_offset: usize,
@@ -53,14 +53,14 @@ impl<T: Application> TopLevel<T> {
         cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<T::Flags> {
-        let mut flags =
-            sntk_core::Flags::from_change(flags) | self.widget.event(&event, cx, data);
+        let mut flags = sntk_core::Flags::from_change(flags) | self.widget.event(&event, cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
         }
-        if flags.change().intersects(ChangeFlags::LIFECYCLE) {
-            todo!("I'm not sure its possible after an event!")
-            // flags = flags | self.widget.lifecycle(&flags.other(), &mut cx, data)
+        if flags.change().intersects(ChangeFlags::STYLE) {
+            flags |=
+                self.widget
+                    .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
         }
         if flags.change().contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
@@ -80,9 +80,7 @@ impl<T: Application> TopLevel<T> {
         data: &mut T,
     ) -> sntk_core::Flags<T::Flags> {
         let mut flags = sntk_core::Flags::from_change(flags)
-            | self
-                .widget
-                .lifecycle(&event, &Identifiers::new(), cx, data);
+            | self.widget.lifecycle(&event, &Identifiers::new(), cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
         }
@@ -108,7 +106,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         let w = configure.new_size.0.map(|w| w.get()).unwrap_or(self.size.w);
         let h = configure.new_size.1.map(|h| h.get()).unwrap_or(self.size.h);
 
-        let handle = super::WaylandHandle::new(toplevel.handle.clone(), cx.adapter.clone());
+        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter);
 
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
@@ -116,12 +114,18 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let size = Size::new(w, h);
 
-        let flags;
+        let mut flags;
 
         if configure.new_size.0.zip(configure.new_size.1).is_none() {
             self.size = size;
             flags = self.lifecycle(
                 sntk_core::LifeCycle::WidgetAdded,
+                ChangeFlags::LAYOUT | ChangeFlags::PAINT,
+                &mut context,
+                &mut cx.data,
+            );
+            flags |= self.lifecycle(
+                sntk_core::LifeCycle::Style,
                 ChangeFlags::LAYOUT | ChangeFlags::PAINT,
                 &mut context,
                 &mut cx.data,
@@ -223,11 +227,14 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             }
         }
 
-        let handle = super::WaylandHandle::new(toplevel.handle.clone(), cx.adapter.clone());
+        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter);
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
         let flags = self.event(
-            sntk_core::Event::Pointer(Point::new(x, y), pointer),
+            sntk_core::Event::Pointer(
+                Point::new(x - WINDOW_PADDING as f32, y - WINDOW_PADDING as f32),
+                pointer,
+            ),
             ChangeFlags::empty(),
             &mut context,
             &mut cx.data,

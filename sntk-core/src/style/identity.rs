@@ -57,8 +57,11 @@ pub enum Ident<'a> {
 pub struct ClassIter<'a>(ListIter<'a, Ident<'a>>);
 
 impl<'a> ClassIter<'a> {
-    pub fn contains(&self, classes: &[&str]) -> bool {
+    pub fn matches(&self, classes: &[&str]) -> bool {
         self.clone().any(|class| classes.contains(&class))
+    }
+    pub fn contains(&self, class: &str) -> bool {
+        self.clone().any(|t_class| t_class == class)
     }
 }
 

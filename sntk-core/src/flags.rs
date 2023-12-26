@@ -12,6 +12,7 @@ bitflags::bitflags! {
         const FRAME = 0b00001000;
         const STYLE = 0b00010000;
         const WIDGET_ADDED = 0b00100000;
+        const POINTER_FOCUS = 0b01000000;
         const INIT = Self::UPDATE.bits() | Self::LAYOUT.bits() | Self::PAINT.bits();
         const LIFECYCLE= Self::STYLE.bits() | Self::WIDGET_ADDED.bits();
     }

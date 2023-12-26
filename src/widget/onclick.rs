@@ -1,6 +1,24 @@
 use super::*;
 use sntk_core::{ChangeFlags, MouseButton};
 
+/// A wrapper widget that triggers a callback function on a specific mouse click event.
+///
+/// The `OnClick` widget is designed to execute a specified callback function when a
+/// mouse click event occurs on its child widget. The specific mouse button triggering
+/// the event is configurable, providing flexibility for different interaction scenarios.
+///
+/// # Examples
+///
+/// ```
+/// // Create a widget that triggers a callback on left mouse button clicks.
+/// let click_handling_widget = OnClick::new(child_widget, MouseButton::Left, |cx, data| {
+///     // Handle the click event and update application state.
+///     // ...
+/// });
+/// ```
+///
+/// In the example above, the `click_handling_widget` will invoke the provided callback
+/// function when a left mouse button click event occurs on its child widget.
 pub struct OnClick<F, W> {
     f: F,
     button: MouseButton,
@@ -28,7 +46,7 @@ impl<T, F, W> Widget<T> for OnClick<F, W>
 where
     T: Application,
     W: Widget<T>,
-    F: FnMut(&mut T),
+    F: FnMut(&mut Context<T>, &mut T),
 {
     fn event(
         &mut self,
@@ -39,7 +57,7 @@ where
         let mut flags = ChangeFlags::empty();
         if let Event::Pointer(_, sntk_core::Pointer::Press { serial: _, button }) = event {
             if self.button.eq(button) {
-                (self.f)(data);
+                (self.f)(cx, data);
                 flags |= ChangeFlags::UPDATE;
             }
         }

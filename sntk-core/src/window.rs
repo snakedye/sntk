@@ -3,12 +3,13 @@ use renderer::scene::rect::{Point, Size};
 use crate::widget::Widget;
 
 #[derive(Debug, Clone)]
-pub enum Window {
+/// Parameters for creating a new window.
+pub enum WindowParams {
     Toplevel(Toplevel),
     Popup(Popup),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 /// The properties of a top-level window in a GUI application.
 pub struct Toplevel {
     /// Unique identifier for the application.
@@ -40,8 +41,8 @@ pub trait WindowHandle<T> {
     fn grab(&self, serial: u32);
     /// Set the window title.
     fn set_title(&self, title: String);
-    // Create a new [`Window`].
-    fn create_window(&self, window: Window, widget: Box<dyn Widget<T>>);
+    /// Create a new window with the specified parameters.
+    fn create_window(&self, params: WindowParams, widget: Box<dyn Widget<T>>);
 }
 
 #[derive(Debug)]
@@ -69,7 +70,7 @@ impl<T> WindowHandle<T> for DummyWindow {
     fn system_menu(&self, _serial: u32, _point: Point) {
         eprintln!("{:?}: failed to launch the system menu!", self)
     }
-    fn create_window(&self, _: Window, _: Box<dyn Widget<T>>) {
+    fn create_window(&self, _: WindowParams, _: Box<dyn Widget<T>>) {
         eprintln!("{:?}: failed to create the window!", self)
     }
 }

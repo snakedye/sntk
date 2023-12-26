@@ -2,13 +2,14 @@ use super::*;
 use std::{cell::RefCell, rc::Rc};
 
 use renderer::{
-    cosmic_text::{Attrs, Buffer, Metrics},
+    cosmic_text::{Attrs, AttrsOwned, Buffer, Metrics},
     shader::TextBuffer,
 };
-use sntk_core::{ChangeFlags, Flags};
+use sntk_core::{style::Styleable, ChangeFlags, Flags};
 
+/// A basic text widget for displaying labeled content.
 pub struct Label {
-    attrs: Attrs<'static>,
+    attrs: AttrsOwned,
     buf: Rc<RefCell<Buffer>>,
 }
 
@@ -25,9 +26,17 @@ fn size(buf: &Buffer) -> Size {
 impl Default for Label {
     fn default() -> Self {
         Self {
-            attrs: Attrs::new(),
+            attrs: AttrsOwned::new(Attrs::new()),
             buf: Rc::new(RefCell::new(Buffer::new_empty(Metrics::new(16., 20.)))),
         }
+    }
+}
+
+impl Styleable for Label {
+    type Style<'a> = Attrs<'a>;
+
+    fn style<'a>(&mut self, attrs: Self::Style<'a>) {
+        self.attrs = AttrsOwned::new(attrs);
     }
 }
 
@@ -53,7 +62,7 @@ where
         buf.set_text(
             &mut cx.fonts().font_system,
             data.as_ref(),
-            self.attrs,
+            self.attrs.as_attrs(),
             renderer::cosmic_text::Shaping::Basic,
         );
         buf.redraw()
@@ -72,7 +81,7 @@ where
         buf.set_text(
             &mut cx.fonts().font_system,
             data.as_ref(),
-            self.attrs,
+            self.attrs.as_attrs(),
             renderer::cosmic_text::Shaping::Basic,
         );
         buf.redraw()
@@ -87,8 +96,7 @@ where
     ) -> scene::rect::Size {
         let mut buf = self.buf.borrow_mut();
         buf.set_size(&mut cx.fonts().font_system, bc.max.w, bc.max.h);
-        // We should compute the size of the buffer but we'll just return its max size now.
-        buf.size().into()
+        size(&buf)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         let color = self

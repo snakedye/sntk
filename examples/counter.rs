@@ -2,10 +2,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     widget::{DivStyle, Label, WidgetBuilder},
 };
-use sntk_core::{
-    style::DefaultStyleSheet,
-    widget::{Application, Map, Widget},
-};
+use sntk_core::widget::{Application, Map, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 pub struct Count(i32);
@@ -19,36 +16,35 @@ bitflags::bitflags! {
 
 impl Application for Count {
     type Flags = CountFlags;
-    type StyleSheet = DefaultStyleSheet;
+    type StyleSheet = ();
 }
 
 fn button() -> impl Widget<Count> {
     DivStyle::default()
-        .background((0, 0, 0, 0.8))
+        .background((0, 0, 0, 0.4))
         .finish(
             Map::new(Label::default(), |_: &mut Count| "Click Me!")
-                .on_left_click(|c: &mut Count| {
+                .padding([5.; 4])
+                .on_left_click(|_, c: &mut Count| {
                     c.0 += 1;
                 })
-                .on_right_click(|c: &mut Count| {
+                .on_right_click(|_, c: &mut Count| {
                     c.0 -= 1;
                 }),
         )
-        .padding([10.; 4])
+        .min_size()
 }
 
 fn window() -> impl Widget<Count> {
-    DivStyle::default()
-        .background("#fffafafa")
-        .border((0, 0, 0, 0.4))
-        .border_width(2.)
-        .radii([5.; 4])
-        .finish(
-            Map::new(Label::default(), |c: &mut Count| c.0.to_string())
-                .padding([10.; 4])
-                .flags(CountFlags::UPDATE)
-                .row(button()),
-        )
+    DivStyle::default().background("#fffafafa").finish(
+        DivStyle::default()
+            .background((0, 0, 0, 0.1))
+            .finish(Map::new(Label::default(), |c: &mut Count| c.0.to_string()))
+            .flags(CountFlags::UPDATE)
+            .padding([10.; 4])
+            .min_size()
+            .row(button()),
+    )
 }
 
 fn main() {

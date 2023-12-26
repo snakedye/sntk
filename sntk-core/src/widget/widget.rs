@@ -34,7 +34,7 @@ pub trait Widget<T: Application> {
 
 impl Application for () {
     type Flags = crate::flags::DummyFlags;
-    type StyleSheet = crate::style::DefaultStyleSheet;
+    type StyleSheet = ();
 }
 
 impl<T> Widget<T> for Box<dyn Widget<T>>

@@ -19,12 +19,14 @@ pub use {column::Column, map::Map, padding::Padding, pod::Pod, row::Row, widget:
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
+/// Constraints to limit the size of a box, inspired by the Flutter box model.
 pub struct BoxConstraints {
     pub min: Size,
     pub max: Size,
 }
 
 impl BoxConstraints {
+    /// Create tight constraints with equal minimum and maximum sizes.
     pub fn tight(w: f32, h: f32) -> Self {
         let size = Size::new(w, h);
         Self {
@@ -32,6 +34,7 @@ impl BoxConstraints {
             max: size,
         }
     }
+    /// Crop the constraints based on the specified width and height.
     pub fn crop(&self, w: f32, h: f32) -> Self {
         let width = (self.max.w - w).max(0.).round();
         let height = (self.max.h - h).max(0.).round();
