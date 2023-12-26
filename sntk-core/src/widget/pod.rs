@@ -2,22 +2,17 @@ use crate::ChangeFlags;
 
 use super::*;
 
-pub struct Pod<T, W>
-where
-    T: Application,
-    W: Widget<T>,
-{
+pub struct Pod<F, W> {
     widget: W,
     size: Size,
-    flags: Flags<T::Flags>,
+    flags: Flags<F>,
 }
 
-impl<T, W> Pod<T, W>
-where
-    T: Application,
-    W: Widget<T>,
-{
-    pub fn new(widget: W) -> Self {
+impl<F, W> Pod<F, W> {
+    pub fn new(widget: W) -> Self
+    where
+        F: BitFlags,
+    {
         Self {
             widget,
             size: Size::default(),
@@ -26,9 +21,10 @@ where
     }
 }
 
-impl<T, W> Widget<T> for Pod<T, W>
+impl<T, W, F> Widget<T> for Pod<F, W>
 where
-    T: Application,
+    F: BitFlags + Copy,
+    T: Application<Flags = F>,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> Flags<T::Flags> {
@@ -41,6 +37,8 @@ where
                 self.flags =
                     self.widget
                         .event(&Event::Pointer(*point, crate::Pointer::Leave), cx, data);
+            } else {
+                self.flags = self.flags.other().into();
             }
         } else {
             self.flags = self.widget.event(event, cx, data);
@@ -73,7 +71,6 @@ where
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         // Store Size instead of Rect
         self.size = self.widget.layout(bc, cx);
-        self.flags = self.flags.other().into();
         self.size
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

@@ -13,11 +13,9 @@ pub struct Column<A, B> {
     x_offset: f32,
 }
 
-impl<T, A, B> Column<Pod<T, A>, Pod<T, B>>
+impl<F, A, B> Column<Pod<F, A>, Pod<F, B>>
 where
-    T: Application,
-    A: Widget<T>,
-    B: Widget<T>,
+    F: BitFlags,
 {
     /// Creates a new column layout with two widgets.
     pub fn new(left: A, right: B) -> Self {
@@ -29,10 +27,7 @@ where
         }
     }
     /// Adds a new column.
-    pub fn push<C>(self, right: C) -> Column<Self, Pod<T, C>>
-    where
-        C: Widget<T>,
-    {
+    pub fn push<C>(self, right: C) -> Column<Self, Pod<F, C>> {
         Column {
             len: self.len + 1,
             left: self,

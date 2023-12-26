@@ -12,11 +12,9 @@ pub struct Row<A, B> {
     y_offset: f32,
 }
 
-impl<T, A, B> Row<Pod<T, A>, Pod<T, B>>
+impl<F, A, B> Row<Pod<F, A>, Pod<F, B>>
 where
-    T: Application,
-    A: Widget<T>,
-    B: Widget<T>,
+    F: bitflags::Flags,
 {
     /// Creates a new row layout with two widgets.
     pub fn new(top: A, bottom: B) -> Self {
@@ -28,10 +26,7 @@ where
         }
     }
     /// Adds a new row.
-    pub fn push<C>(self, bottom: C) -> Row<Self, Pod<T, C>>
-    where
-        C: Widget<T>,
-    {
+    pub fn push<C>(self, bottom: C) -> Row<Self, Pod<F, C>> {
         Row {
             len: self.len + 1,
             top: self,

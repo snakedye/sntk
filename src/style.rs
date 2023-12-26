@@ -2,7 +2,10 @@ use renderer::{
     cosmic_text::{Attrs, Family},
     shader::Color,
 };
-use sntk_core::style::{identity::Identifiers, StyleSheet};
+use sntk_core::style::{
+    identity::{Ident, Identifiers},
+    StyleSheet,
+};
 
 use crate::widget::{DivStyle, Unit};
 
@@ -28,6 +31,13 @@ pub enum DefaultStyleSheet {
     // Dark,
 }
 
+fn is_tiled(idents: &Identifiers) -> bool {
+    idents
+        .identities()
+        .filter(|identity| identity.id() == "window")
+        .any(|identity| identity.classes().contains("tiled"))
+}
+
 impl DefaultStyleSheet {
     fn radii(&self, idents: &Identifiers) -> Option<[Unit; 4]> {
         idents
@@ -35,12 +45,7 @@ impl DefaultStyleSheet {
             .next()
             .map(|identity| match identity.element() {
                 "headerbar" => {
-                    if identity.classes().matches(&[
-                        "tiled_top",
-                        "tiled_right",
-                        "tiled_bottom",
-                        "tiled_left",
-                    ]) {
+                    if is_tiled(idents) {
                         [Unit::Absolute(0.); 4]
                     } else {
                         [
@@ -51,13 +56,9 @@ impl DefaultStyleSheet {
                         ]
                     }
                 }
+                // The window is actually the whole frame an includes the headerbar.
                 "window" => {
-                    if identity.classes().matches(&[
-                        "tiled_top",
-                        "tiled_right",
-                        "tiled_bottom",
-                        "tiled_left",
-                    ]) {
+                    if is_tiled(idents) {
                         [Unit::Absolute(0.); 4]
                     } else {
                         [Unit::Absolute(10.); 4]
@@ -75,29 +76,50 @@ impl DefaultStyleSheet {
         idents
             .identities()
             .next()
-            .and_then(|identity| identity.classes().contains("frame").then_some("#4d000000"))
-            .map(Color::from)
+            .and_then(|identity| {
+                identity
+                    .classes()
+                    .contains("frame")
+                    .then(|| self.foreground(idents))
+                    .flatten()
+            })
+            .map(|color| {
+                let mut color = color.unwrap();
+                color.set_alpha(color.alpha() * 0.15);
+                color.into()
+            })
+    }
+    fn padding(&self, idents: &Identifiers) -> Option<[f32; 4]> {
+        idents
+            .identities()
+            .filter_map(|identity| match identity.element() {
+                "button" => Some([10.; 4]),
+                _ => None,
+            })
+            .next()
     }
     fn foreground(&self, idents: &Identifiers) -> Option<Color> {
         idents
             .identities()
             .filter_map(|identity| {
-                match identity.element() {
-                    // Doesn't take into account the hover state yet.
-                    "button" => identity
-                        .classes()
-                        .filter_map(|class| match self {
-                            Self::Light => match class {
-                                "warning" => Some("#cc000000"),
-                                "accent" | "destructive-action" | "success" | "error" => {
-                                    Some("#ffffff")
-                                }
-                                _ => None,
-                            },
-                        })
-                        .next()
-                        .map(Color::from),
-                    _ => None,
+                match self {
+                    Self::Light => {
+                        match identity.element() {
+                            // Doesn't take into account the hover state yet.
+                            "button" => identity
+                                .classes()
+                                .filter_map(|class| match class {
+                                    "warning" => Some("#cc000000"),
+                                    "accent" | "destructive-action" | "success" | "error" => {
+                                        Some("#ffffff")
+                                    }
+                                    _ => None,
+                                })
+                                .next()
+                                .map(Color::from),
+                            _ => Some((0, 0, 0, 0.8).into()),
+                        }
+                    }
                 }
             })
             .next()
@@ -107,34 +129,43 @@ impl DefaultStyleSheet {
         identities
             .next()
             .and_then(|identity| {
-                match identity.element() {
-                    "headerbar" | "view" => Some("#ffffff"),
-                    "sidebar" => Some("#ebebeb"),
-                    "window" => Some("#fafafa"),
-                    // Doesn't take into account the hover state yet.
-                    "button" => {
-                        if identity.classes().matches(&["hover", "onclick", "release"]) {
-                            identity
-                                .classes()
-                                .filter_map(|class| match self {
-                                    Self::Light => match class {
-                                        "accent" => Some("#3584e4"),
-                                        "destructive-action" => Some("#e01b24"),
-                                        "success" => Some("#2ec27e"),
-                                        "warning" => Some("#e5a50a"),
-                                        "error" => Some("#e01b24"),
-                                        "background" => Some("#fafafa"),
-                                        "view" => Some("#ffffff"),
-                                        "osd" => Some("#cc000000"),
-                                        _ => None,
-                                    },
-                                })
-                                .next()
-                        } else {
-                            Some("#33000000")
+                match self {
+                    Self::Light => {
+                        match identity.element() {
+                            "headerbar" | "view" | "card" => Some("#ffffff"),
+                            "sidebar" => Some("#ebebeb"),
+                            "window" => Some("#fafafa"),
+                            "popover" | "dialog" => Some("#cc000000"),
+                            // Doesn't take into account the hover state yet.
+                            "button" => {
+                                if identity
+                                    .classes()
+                                    .matches(&["hover", "onclick", "release", "raised"])
+                                {
+                                    identity
+                                        .classes()
+                                        .flat_map(|class| match class {
+                                            "accent" => Some("#3584e4"),
+                                            "destructive-action" => Some("#e01b24"),
+                                            "success" => Some("#2ec27e"),
+                                            "warning" => Some("#e5a50a"),
+                                            "error" => Some("#e01b24"),
+                                            "background" => Some("#fafafa"),
+                                            "view" => Some("#ffffff"),
+                                            "osd" => Some("#cc000000"),
+                                            _ => None,
+                                        })
+                                        .next()
+                                        .or(Some("#33000000"))
+                                } else if identity.classes().contains("flat") {
+                                    Some("#00000000")
+                                } else {
+                                    Some("#33000000")
+                                }
+                            }
+                            _ => None,
                         }
                     }
-                    _ => None,
                 }
             })
             .filter(|c| !c.is_empty())
@@ -162,6 +193,18 @@ impl StyleSheet<DivStyle> for DefaultStyleSheet {
             div.radii = radii;
         }
         Some(div)
+    }
+}
+
+impl StyleSheet<[f32; 4]> for DefaultStyleSheet {
+    fn style(&self, idents: &Identifiers) -> Option<[f32; 4]> {
+        idents
+            .identities()
+            .next()
+            .and_then(|identity| match identity.id() {
+                "Padding" => self.padding(idents),
+                _ => None,
+            })
     }
 }
 

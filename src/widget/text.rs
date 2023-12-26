@@ -27,7 +27,7 @@ impl Default for Label {
     fn default() -> Self {
         Self {
             attrs: AttrsOwned::new(Attrs::new()),
-            buf: Rc::new(RefCell::new(Buffer::new_empty(Metrics::new(16., 20.)))),
+            buf: Rc::new(RefCell::new(Buffer::new_empty(Metrics::new(16., 16.)))),
         }
     }
 }
@@ -46,16 +46,16 @@ where
 {
     fn event(
         &mut self,
-        _event: &sntk_core::Event,
-        _cx: &mut sntk_core::context::Context<T>,
+        _event: &Event,
+        _cx: &mut Context<T>,
         _data: &mut T,
-    ) -> sntk_core::Flags<<T as Application>::Flags> {
+    ) -> Flags<<T as Application>::Flags> {
         Flags::default()
     }
     fn update(
         &mut self,
         _flags: &<T as Application>::Flags,
-        cx: &mut sntk_core::context::Context<T>,
+        cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
         let mut buf = self.buf.borrow_mut();
@@ -72,28 +72,26 @@ where
     }
     fn lifecycle(
         &mut self,
-        _event: &sntk_core::LifeCycle,
-        _idents: &sntk_core::style::identity::Identifiers,
-        cx: &mut sntk_core::context::Context<T>,
+        event: &LifeCycle,
+        _idents: &Identifiers,
+        cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
         let mut buf = self.buf.borrow_mut();
-        buf.set_text(
-            &mut cx.fonts().font_system,
-            data.as_ref(),
-            self.attrs.as_attrs(),
-            renderer::cosmic_text::Shaping::Basic,
-        );
+        if let LifeCycle::WidgetAdded = event {
+            buf.set_text(
+                &mut cx.fonts().font_system,
+                data.as_ref(),
+                self.attrs.as_attrs(),
+                renderer::cosmic_text::Shaping::Basic,
+            );
+        }
         buf.redraw()
             .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
             .map(Flags::from_change)
             .unwrap_or_default()
     }
-    fn layout(
-        &mut self,
-        bc: &BoxConstraints,
-        cx: &mut sntk_core::context::Context<T>,
-    ) -> scene::rect::Size {
+    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let mut buf = self.buf.borrow_mut();
         buf.set_size(&mut cx.fonts().font_system, bc.max.w, bc.max.h);
         size(&buf)

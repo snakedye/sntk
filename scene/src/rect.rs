@@ -187,6 +187,10 @@ where
             self.h - padding - padding,
         )
     }
+    /// The [`Point`] of the [`Rect`].
+    pub fn point(&self) -> Point<T> {
+        Point::new(self.x, self.y)
+    }
     /// The [`Size`] of the [`Rect`].
     pub fn size(&self) -> Size<T> {
         Size::new(self.w, self.h)

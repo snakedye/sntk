@@ -25,6 +25,9 @@ impl<W> Class<W> {
     pub fn new(widget: W, class: String) -> Self {
         Self { widget, class }
     }
+    pub(crate) fn set_class(&mut self, class: &str) {
+        self.class.replace_range(0.., class)
+    }
 }
 
 impl<W: Styleable> Styleable for Class<W> {

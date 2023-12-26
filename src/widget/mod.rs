@@ -7,6 +7,7 @@ mod flag;
 mod onclick;
 mod size;
 mod text;
+mod window;
 
 pub use sntk_core::widget::*;
 
@@ -93,41 +94,35 @@ pub trait WidgetBuilder<T>: Sized {
     }
 
     /// Defines behavior on a right-click event.
-    fn on_right_click<F>(self, f: F) -> Pod<T, onclick::OnClick<F, Self>>
+    fn on_right_click<F>(self, f: F) -> Pod<T::Flags, onclick::OnClick<F, Self>>
     where
         T: Application,
         F: FnMut(&mut Context<T>, &mut T),
-        Self: Widget<T>,
     {
         Pod::new(onclick::OnClick::right_click(self, f))
     }
 
     /// Defines behavior on a left-click event.
-    fn on_left_click<F>(self, f: F) -> Pod<T, onclick::OnClick<F, Self>>
+    fn on_left_click<F>(self, f: F) -> Pod<T::Flags, onclick::OnClick<F, Self>>
     where
         T: Application,
         F: FnMut(&mut Context<T>, &mut T),
-        Self: Widget<T>,
     {
         Pod::new(onclick::OnClick::left_click(self, f))
     }
 
     /// Arranges widgets in a horizontal row.
-    fn row<W>(self, bottom: W) -> Row<Pod<T, Self>, Pod<T, W>>
+    fn row<W>(self, bottom: W) -> Row<Pod<T::Flags, Self>, Pod<T::Flags, W>>
     where
         T: Application,
-        W: Widget<T>,
-        Self: Widget<T>,
     {
         Row::new(self, bottom)
     }
 
     /// Arranges widgets in a vertical column.
-    fn column<W>(self, right: W) -> Column<Pod<T, Self>, Pod<T, W>>
+    fn column<W>(self, right: W) -> Column<Pod<T::Flags, Self>, Pod<T::Flags, W>>
     where
         T: Application,
-        W: Widget<T>,
-        Self: Widget<T>,
     {
         Column::new(self, right)
     }
@@ -144,33 +139,33 @@ pub trait WidgetBuilder<T>: Sized {
 
     /// Sets a custom element for styling purposes.
     // Should be wrapped by a Pod. See refactor.
-    fn button(self) -> Button<Self> {
-        Button::new(self)
+    fn button(self) -> Pod<T::Flags, Button<Self>>
+    where
+        T: Application,
+    {
+        Pod::new(Button::new(self))
     }
 
     /// Sets the widget to have a minimum size.
-    fn min_size(self) -> MinSize<Pod<T, Self>>
+    fn min_size(self) -> MinSize<Pod<T::Flags, Self>>
     where
         T: Application,
-        Self: Widget<T>,
     {
         MinSize::new(Pod::new(self))
     }
 
     /// Sets the widget to have a maximum size.
-    fn max_size(self) -> MaxSize<Pod<T, Self>>
+    fn max_size(self) -> MaxSize<Pod<T::Flags, Self>>
     where
         T: Application,
-        Self: Widget<T>,
     {
         MaxSize::new(Pod::new(self))
     }
 
     /// Sets the widget to have a fixed size.
-    fn fixed_size(self) -> FixedSize<Pod<T, Self>>
+    fn fixed_size(self) -> FixedSize<Pod<T::Flags, Self>>
     where
         T: Application,
-        Self: Widget<T>,
     {
         FixedSize::new(Pod::new(self))
     }

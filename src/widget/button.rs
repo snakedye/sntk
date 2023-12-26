@@ -1,6 +1,6 @@
 use sntk_core::{
     style::{StyleSheet, Styleable},
-    ChangeFlags, Pointer,
+    ChangeFlags, Pointer, WindowState,
 };
 
 use super::*;
@@ -71,11 +71,19 @@ where
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
-        if let Event::Pointer(_, pointer) = event {
-            if self.pointer.ne(pointer) {
-                self.pointer = *pointer;
-                // So far the response to this hasn't been implemented!
-                return self.widget.event(event, cx, data) | Flags::from_change(ChangeFlags::STYLE);
+        match event {
+            Event::Pointer(_, pointer) => {
+                if self.pointer.ne(pointer) {
+                    self.pointer = *pointer;
+                    return self.widget.event(event, cx, data)
+                        | Flags::from_change(ChangeFlags::STYLE | ChangeFlags::PAINT);
+                }
+            }
+            Event::Configure(state) => {
+                if !state.contains(WindowState::ACTIVATED) {
+                    // If the window is no longer activated it means it left focus.
+                    // Not sure what to do yet, changing to leave doesn't work as expected
+                }
             }
         }
         self.widget.event(event, cx, data)
