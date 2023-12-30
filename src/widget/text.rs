@@ -36,7 +36,10 @@ impl Styleable for Label {
     type Style<'a> = Attrs<'a>;
 
     fn style<'a>(&mut self, attrs: Self::Style<'a>) {
-        self.attrs = AttrsOwned::new(attrs);
+        if self.attrs.as_attrs() != attrs {
+            self.attrs = AttrsOwned::new(attrs);
+            self.buf.borrow_mut().set_redraw(true)
+        }
     }
 }
 
@@ -78,13 +81,17 @@ where
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
         let mut buf = self.buf.borrow_mut();
-        if let LifeCycle::WidgetAdded = event {
+        if LifeCycle::WidgetAdded.eq(event) || buf.redraw() {
             buf.set_text(
                 &mut cx.fonts().font_system,
                 data.as_ref(),
                 self.attrs.as_attrs(),
                 renderer::cosmic_text::Shaping::Basic,
             );
+            buf.set_wrap(
+                &mut cx.fonts().font_system,
+                renderer::cosmic_text::Wrap::Word,
+            )
         }
         buf.redraw()
             .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)

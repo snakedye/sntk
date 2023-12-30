@@ -1,4 +1,4 @@
-use crate::lens::Lens;
+use crate::{lens::Lens, style::Styleable};
 
 use super::*;
 
@@ -17,6 +17,19 @@ impl<F, W> Map<F, W> {
         F: FnMut(&mut T) -> U,
     {
         Self { f, widget }
+    }
+}
+
+impl<F, W: Styleable> Styleable for Map<F, W> {
+    type Style<'a> = W::Style<'a>;
+    fn id(&self) -> &'static str {
+        self.widget.id()
+    }
+    fn is_node(&self) -> bool {
+        self.widget.is_node()
+    }
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.widget.style(style)
     }
 }
 

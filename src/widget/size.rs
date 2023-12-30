@@ -1,17 +1,5 @@
 use super::*;
 
-#[derive(Debug, PartialEq, Eq, Default)]
-/// The different alignment options for widgets in a layout.
-pub enum Alignment {
-    /// Align at the start of the available space.
-    Start,
-    /// Default alignment, centering the widget within the available space.
-    #[default]
-    Center,
-    /// Align at the end of the available space.
-    End,
-}
-
 fn max(a: Size, b: Size) -> Size {
     Size::new(a.w.max(b.w), a.h.max(b.h))
 }

@@ -100,10 +100,13 @@ where
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let Size { w, h } = self.widget.layout(
-            &bc.crop(self.style.border_width, self.style.border_width),
+            &bc.crop(2. * self.style.border_width, 2. * self.style.border_width),
             cx,
         );
-        Size::new(w + self.style.border_width, h + self.style.border_width)
+        Size::new(
+            w + 2. * self.style.border_width,
+            h + 2. * self.style.border_width,
+        )
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         let border = rectangle::Border::default()

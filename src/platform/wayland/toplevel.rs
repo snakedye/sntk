@@ -1,7 +1,8 @@
 use renderer::{scene::rect::Size, tiny_skia::PixmapMut, Canvas};
-use scene::rect::Point;
+use scene::{alloc::Alloc, rect::Point, Scene};
 use sntk_core::{
     context::Context,
+    shader::Shader,
     style::identity::Identifiers,
     widget::{Application, BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer, WindowState,
@@ -23,15 +24,21 @@ pub struct TopLevel<T> {
     size: Size<u32>,
     buf_offset: usize,
     widget: Box<dyn Widget<T>>,
+    pub(super) scene: Scene<Shader>,
 }
 
 impl<T> TopLevel<T> {
     /// Create a new [`TopLevel`].
     pub(crate) fn new_inner(widget: Box<dyn Widget<T>>) -> Self {
+        let mut scene = Scene::new(Alloc::new());
+        scene
+            .builder()
+            .insert(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
             buf_offset: 0,
             widget,
+            scene,
         }
     }
     /// Create a new [`TopLevel`].
@@ -66,9 +73,6 @@ impl<T: Application> TopLevel<T> {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
             self.size = self.widget.layout(&bc, cx).to_int();
-            // if self.size != size {
-            //     todo!("Add Paint Flag!")
-            // }
         }
         flags
     }
@@ -88,9 +92,6 @@ impl<T: Application> TopLevel<T> {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
             self.size = self.widget.layout(&bc, cx).to_int();
-            // if self.size != size {
-            //     todo!("Add Paint Flag!")
-            // }
         }
         flags
     }
@@ -106,7 +107,10 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         let w = configure.new_size.0.map(|w| w.get()).unwrap_or(self.size.w);
         let h = configure.new_size.1.map(|h| h.get()).unwrap_or(self.size.h);
 
-        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter);
+        toplevel.window.set_max_size(configure.suggested_bounds);
+
+        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter)
+            .surface(toplevel.window.xdg_surface());
 
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
@@ -149,6 +153,10 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         if flags.change().contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel)
+        }
+        // TO-DO: Properly implement animation
+        if flags.change().contains(ChangeFlags::FRAME) {
+            toplevel.handle.frame()
         }
     }
     fn pointer(
@@ -222,12 +230,15 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 };
                 pointer = Pointer::Release { serial, button }
             }
+            PointerEventKind::Leave { serial } => pointer = Pointer::Leave,
             _ => {
                 pointer = Pointer::Move;
             }
         }
 
-        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter);
+        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter)
+            .surface(toplevel.window.xdg_surface());
+
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
         let flags = self.event(
@@ -258,7 +269,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((offset, wl_buf, buf)) => {
-                let mut scene = cx.scene.builder();
+                let mut scene = self.scene.builder();
 
                 scene.insert(
                     scene::rect::Rect::new(
@@ -287,13 +298,13 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
                 if offset != self.buf_offset {
                     self.buf_offset = offset;
-                    cx.scene.full_paint(&mut canvas);
+                    self.scene.full_paint(&mut canvas);
                 } else {
-                    cx.scene.clear(&mut canvas);
-                    cx.scene.paint(&mut canvas);
+                    self.scene.clear(&mut canvas);
+                    self.scene.paint(&mut canvas);
                 }
 
-                for rect in cx.scene.get_damage().map(|r| r.to_int()) {
+                for rect in self.scene.drain_damage().map(|r| r.to_int()) {
                     toplevel.surface().damage(rect.x, rect.y, rect.w, rect.h);
                 }
 
@@ -319,7 +330,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         &mut self,
         cx: &mut WaylandContext<T>,
         toplevel: &vanilla::window::toplevel::TopLevelHandle,
-        _time: u32, // The delay between the previous and the current frame.
+        time: u32, // The delay between the previous and the current frame.
     ) {
         self.paint(cx, toplevel)
     }

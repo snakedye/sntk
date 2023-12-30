@@ -1,6 +1,6 @@
 use renderer::scene::rect::{Point, Size};
 
-use crate::widget::Widget;
+use crate::widget::{Alignment, Widget};
 
 #[derive(Debug, Clone)]
 /// Parameters for creating a new window.
@@ -22,8 +22,18 @@ pub struct Toplevel {
     pub max_size: Option<Size<u32>>,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct Popup {}
+#[derive(Debug, Clone, Copy, Default)]
+/// The properties of a popup in a GUI application.
+pub struct Popup {
+    /// The offset from the anchor.
+    pub offset: Point<i32>,
+    /// An optional size indicating the dimensions of the popup.
+    pub size: Option<Size<u32>>,
+    /// An optional value used for grab behavior (e.g., indicating a button press).
+    pub grab: Option<u32>,
+    /// The anchor alignment.
+    pub anchor: Point<Alignment>,
+}
 
 /// Platform-specific window handle.
 pub trait WindowHandle<T> {

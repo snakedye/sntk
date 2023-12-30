@@ -75,6 +75,7 @@ impl<T> Scene<T> {
     }
     /// Create a [`SceneBuilder`].
     pub fn builder(&mut self) -> SceneBuilder<T> {
+        self.alloc.truncate(self.index + 1);
         self.index = 0;
         SceneBuilder {
             parent: Id::ROOT,
@@ -98,7 +99,10 @@ impl<T> Scene<T> {
             shader.clear(canvas, rect);
         }
     }
-    pub fn get_damage(&mut self) -> impl Iterator<Item = Rect> + '_ {
+    pub fn damage(&self) -> impl Iterator<Item = Rect> + '_ {
+        self.damage.iter().map(|d| d.rect)
+    }
+    pub fn drain_damage(&mut self) -> impl Iterator<Item = Rect> + '_ {
         self.damage.drain(0..).map(|d| d.rect)
     }
     pub fn clear<C>(&self, canvas: &mut C)

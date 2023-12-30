@@ -11,7 +11,7 @@ mod window;
 
 pub use sntk_core::widget::*;
 
-pub use {debug::*, div::*, size::*, text::*};
+pub use {debug::*, div::*, size::*, text::*, window::Window};
 
 pub use Unit::*;
 

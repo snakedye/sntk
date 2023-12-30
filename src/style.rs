@@ -38,6 +38,12 @@ fn is_tiled(idents: &Identifiers) -> bool {
         .any(|identity| identity.classes().contains("tiled"))
 }
 
+fn has_window(idents: &Identifiers) -> bool {
+    idents
+        .identities()
+        .any(|identity| identity.id() == "window")
+}
+
 impl DefaultStyleSheet {
     fn radii(&self, idents: &Identifiers) -> Option<[Unit; 4]> {
         idents
@@ -57,7 +63,7 @@ impl DefaultStyleSheet {
                     }
                 }
                 // The window is actually the whole frame an includes the headerbar.
-                "window" => {
+                "window" | "popover" | "dialog" => {
                     if is_tiled(idents) {
                         [Unit::Absolute(0.); 4]
                     } else {
@@ -85,7 +91,7 @@ impl DefaultStyleSheet {
             })
             .map(|color| {
                 let mut color = color.unwrap();
-                color.set_alpha(color.alpha() * 0.15);
+                color.set_alpha(0.4);
                 color.into()
             })
     }
@@ -116,8 +122,14 @@ impl DefaultStyleSheet {
                                     _ => None,
                                 })
                                 .next()
+                                .filter(|_| {
+                                    identity
+                                        .classes()
+                                        .matches(&["hover", "onclick", "release", "raised"])
+                                })
                                 .map(Color::from),
-                            _ => Some((0, 0, 0, 0.8).into()),
+                            "window" => Some((0, 0, 0, 0.8).into()),
+                            _ => None,
                         }
                     }
                 }
@@ -136,6 +148,7 @@ impl DefaultStyleSheet {
                             "sidebar" => Some("#ebebeb"),
                             "window" => Some("#fafafa"),
                             "popover" | "dialog" => Some("#cc000000"),
+                            "shade" | "separator" => Some("#12000000"),
                             // Doesn't take into account the hover state yet.
                             "button" => {
                                 if identity
@@ -156,11 +169,11 @@ impl DefaultStyleSheet {
                                             _ => None,
                                         })
                                         .next()
-                                        .or(Some("#33000000"))
+                                        .or(Some("#14000000"))
                                 } else if identity.classes().contains("flat") {
                                     Some("#00000000")
                                 } else {
-                                    Some("#33000000")
+                                    Some("#14000000")
                                 }
                             }
                             _ => None,
@@ -208,8 +221,8 @@ impl StyleSheet<[f32; 4]> for DefaultStyleSheet {
     }
 }
 
-impl StyleSheet<Attrs<'static>> for DefaultStyleSheet {
-    fn style(&self, idents: &Identifiers) -> Option<Attrs<'static>> {
+impl<'a> StyleSheet<Attrs<'a>> for DefaultStyleSheet {
+    fn style(&self, idents: &Identifiers) -> Option<Attrs<'a>> {
         let mut attrs = Attrs::new();
         if let Some(color) = self.foreground(idents).map(|c| c.unwrap().to_color_u8()) {
             attrs.color_opt = Some(renderer::cosmic_text::Color::rgba(

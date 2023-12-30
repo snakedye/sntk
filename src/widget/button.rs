@@ -16,24 +16,18 @@ use super::*;
 /// The following classes are applied based on the pointer state:
 ///
 /// - `hover`: Applied when the pointer is moving over the widget.
-/// - `left_click`: Applied when the left mouse button is pressed.
-/// - `right_click`: Applied when the right mouse button is pressed.
-/// - `middle_click`: Applied when the middle mouse button is pressed.
-/// - `other_click`: Applied when a non-standard mouse button is pressed.
-/// - `left_release`: Applied when the left mouse button is released.
-/// - `right_release`: Applied when the right mouse button is released.
-/// - `middle_release`: Applied when the middle mouse button is released.
-/// - `other_release`: Applied when a non-standard mouse button is released.
+/// - `onclick`: Applied when a mouse button is pressed.
+/// - `release`: Applied when a mouse button is released.
 /// - `leave`: Applied when the pointer leaves the widget.
 pub struct Button<W> {
-    widget: W,
+    widget: Class<W>,
     pointer: Pointer,
 }
 
 impl<W> Button<W> {
     pub fn new(widget: W) -> Self {
         Self {
-            widget,
+            widget: Class::new(widget, String::new()),
             pointer: Pointer::Leave,
         }
     }
@@ -103,31 +97,8 @@ where
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
-        if let LifeCycle::Style = event {
-            if self.widget.is_node() {
-                self.widget.lifecycle(
-                    event,
-                    &idents.push_class(pointer_to_class(&self.pointer)),
-                    cx,
-                    data,
-                )
-            } else {
-                let id = self.widget.id();
-                let class = pointer_to_class(&self.pointer);
-                if let Some(style) = cx.stylesheet().style(&idents.push_class(class).push_id(id)) {
-                    self.widget.style(style);
-                }
-                self.widget.lifecycle(
-                    event,
-                    &idents.push_class(class).push_id(id).quote(),
-                    cx,
-                    data,
-                )
-            }
-        } else {
-            eprintln!("log::lifecycle: wondering how other events should use the identifiers!");
-            self.widget.lifecycle(event, idents, cx, data)
-        }
+        self.widget.set_class(pointer_to_class(&self.pointer));
+        self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx)

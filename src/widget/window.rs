@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use sntk_core::{ChangeFlags, WindowState};
+use sntk_core::{style::Styleable, ChangeFlags, WindowState};
 
 use super::*;
 
@@ -23,16 +23,26 @@ impl<W> Headerbar<W> {
     }
 }
 
-pub fn window<A, B, T>(
-    header: A,
-    window: B,
-) -> Window<Row<Pod<T::Flags, Headerbar<A>>, Pod<T::Flags, B>>>
-where
-    T: Application,
-{
-    Window {
-        tiled: false,
-        widget: Row::new(Headerbar::new(header), window),
+impl<W> Window<W> {
+    pub fn new<A, T>(
+        header: A,
+        window: W,
+    ) -> Window<Element<Class<Div<Row<Pod<T::Flags, Headerbar<A>>, Pod<T::Flags, W>>>>>>
+    where
+        T: Application,
+        A: Widget<T>,
+        W: Widget<T>,
+    {
+        Window {
+            tiled: false,
+            widget: Element::new(
+                Class::new(
+                    Row::new(Headerbar::new(header), window).div(DivStyle::default()),
+                    "frame".to_owned(),
+                ),
+                "window".to_owned(),
+            ),
+        }
     }
 }
 

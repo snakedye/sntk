@@ -2,7 +2,7 @@ use crate::platform::wayland::WaylandContext;
 use sntk_core::widget::Application;
 use vanilla::{
     smithay_client_toolkit::reexports::calloop::{channel, EventLoop},
-    window::manager::{GenericWindowManager, WindowBuilder},
+    window::manager::{GenericWindowManager, WindowBuilder, WindowManager},
     Client,
 };
 
@@ -46,8 +46,11 @@ where
                 match builder {
                     wayland::WindowBuilder::TopLevel(toplevel) => {
                         client.create_window(toplevel.as_dyn());
-                    } // Handle other window-related messages if needed.
-                      //_ => {}
+                    }
+                    // Handle other window-related messages if needed.
+                    wayland::WindowBuilder::Popup(mut popup) => {
+                        client.create_window(popup.as_dyn());
+                    }
                 };
                 // TODO: Insert the window in the Client!
             }

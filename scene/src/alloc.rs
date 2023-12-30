@@ -81,6 +81,10 @@ impl<T> Alloc<T> {
             parent.raw() >= root.raw() || i == 1
         })
     }
+    /// Shortens the allocation, keeping the first len elements and dropping the rest.
+    pub(crate) fn truncate(&mut self, len: usize) {
+        self.alloc.truncate(len)
+    }
 }
 
 #[cfg(test)]

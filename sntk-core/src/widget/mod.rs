@@ -18,6 +18,18 @@ pub use {column::Column, map::Map, padding::Padding, pod::Pod, row::Row, widget:
 
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
 
+#[derive(Debug, PartialEq, Eq, Default, Clone, Copy)]
+/// The different alignment options for widgets in a layout.
+pub enum Alignment {
+    /// Align at the start of the available space.
+    Start,
+    /// Default alignment, centering the widget within the available space.
+    #[default]
+    Center,
+    /// Align at the end of the available space.
+    End,
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 /// Constraints to limit the size of a box, inspired by the Flutter box model.
 pub struct BoxConstraints {
