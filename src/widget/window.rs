@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use sntk_core::{style::Styleable, ChangeFlags, WindowState};
+use sntk_core::{ChangeFlags, WindowState};
 
 use super::*;
 

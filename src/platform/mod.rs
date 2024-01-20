@@ -48,7 +48,7 @@ where
                         client.create_window(toplevel.as_dyn());
                     }
                     // Handle other window-related messages if needed.
-                    wayland::WindowBuilder::Popup(mut popup) => {
+                    wayland::WindowBuilder::Popup(popup) => {
                         client.create_window(popup.as_dyn());
                     }
                 };

@@ -25,10 +25,10 @@ fn button() -> impl Widget<Count> {
         .finish(
             Map::new(Label::default(), |_: &mut Count| "Click Me!")
                 .padding([5.; 4])
-                .on_left_click(|_, c: &mut Count| {
+                .on_left_click(|_, _, c: &mut Count| {
                     c.0 += 1;
                 })
-                .on_right_click(|_, c: &mut Count| {
+                .on_right_click(|_, _, c: &mut Count| {
                     c.0 -= 1;
                 }),
         )

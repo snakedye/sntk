@@ -30,6 +30,8 @@ pub struct Popup {
     /// An optional size indicating the dimensions of the popup.
     pub size: Option<Size<u32>>,
     /// An optional value used for grab behavior (e.g., indicating a button press).
+    ///
+    /// Note: experimental
     pub grab: Option<u32>,
     /// The anchor alignment.
     pub anchor: Point<Alignment>,

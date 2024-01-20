@@ -97,7 +97,7 @@ pub trait WidgetBuilder<T>: Sized {
     fn on_right_click<F>(self, f: F) -> Pod<T::Flags, onclick::OnClick<F, Self>>
     where
         T: Application,
-        F: FnMut(&mut Context<T>, &mut T),
+        F: FnMut(&mut Context<T>, u32, &mut T),
     {
         Pod::new(onclick::OnClick::right_click(self, f))
     }
@@ -106,7 +106,7 @@ pub trait WidgetBuilder<T>: Sized {
     fn on_left_click<F>(self, f: F) -> Pod<T::Flags, onclick::OnClick<F, Self>>
     where
         T: Application,
-        F: FnMut(&mut Context<T>, &mut T),
+        F: FnMut(&mut Context<T>, u32, &mut T),
     {
         Pod::new(onclick::OnClick::left_click(self, f))
     }

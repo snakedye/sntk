@@ -25,7 +25,7 @@ fn content() -> impl Widget<Demo> {
         .class("flat")
         .class("pill")
         .button()
-        .on_left_click(|cx, _| {
+        .on_left_click(|cx, serial, _| {
             let mut builder = sntk_core::window::Popup::default();
             builder.size = Some(Size::new(200, 200));
             builder.anchor = Vec2D::new(
@@ -45,7 +45,7 @@ fn content() -> impl Widget<Demo> {
                 .element("button")
                 .class("success")
                 .button()
-                .on_left_click(|cx, _| {
+                .on_left_click(|cx, _, _| {
                     cx.platform().create_window(
                         sntk_core::window::WindowParams::Toplevel(
                             sntk_core::window::Toplevel::default(),
@@ -71,7 +71,7 @@ fn content() -> impl Widget<Demo> {
                         .element("button")
                         .class("raised")
                         .class("error")
-                        .on_left_click(|cx, _| cx.platform().close())
+                        .on_left_click(|cx, _, _| cx.platform().close())
                         .padding([10., 0., 0., 10.]),
                 ),
         )

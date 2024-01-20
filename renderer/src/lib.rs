@@ -96,7 +96,7 @@ mod tests {
 
         scene.paint(&mut canvas);
 
-        assert_eq!(scene.get_damage().count(), 2);
+        assert_eq!(scene.damage().count(), 2);
 
         pixmap.save_png(fmt_path("test/paint.png")).unwrap();
     }
@@ -149,7 +149,7 @@ mod tests {
 
         scene.clear(&mut canvas);
 
-        assert_eq!(scene.get_damage().count(), 2);
+        assert_eq!(scene.damage().count(), 2);
 
         pixmap.save_png(fmt_path("test/clear.png")).unwrap();
     }

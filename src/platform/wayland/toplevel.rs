@@ -107,10 +107,14 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         let w = configure.new_size.0.map(|w| w.get()).unwrap_or(self.size.w);
         let h = configure.new_size.1.map(|h| h.get()).unwrap_or(self.size.h);
 
-        toplevel.window.set_max_size(configure.suggested_bounds);
+        toplevel.xdg_window.set_max_size(configure.suggested_bounds);
 
-        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter)
-            .surface(toplevel.window.xdg_surface());
+        let handle = super::WaylandWindowHandle {
+            handle: &toplevel.handle,
+            adapter: &cx.adapter,
+            xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
+            size: self.size,
+        };
 
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
@@ -215,7 +219,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                     }
                     if let Some(edges) = edges {
                         toplevel
-                            .window
+                            .xdg_window
                             .resize(cx.seat.as_ref().unwrap(), serial, edges)
                     }
                 }
@@ -236,8 +240,12 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             }
         }
 
-        let handle = super::WaylandWindowHandle::new(&toplevel.handle, &cx.adapter)
-            .surface(toplevel.window.xdg_surface());
+        let handle = super::WaylandWindowHandle {
+            handle: &toplevel.handle,
+            adapter: &cx.adapter,
+            xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
+            size: self.size,
+        };
 
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
@@ -265,7 +273,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             (w + 2 * WINDOW_PADDING) as i32,
             (w + 2 * WINDOW_PADDING) as i32 * 4,
             (h + 2 * WINDOW_PADDING) as i32,
-            &toplevel.surface.id(),
+            &toplevel.surface_state.id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((offset, wl_buf, buf)) => {
@@ -305,18 +313,18 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 }
 
                 for rect in self.scene.drain_damage().map(|r| r.to_int()) {
-                    toplevel.surface().damage(rect.x, rect.y, rect.w, rect.h);
+                    toplevel.wl_surface().damage(rect.x, rect.y, rect.w, rect.h);
                 }
 
                 toplevel
-                    .window
+                    .xdg_window
                     .set_window_geometry(WINDOW_PADDING, WINDOW_PADDING, w, h);
-                toplevel.surface().attach(Some(wl_buf), 0, 0);
-                toplevel.surface().commit();
+                toplevel.wl_surface().attach(Some(wl_buf), 0, 0);
+                toplevel.wl_surface().commit();
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
-                    cx.pool.remove(&toplevel.surface.id());
+                    cx.pool.remove(&toplevel.surface_state.id());
                     self.paint(cx, toplevel);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
@@ -334,10 +342,10 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
     ) {
         self.paint(cx, toplevel)
     }
-    fn visit(
+    fn enter(
         &mut self,
-        _cx: &mut WaylandContext<T>,
-        _toplevel: &vanilla::window::toplevel::TopLevelHandle,
+        cx: &mut WaylandContext<T>,
+        toplevel: &vanilla::window::toplevel::TopLevelHandle,
     ) {
     }
 }

@@ -102,8 +102,12 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
         let w = configure.width;
         let h = configure.height;
 
-        let handle = super::WaylandWindowHandle::new(&popup.handle, &cx.adapter)
-            .surface(popup.popup.xdg_surface());
+        let handle = super::WaylandWindowHandle {
+            handle: &popup.handle,
+            adapter: &cx.adapter,
+            xdg_surface: Some(popup.xdg_popup.xdg_surface()),
+            size: self.size,
+        };
 
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
@@ -185,8 +189,13 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             }
         }
 
-        let handle = super::WaylandWindowHandle::new(&popup.handle, &cx.adapter)
-            .surface(popup.popup.xdg_surface());
+        let handle = super::WaylandWindowHandle {
+            handle: &popup.handle,
+            adapter: &cx.adapter,
+            xdg_surface: Some(popup.xdg_popup.xdg_surface()),
+            size: self.size,
+        };
+
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
         let flags = self.event(
@@ -206,7 +215,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             w as i32,
             w as i32 * 4,
             h as i32,
-            &popup.surface.id(),
+            &popup.surface_state.id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((offset, wl_buf, buf)) => {
@@ -234,15 +243,15 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
                 }
 
                 for rect in self.scene.drain_damage().map(|r| r.to_int()) {
-                    popup.surface().damage(rect.x, rect.y, rect.w, rect.h);
+                    popup.wl_surface().damage(rect.x, rect.y, rect.w, rect.h);
                 }
 
-                popup.surface().attach(Some(wl_buf), 0, 0);
-                popup.surface().commit();
+                popup.wl_surface().attach(Some(wl_buf), 0, 0);
+                popup.wl_surface().commit();
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
-                    cx.pool.remove(&popup.surface.id());
+                    cx.pool.remove(&popup.surface_state.id());
                     self.paint(cx, popup);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
@@ -260,6 +269,5 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
     ) {
         self.paint(cx, popup)
     }
-    fn visit(&mut self, _cx: &mut WaylandContext<T>, _popup: &vanilla::window::popup::PopupHandle) {
-    }
+    fn enter(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::window::popup::PopupHandle) {}
 }

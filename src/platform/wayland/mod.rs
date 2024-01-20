@@ -1,3 +1,4 @@
+use scene::rect::Size;
 use sntk_core::{widget::Alignment, window::WindowHandle};
 use vanilla::{
     smithay_client_toolkit::reexports::{
@@ -27,26 +28,13 @@ pub enum WindowBuilder<T> {
 
 /// A [`sntk_core::window::WindowHandle`] for Wayland.
 struct WaylandWindowHandle<'a, T> {
-    adapter: &'a WindowAdapter<T>,
-    window: &'a vanilla::window::WindowHandle,
-    surface: Option<&'a XdgSurface>,
+    pub(crate) adapter: &'a WindowAdapter<T>,
+    pub(crate) handle: &'a vanilla::window::WindowHandle,
+    pub(crate) xdg_surface: Option<&'a XdgSurface>,
+    pub(crate) size: Size<u32>,
 }
 
-impl<'a, T> WaylandWindowHandle<'a, T> {
-    pub fn new(window: &'a vanilla::window::WindowHandle, adapter: &'a WindowAdapter<T>) -> Self {
-        Self {
-            window,
-            adapter,
-            surface: None,
-        }
-    }
-    pub fn surface(mut self, surface: &'a XdgSurface) -> Self {
-        self.surface = Some(surface);
-        self
-    }
-}
-
-fn align_to_anchor(x: Alignment, y: Alignment) -> Anchor {
+fn align_to_gravity(x: Alignment, y: Alignment) -> Anchor {
     match y {
         Alignment::Start => match x {
             Alignment::Start => Anchor::TopLeft,
@@ -68,25 +56,25 @@ fn align_to_anchor(x: Alignment, y: Alignment) -> Anchor {
 
 impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
     fn close(&self) {
-        self.window.close();
+        self.handle.close();
     }
     fn fullscreen(&self) {
-        self.window.fullscreen();
+        self.handle.fullscreen();
     }
     fn maximize(&self) {
-        self.window.maximize()
+        self.handle.maximize()
     }
     fn minimize(&self) {
-        self.window.minimize()
+        self.handle.minimize()
     }
     fn set_title(&self, title: String) {
-        self.window.set_title(title)
+        self.handle.set_title(title)
     }
     fn grab(&self, serial: u32) {
-        self.window._move(serial)
+        self.handle._move(serial)
     }
     fn system_menu(&self, serial: u32, point: scene::rect::Point) {
-        self.window
+        self.handle
             .system_menu(serial, (point.x as i32, point.y as i32))
     }
     fn create_window(
@@ -107,13 +95,15 @@ impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
             }
             sntk_core::window::WindowParams::Popup(popup) => {
                 let mut builder = PopupBuilder::new(Popup::new_inner(widget));
-                builder.parent_id = self.window.surface();
+                builder.parent_id = self.handle.surface();
                 builder.size = popup.size.map(|size| size.into());
                 builder.offset = (popup.offset.x, popup.offset.y);
-                builder.parent = self.surface.cloned();
-                let anchor = align_to_anchor(popup.anchor.x, popup.anchor.y);
+                builder.parent = self.xdg_surface.cloned();
+                builder.grab = popup.grab;
+                builder.gravity = align_to_gravity(popup.anchor.x, popup.anchor.y).into();
+                builder.parent_size = Some(self.size.into());
                 self.adapter
-                    .send(WindowBuilder::Popup(builder.anchor(anchor)))
+                    .send(WindowBuilder::Popup(builder))
                     .expect("Failed to create popup!");
             }
             _ => {}
