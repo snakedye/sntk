@@ -44,12 +44,14 @@ where
         .insert_source(chan, move |event, _, client| {
             if let channel::Event::Msg(builder) = event {
                 match builder {
-                    wayland::WindowBuilder::TopLevel(toplevel) => {
-                        client.create_window(toplevel.as_dyn());
+                    wayland::WindowBuilder::TopLevel(builder) => {
+                        client.create_window(builder.as_dyn());
                     }
-                    // Handle other window-related messages if needed.
-                    wayland::WindowBuilder::Popup(popup) => {
-                        client.create_window(popup.as_dyn());
+                    wayland::WindowBuilder::Popup(builder) => {
+                        client.create_window(builder.as_dyn());
+                    }
+                    wayland::WindowBuilder::Subsurface(builder) => {
+                        client.create_window(builder.as_dyn());
                     }
                 };
                 // TODO: Insert the window in the Client!

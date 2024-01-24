@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use sntk_core::{ChangeFlags, WindowState};
+use sntk_core::{style::Styleable, ChangeFlags, WindowState};
 
 use super::*;
 
@@ -95,6 +95,18 @@ where
     }
 }
 
+impl<W> Styleable for Window<W> {
+    type Style<'a> = ();
+
+    fn id(&self) -> &'static str {
+        "window"
+    }
+    fn is_node(&self) -> bool {
+        true
+    }
+    fn style<'a>(&mut self, _: Self::Style<'a>) {}
+}
+
 impl<T, W> Widget<T> for Window<W>
 where
     T: Application,
@@ -110,8 +122,7 @@ where
             Event::Configure(state) => {
                 if self.tiled != state.intersects(WindowState::TILED) {
                     self.tiled = !self.tiled;
-                    return self.widget.event(event, cx, data)
-                        | Flags::from_change(ChangeFlags::STYLE);
+                    return self.widget.event(event, cx, data) | Flags::new(ChangeFlags::STYLE);
                 }
             }
             _ => {}

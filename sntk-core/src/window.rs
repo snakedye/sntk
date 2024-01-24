@@ -1,3 +1,5 @@
+use std::{cell::RefCell, rc::Rc};
+
 use renderer::scene::rect::{Point, Size};
 
 use crate::widget::{Alignment, Widget};
@@ -7,6 +9,7 @@ use crate::widget::{Alignment, Widget};
 pub enum WindowParams {
     Toplevel(Toplevel),
     Popup(Popup),
+    Subsurface(Rc<RefCell<Subsurface>>),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -35,6 +38,15 @@ pub struct Popup {
     pub grab: Option<u32>,
     /// The anchor alignment.
     pub anchor: Point<Alignment>,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+/// The properties of a subsurface in a GUI application.
+pub struct Subsurface {
+    /// The offset from the top-left anchor.
+    pub position: Point<i32>,
+    /// The dimensions of the surface.
+    pub size: Size<u32>,
 }
 
 /// Platform-specific window handle.

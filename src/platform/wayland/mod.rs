@@ -2,17 +2,22 @@ use scene::rect::Size;
 use sntk_core::{widget::Alignment, window::WindowHandle};
 use vanilla::{
     smithay_client_toolkit::reexports::{
-        calloop::channel::Sender, protocols::xdg::shell::client::xdg_surface::XdgSurface,
+        calloop::channel::Sender, client::protocol::wl_surface::WlSurface,
+        protocols::xdg::shell::client::xdg_surface::XdgSurface,
     },
-    window::{popup::PopupBuilder, toplevel::TopLevelBuilder, Anchor},
+    window::{
+        popup::PopupBuilder, subsurface::SubsurfaceBuilder, toplevel::TopLevelBuilder, Anchor,
+    },
 };
 
 mod context;
 mod popup;
+mod subsurface;
 mod toplevel;
 
 pub use context::WaylandContext;
 pub use popup::Popup;
+pub use subsurface::Subsurface;
 pub use toplevel::TopLevel;
 
 /// Type alias representing a channel for sending window builders.
@@ -24,6 +29,8 @@ pub enum WindowBuilder<T> {
     TopLevel(TopLevelBuilder<TopLevel<T>>),
     /// Popup builder.
     Popup(PopupBuilder<Popup<T>>),
+    /// Subsurface builder.
+    Subsurface(SubsurfaceBuilder<Subsurface<T>>),
 }
 
 /// A [`sntk_core::window::WindowHandle`] for Wayland.
@@ -31,6 +38,7 @@ struct WaylandWindowHandle<'a, T> {
     pub(crate) adapter: &'a WindowAdapter<T>,
     pub(crate) handle: &'a vanilla::window::WindowHandle,
     pub(crate) xdg_surface: Option<&'a XdgSurface>,
+    pub(crate) wl_surface: &'a WlSurface,
     pub(crate) size: Size<u32>,
 }
 
@@ -106,7 +114,15 @@ impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
                     .send(WindowBuilder::Popup(builder))
                     .expect("Failed to create popup!");
             }
-            _ => {}
+            sntk_core::window::WindowParams::Subsurface(subsurface_state) => {
+                let builder = SubsurfaceBuilder {
+                    parent: self.wl_surface.clone(),
+                    inner: Subsurface::new_inner(widget, subsurface_state),
+                };
+                self.adapter
+                    .send(WindowBuilder::Subsurface(builder))
+                    .expect("Failed to create subsurface!");
+            }
         }
     }
 }

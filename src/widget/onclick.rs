@@ -61,7 +61,7 @@ where
                 flags |= ChangeFlags::UPDATE;
             }
         }
-        self.widget.event(event, cx, data) | sntk_core::Flags::from_change(flags)
+        self.widget.event(event, cx, data) | sntk_core::Flags::new(flags)
     }
     fn update(
         &mut self,

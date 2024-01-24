@@ -67,28 +67,25 @@ where
         cx: &mut Context<T>,
         data: &mut T,
     ) -> Flags<<T as Application>::Flags> {
-        if let LifeCycle::Style = event {
-            if self.widget.is_node() {
-                self.widget
-                    .lifecycle(event, &idents.push_element(&self.element), cx, data)
-            } else {
-                let id = self.widget.id();
+        if self.widget.is_node() {
+            self.widget
+                .lifecycle(event, &idents.push_element(&self.element), cx, data)
+        } else {
+            let id = self.widget.id();
+            if let LifeCycle::Style = event {
                 if let Some(style) = cx
                     .stylesheet()
                     .style(&idents.push_element(&self.element).push_id(id))
                 {
                     self.widget.style(style);
                 }
-                self.widget.lifecycle(
-                    event,
-                    &idents.push_element(&self.element).push_id(id).quote(),
-                    cx,
-                    data,
-                )
             }
-        } else {
-            eprintln!("log::lifecycle: wondering how other events should use the identifiers!");
-            self.widget.lifecycle(event, idents, cx, data)
+            self.widget.lifecycle(
+                event,
+                &idents.push_element(&self.element).push_id(id).quote(),
+                cx,
+                data,
+            )
         }
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

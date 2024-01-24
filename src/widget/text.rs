@@ -35,6 +35,10 @@ impl Default for Label {
 impl Styleable for Label {
     type Style<'a> = Attrs<'a>;
 
+    fn id(&self) -> &'static str {
+        "text"
+    }
+
     fn style<'a>(&mut self, attrs: Self::Style<'a>) {
         if self.attrs.as_attrs() != attrs {
             self.attrs = AttrsOwned::new(attrs);
@@ -70,7 +74,7 @@ where
         );
         buf.redraw()
             .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
-            .map(Flags::from_change)
+            .map(Flags::new)
             .unwrap_or_default()
     }
     fn lifecycle(
@@ -95,7 +99,7 @@ where
         }
         buf.redraw()
             .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
-            .map(Flags::from_change)
+            .map(Flags::new)
             .unwrap_or_default()
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

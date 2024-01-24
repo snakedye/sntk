@@ -2,13 +2,17 @@ use std::marker::PhantomData;
 
 use crate::widget::Application;
 
-/// A lens for mapping and transforming data within the widget system.
+/// A generic lens for accessing and modifying a specific field or data in a type `T`.
 pub struct Lens<T, U> {
-    data: U,
+    /// The data or field accessed by the lens.
+    pub data: U,
+
+    /// Phantom data to indicate the type relationship between `T` and `U`.
     _t: PhantomData<T>,
 }
 
 impl<T, U> Lens<T, U> {
+    /// Creates a new lens with the provided data or field.
     pub fn new(data: U) -> Lens<T, U> {
         Self {
             data,

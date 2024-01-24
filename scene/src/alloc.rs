@@ -51,6 +51,12 @@ impl<T> Alloc<T> {
             alloc: Vec::with_capacity(capacity),
         }
     }
+    pub fn len(&self) -> usize {
+        self.alloc.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.alloc.is_empty()
+    }
     /// Push a new [`Element`] at the end of the list.
     pub fn push(&mut self, element: Element<T>) -> Id {
         self.alloc.push(element);

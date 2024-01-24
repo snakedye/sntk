@@ -55,7 +55,7 @@ impl<T: Application> Popup<T> {
         cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<T::Flags> {
-        let mut flags = sntk_core::Flags::from_change(flags) | self.widget.event(&event, cx, data);
+        let mut flags = sntk_core::Flags::new(flags) | self.widget.event(&event, cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
         }
@@ -78,7 +78,7 @@ impl<T: Application> Popup<T> {
         cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<T::Flags> {
-        let mut flags = sntk_core::Flags::from_change(flags)
+        let mut flags = sntk_core::Flags::new(flags)
             | self.widget.lifecycle(&event, &Identifiers::new(), cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
@@ -106,6 +106,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             handle: &popup.handle,
             adapter: &cx.adapter,
             xdg_surface: Some(popup.xdg_popup.xdg_surface()),
+            wl_surface: &popup.wl_surface(),
             size: self.size,
         };
 
@@ -133,7 +134,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
             self.size = self.widget.layout(&bc, &mut context).to_int();
-            flags = sntk_core::Flags::from_change(ChangeFlags::PAINT);
+            flags = sntk_core::Flags::new(ChangeFlags::PAINT);
         }
 
         if flags.change().contains(ChangeFlags::PAINT) {
@@ -192,6 +193,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
         let handle = super::WaylandWindowHandle {
             handle: &popup.handle,
             adapter: &cx.adapter,
+            wl_surface: &popup.wl_surface(),
             xdg_surface: Some(popup.xdg_popup.xdg_surface()),
             size: self.size,
         };
@@ -211,6 +213,23 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
     }
     fn paint(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::window::popup::PopupHandle) {
         let Size { w, h } = self.size;
+
+        let mut scene = self.scene.builder();
+
+        scene.insert(
+            scene::rect::Rect::new(0., 0., w as f32, h as f32),
+            renderer::shader::ClearShader.into(),
+        );
+
+        self.widget.paint(
+            &scene::rect::Rect::new(0., 0., w as f32, h as f32),
+            &mut scene.fork(),
+        );
+
+        if !scene.is_dirty() {
+            return;
+        }
+
         match cx.pool.create_buffer(
             w as i32,
             w as i32 * 4,
@@ -219,18 +238,6 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((offset, wl_buf, buf)) => {
-                let mut scene = self.scene.builder();
-
-                scene.insert(
-                    scene::rect::Rect::new(0., 0., w as f32, h as f32),
-                    renderer::shader::ClearShader.into(),
-                );
-
-                self.widget.paint(
-                    &scene::rect::Rect::new(0., 0., w as f32, h as f32),
-                    &mut scene,
-                );
-
                 let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 

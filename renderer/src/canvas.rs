@@ -2,12 +2,17 @@ use tiny_skia::{Mask, Path, PathBuilder, PixmapMut, Shader, Stroke, Transform};
 
 use crate::FontCache;
 
-/// A [`PixmapMut`] backed canvas.
+/// A struct representing a canvas for drawing operations.
 pub struct Canvas<'a> {
+    /// The path builder used for constructing paths on the canvas.
     pb: PathBuilder,
+    /// An optional reference to the font cache for text rendering.
     pub(crate) fonts: Option<&'a mut FontCache>,
+    /// The transformation matrix applied to the canvas.
     transform: Transform,
+    /// The mutable pixmap used as the drawing surface.
     pixmap: PixmapMut<'a>,
+    /// An optional reference to the mask applied to restrict drawing.
     mask: Option<&'a Mask>,
 }
 

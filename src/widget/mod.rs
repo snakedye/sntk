@@ -4,6 +4,7 @@ mod debug;
 mod div;
 mod element;
 mod flag;
+mod layer;
 mod onclick;
 mod size;
 mod text;
@@ -11,7 +12,7 @@ mod window;
 
 pub use sntk_core::widget::*;
 
-pub use {debug::*, div::*, size::*, text::*, window::Window};
+pub use {debug::*, div::*, layer::Layer, size::*, text::*, window::Window};
 
 pub use Unit::*;
 
@@ -168,6 +169,14 @@ pub trait WidgetBuilder<T>: Sized {
         T: Application,
     {
         FixedSize::new(Pod::new(self))
+    }
+
+    /// Wrap the widget in a [`Pod`].
+    fn wrap(self) -> Pod<T::Flags, Self>
+    where
+        T: Application,
+    {
+        Pod::new(self)
     }
 
     /// Logs calls to the widget for debugging purposes.

@@ -91,8 +91,8 @@ pub struct Rect<T = f32> {
 
 impl Rect {
     pub const UNBOUNDED: Self = Rect {
-        x: 0.,
-        y: 0.,
+        x: f32::NEG_INFINITY,
+        y: f32::NEG_INFINITY,
         w: f32::INFINITY,
         h: f32::INFINITY,
     };

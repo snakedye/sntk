@@ -20,6 +20,7 @@ impl Damage {
     }
 }
 
+#[derive(Debug)]
 /// Represents a rendering scene.
 pub struct Scene<T> {
     index: usize,
@@ -133,6 +134,7 @@ impl<T> Scene<T> {
     }
 }
 
+#[derive(Debug)]
 /// An helper type to build and replace [`Element`] of the [`Scene`].
 pub struct SceneBuilder<'a, T> {
     parent: Id,
@@ -140,6 +142,9 @@ pub struct SceneBuilder<'a, T> {
 }
 
 impl<'a, T> SceneBuilder<'a, T> {
+    pub fn is_dirty(&self) -> bool {
+        !self.scene.damage.is_empty()
+    }
     pub fn fork_at<'c>(&'c mut self, parent: Id) -> SceneBuilder<'c, T>
     where
         'a: 'c,

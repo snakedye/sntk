@@ -60,7 +60,7 @@ impl<T: Application> TopLevel<T> {
         cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<T::Flags> {
-        let mut flags = sntk_core::Flags::from_change(flags) | self.widget.event(&event, cx, data);
+        let mut flags = sntk_core::Flags::new(flags) | self.widget.event(&event, cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
         }
@@ -83,7 +83,7 @@ impl<T: Application> TopLevel<T> {
         cx: &mut Context<T>,
         data: &mut T,
     ) -> sntk_core::Flags<T::Flags> {
-        let mut flags = sntk_core::Flags::from_change(flags)
+        let mut flags = sntk_core::Flags::new(flags)
             | self.widget.lifecycle(&event, &Identifiers::new(), cx, data);
         if flags.change().contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(&flags.other(), cx, data)
@@ -113,6 +113,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             handle: &toplevel.handle,
             adapter: &cx.adapter,
             xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
+            wl_surface: &toplevel.wl_surface(),
             size: self.size,
         };
 
@@ -244,6 +245,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             handle: &toplevel.handle,
             adapter: &cx.adapter,
             xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
+            wl_surface: &toplevel.wl_surface(),
             size: self.size,
         };
 
@@ -269,6 +271,32 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         toplevel: &vanilla::window::toplevel::TopLevelHandle,
     ) {
         let Size { w, h } = self.size;
+
+        let mut scene = self.scene.builder();
+
+        scene.insert(
+            scene::rect::Rect::new(
+                0.,
+                0.,
+                (w + 2 * WINDOW_PADDING) as f32,
+                (h + 2 * WINDOW_PADDING) as f32,
+            ),
+            renderer::shader::ClearShader.into(),
+        );
+
+        self.widget.paint(
+            &scene::rect::Rect::new(
+                WINDOW_PADDING as f32,
+                WINDOW_PADDING as f32,
+                w as f32,
+                h as f32,
+            ),
+            &mut scene.fork(),
+        );
+
+        if !scene.is_dirty() {
+            return;
+        }
         match cx.pool.create_buffer(
             (w + 2 * WINDOW_PADDING) as i32,
             (w + 2 * WINDOW_PADDING) as i32 * 4,
@@ -277,28 +305,6 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((offset, wl_buf, buf)) => {
-                let mut scene = self.scene.builder();
-
-                scene.insert(
-                    scene::rect::Rect::new(
-                        0.,
-                        0.,
-                        (w + 2 * WINDOW_PADDING) as f32,
-                        (h + 2 * WINDOW_PADDING) as f32,
-                    ),
-                    renderer::shader::ClearShader.into(),
-                );
-
-                self.widget.paint(
-                    &scene::rect::Rect::new(
-                        WINDOW_PADDING as f32,
-                        WINDOW_PADDING as f32,
-                        w as f32,
-                        h as f32,
-                    ),
-                    &mut scene,
-                );
-
                 let pixmap =
                     PixmapMut::from_bytes(buf, w + 2 * WINDOW_PADDING, h + 2 * WINDOW_PADDING)
                         .unwrap();

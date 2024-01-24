@@ -70,7 +70,7 @@ where
                 if self.pointer.ne(pointer) {
                     self.pointer = *pointer;
                     return self.widget.event(event, cx, data)
-                        | Flags::from_change(ChangeFlags::STYLE | ChangeFlags::PAINT);
+                        | Flags::new(ChangeFlags::STYLE | ChangeFlags::PAINT);
                 }
             }
             Event::Configure(state) => {
