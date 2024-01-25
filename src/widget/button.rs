@@ -79,6 +79,7 @@ where
                     // Not sure what to do yet, changing to leave doesn't work as expected
                 }
             }
+            _ => {}
         }
         self.widget.event(event, cx, data)
     }

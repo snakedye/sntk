@@ -160,7 +160,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             self.paint(cx, toplevel)
         }
         // TO-DO: Properly implement animation
-        if flags.change().contains(ChangeFlags::FRAME) {
+        if flags.change().contains(ChangeFlags::ANIMATE) {
             toplevel.handle.frame()
         }
     }
@@ -264,6 +264,9 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if flags.change().contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel)
         }
+        if flags.change().contains(ChangeFlags::ANIMATE) {
+            toplevel.handle.frame()
+        }
     }
     fn paint(
         &mut self,
@@ -334,7 +337,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                     self.paint(cx, toplevel);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    toplevel.handle.frame(); // Request a new frame event.
+                    toplevel.handle.paint(); // Request a new frame event.
                 }
                 _ => {}
             },
@@ -344,9 +347,31 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         &mut self,
         cx: &mut WaylandContext<T>,
         toplevel: &vanilla::window::toplevel::TopLevelHandle,
-        time: u32, // The delay between the previous and the current frame.
+        delay: u32, // The delay between the previous and the current frame.
     ) {
-        self.paint(cx, toplevel)
+        let handle = super::WaylandWindowHandle {
+            handle: &toplevel.handle,
+            adapter: &cx.adapter,
+            xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
+            wl_surface: &toplevel.wl_surface(),
+            size: self.size,
+        };
+        
+        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+
+        let flags = self.event(
+            sntk_core::Event::Animate { delay },
+            ChangeFlags::empty(),
+            &mut context,
+            &mut cx.data,
+        );
+
+        if flags.change().contains(ChangeFlags::PAINT) {
+            self.paint(cx, toplevel)
+        }
+        if flags.change().contains(ChangeFlags::ANIMATE) {
+            toplevel.handle.frame()
+        }
     }
     fn enter(
         &mut self,

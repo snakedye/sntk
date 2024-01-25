@@ -9,6 +9,7 @@ pub enum Event {
     Configure(WindowState),
     /// Pointer event, providing information about pointer movement and actions.
     Pointer(Point, Pointer),
+    Animate { delay: u32 }
 }
 
 impl Event {

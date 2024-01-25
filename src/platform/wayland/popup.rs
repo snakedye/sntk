@@ -141,7 +141,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             self.paint(cx, popup)
         }
         // TO-DO: Properly implement animation
-        if flags.change().contains(ChangeFlags::FRAME) {
+        if flags.change().contains(ChangeFlags::ANIMATE) {
             popup.handle.frame()
         }
     }
@@ -262,7 +262,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
                     self.paint(cx, popup);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    popup.handle.frame(); // Request a new frame event.
+                    popup.handle.paint(); // Request a new frame event.
                 }
                 _ => {}
             },
@@ -272,9 +272,30 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
         &mut self,
         cx: &mut WaylandContext<T>,
         popup: &vanilla::window::popup::PopupHandle,
-        time: u32, // The delay between the previous and the current frame.
+        delay: u32, // The delay between the previous and the current frame.
     ) {
-        self.paint(cx, popup)
-    }
+        let handle = super::WaylandWindowHandle {
+            handle: &popup.handle,
+            adapter: &cx.adapter,
+            xdg_surface: None,
+            wl_surface: &popup.wl_surface(),
+            size: self.size,
+        };
+        
+        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+
+        let flags = self.event(
+            sntk_core::Event::Animate { delay },
+            ChangeFlags::empty(),
+            &mut context,
+            &mut cx.data,
+        );
+
+        if flags.change().contains(ChangeFlags::PAINT) {
+            self.paint(cx, popup)
+        }
+        if flags.change().contains(ChangeFlags::ANIMATE) {
+            popup.handle.frame()
+        }    }
     fn enter(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::window::popup::PopupHandle) {}
 }

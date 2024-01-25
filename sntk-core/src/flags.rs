@@ -17,7 +17,7 @@ bitflags::bitflags! {
         const PAINT = 0b00000100;
 
         /// Indicates a change in frame-related attributes.
-        const FRAME = 0b00001000;
+        const ANIMATE = 0b00001000;
 
         /// Indicates a change in widget style.
         const STYLE = 0b00010000;

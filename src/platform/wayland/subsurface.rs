@@ -134,7 +134,7 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
             self.paint(cx, subsurface)
         }
         // TO-DO: Properly implement animation
-        if flags.change().contains(ChangeFlags::FRAME) {
+        if flags.change().contains(ChangeFlags::ANIMATE) {
             subsurface.handle.frame()
         }
     }
@@ -191,7 +191,7 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
                     self.paint(cx, subsurface);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    subsurface.handle.frame(); // Request a new frame event.
+                    subsurface.handle.paint(); // Request a new frame event.
                 }
                 _ => {}
             },
@@ -269,7 +269,29 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::window::subsurface::SubsurfaceHandle,
         delay: u32,
     ) {
-        self.paint(cx, subsurface)
+        let handle = super::WaylandWindowHandle {
+            handle: &subsurface.handle,
+            adapter: &cx.adapter,
+            xdg_surface: None,
+            wl_surface: &subsurface.wl_surface(),
+            size: self.surface_state.borrow().size,
+        };
+        
+        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+
+        let flags = self.event(
+            sntk_core::Event::Animate { delay },
+            ChangeFlags::empty(),
+            &mut context,
+            &mut cx.data,
+        );
+
+        if flags.change().contains(ChangeFlags::PAINT) {
+            self.paint(cx, subsurface)
+        }
+        if flags.change().contains(ChangeFlags::ANIMATE) {
+            subsurface.handle.frame()
+        }
     }
     fn enter(
         &mut self,

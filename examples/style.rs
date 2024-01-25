@@ -1,3 +1,4 @@
+use renderer::shader::rectangle::Fill;
 use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
@@ -96,7 +97,7 @@ fn header() -> impl Widget<Demo> {
         .element("headerbar")
         .row(
             WidgetBuilder::<Demo>::max_size(WidgetBuilder::<Demo>::element(
-                DivStyle::default().finish(()),
+                Fill::default(),
                 "separator",
             ))
             .with_height(sntk::widget::Unit::Absolute(1.)),

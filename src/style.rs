@@ -192,6 +192,19 @@ impl StyleSheet<()> for DefaultStyleSheet {
     }
 }
 
+impl StyleSheet<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
+    fn style(&self, idents: &Identifiers) -> Option<renderer::shader::rectangle::Fill> {
+        let mut fill = renderer::shader::rectangle::Fill::default();
+        if let Some(background) = self.background(idents) {
+            fill.color = background;
+        }
+        if let Some(radii) = self.radii(idents) {
+            fill.radii = radii.map(|r| r.to_absolute(0.));
+        }
+        return  Some(fill);
+    }
+}
+
 impl StyleSheet<DivStyle> for DefaultStyleSheet {
     fn style(&self, idents: &Identifiers) -> Option<DivStyle> {
         let mut div = DivStyle::default();
