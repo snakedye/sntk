@@ -281,7 +281,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             wl_surface: &popup.wl_surface(),
             size: self.size,
         };
-        
+
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
         let flags = self.event(
@@ -296,6 +296,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
         }
         if flags.change().contains(ChangeFlags::ANIMATE) {
             popup.handle.frame()
-        }    }
+        }
+    }
     fn enter(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::window::popup::PopupHandle) {}
 }

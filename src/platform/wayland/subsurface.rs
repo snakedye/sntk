@@ -276,7 +276,7 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
             wl_surface: &subsurface.wl_surface(),
             size: self.surface_state.borrow().size,
         };
-        
+
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
         let flags = self.event(

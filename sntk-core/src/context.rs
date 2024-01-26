@@ -59,4 +59,3 @@ impl<'a, T: Application> Context<'a, T> {
         }
     }
 }
-

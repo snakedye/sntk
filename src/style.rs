@@ -201,7 +201,7 @@ impl StyleSheet<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
         if let Some(radii) = self.radii(idents) {
             fill.radii = radii.map(|r| r.to_absolute(0.));
         }
-        return  Some(fill);
+        return Some(fill);
     }
 }
 

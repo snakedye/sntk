@@ -356,7 +356,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             wl_surface: &toplevel.wl_surface(),
             size: self.size,
         };
-        
+
         let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
 
         let flags = self.event(

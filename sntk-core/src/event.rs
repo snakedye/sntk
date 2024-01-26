@@ -9,7 +9,9 @@ pub enum Event {
     Configure(WindowState),
     /// Pointer event, providing information about pointer movement and actions.
     Pointer(Point, Pointer),
-    Animate { delay: u32 }
+    Animate {
+        delay: u32,
+    },
 }
 
 impl Event {
@@ -26,6 +28,15 @@ impl Event {
     pub fn configure(self) -> Option<WindowState> {
         if let Self::Configure(state) = self {
             Some(state)
+        } else {
+            None
+        }
+    }
+
+    /// Extracts the animation delay from the event if it is a `Animate` variant.
+    pub fn animation_delay(self) -> Option<u32> {
+        if let Self::Animate { delay } = self {
+            Some(delay)
         } else {
             None
         }
