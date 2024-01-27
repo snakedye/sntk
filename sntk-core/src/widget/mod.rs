@@ -2,9 +2,7 @@ use renderer::scene::rect::{Rect, Size, Vec2D};
 use renderer::scene::SceneBuilder;
 
 use crate::context::Context;
-use crate::{event::Event, flags::Flags, lifecycle::LifeCycle, style::identity::Identifiers};
-
-use bitflags::Flags as BitFlags;
+use crate::{event::Event, flags::ChangeFlags, lifecycle::LifeCycle, style::identity::Identifiers};
 
 mod column;
 // mod div;
@@ -80,21 +78,16 @@ where
     T: widget::Application,
     S: Into<crate::shader::Shader> + Clone,
 {
-    fn event(
-        &mut self,
-        _event: &Event,
-        _cx: &mut Context<T>,
-        _data: &mut T,
-    ) -> Flags<<T as widget::Application>::Flags> {
-        Flags::default()
+    fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn update(
         &mut self,
-        _flags: &<T as widget::Application>::Flags,
+        _flags: &<T as widget::Application>::Message,
         _cx: &mut Context<T>,
         _data: &mut T,
-    ) -> Flags<<T as widget::Application>::Flags> {
-        Flags::default()
+    ) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn lifecycle(
         &mut self,
@@ -102,8 +95,8 @@ where
         _idents: &Identifiers,
         _cx: &mut Context<T>,
         _data: &mut T,
-    ) -> Flags<<T as widget::Application>::Flags> {
-        Flags::default()
+    ) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max

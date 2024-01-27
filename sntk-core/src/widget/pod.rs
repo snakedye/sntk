@@ -2,43 +2,38 @@ use crate::ChangeFlags;
 
 use super::*;
 
-pub struct Pod<F, W> {
+pub struct Pod<W> {
     widget: W,
     size: Size,
-    flags: Flags<F>,
+    flags: ChangeFlags,
 }
 
-impl<F, W> Pod<F, W> {
-    pub fn new(widget: W) -> Self
-    where
-        F: BitFlags,
-    {
+impl<W> Pod<W> {
+    pub fn new(widget: W) -> Self {
         Self {
             widget,
             size: Size::default(),
-            flags: Flags::default(),
+            flags: ChangeFlags::empty(),
         }
     }
 }
 
-impl<T, W, F> Widget<T> for Pod<F, W>
+impl<T, W> Widget<T> for Pod<W>
 where
-    F: BitFlags + Copy,
-    T: Application<Flags = F>,
+    T: Application,
     W: Widget<T>,
 {
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> Flags<T::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         if let Event::Pointer(point, _) = event {
             if Rect::new(0., 0., self.size.w, self.size.h).contains(point) {
-                self.flags =
-                    self.widget.event(event, cx, data) | Flags::new(ChangeFlags::POINTER_FOCUS);
-            } else if self.flags.change().contains(ChangeFlags::POINTER_FOCUS) {
+                self.flags = self.widget.event(event, cx, data) | ChangeFlags::POINTER_FOCUS;
+            } else if self.flags.contains(ChangeFlags::POINTER_FOCUS) {
                 // The event sent should signal a leave.
                 self.flags =
                     self.widget
                         .event(&Event::Pointer(*point, crate::Pointer::Leave), cx, data);
             } else {
-                self.flags = self.flags.other().into();
+                self.flags = self.flags;
             }
         } else {
             self.flags = self.widget.event(event, cx, data);
@@ -47,16 +42,15 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<T::Flags> {
-        if self.flags.other().intersects(*flags) {
-            self.flags = self.flags | self.widget.update(flags, cx, data);
-            self.flags
-        } else {
-            self.flags.into()
-        }
+    ) -> ChangeFlags {
+        // if self.flags.intersects(*flags) {
+        //     self.flags |= self.widget.update(flags, cx, data);
+        // }
+        self.flags |= self.widget.update(flags, cx, data);
+        self.flags
     }
     fn lifecycle(
         &mut self,
@@ -64,8 +58,8 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
-        self.flags = self.flags | self.widget.lifecycle(event, idents, cx, data);
+    ) -> ChangeFlags {
+        self.flags |= self.widget.lifecycle(event, idents, cx, data);
         self.flags
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

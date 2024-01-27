@@ -56,20 +56,20 @@ impl<T: Application> TopLevel<T> {
     fn event(
         &mut self,
         event: sntk_core::Event,
-        flags: ChangeFlags,
+        mut flags: ChangeFlags,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> sntk_core::Flags<T::Flags> {
-        let mut flags = sntk_core::Flags::new(flags) | self.widget.event(&event, cx, data);
-        if flags.change().contains(ChangeFlags::UPDATE) {
-            flags |= self.widget.update(&flags.other(), cx, data)
+    ) -> ChangeFlags {
+        flags |= self.widget.event(&event, cx, data);
+        if flags.contains(ChangeFlags::UPDATE) {
+            // flags |= self.widget.update(&flags, cx, data)
         }
-        if flags.change().intersects(ChangeFlags::STYLE) {
+        if flags.intersects(ChangeFlags::STYLE) {
             flags |=
                 self.widget
                     .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
         }
-        if flags.change().contains(ChangeFlags::LAYOUT) {
+        if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
             self.size = self.widget.layout(&bc, cx).to_int();
@@ -79,16 +79,15 @@ impl<T: Application> TopLevel<T> {
     fn lifecycle(
         &mut self,
         event: sntk_core::LifeCycle,
-        flags: ChangeFlags,
+        mut flags: ChangeFlags,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> sntk_core::Flags<T::Flags> {
-        let mut flags = sntk_core::Flags::new(flags)
-            | self.widget.lifecycle(&event, &Identifiers::new(), cx, data);
-        if flags.change().contains(ChangeFlags::UPDATE) {
-            flags |= self.widget.update(&flags.other(), cx, data)
+    ) -> ChangeFlags {
+        flags |= self.widget.lifecycle(&event, &Identifiers::new(), cx, data);
+        if flags.contains(ChangeFlags::UPDATE) {
+            // flags |= self.widget.update(&flags, cx, data)
         }
-        if flags.change().contains(ChangeFlags::LAYOUT) {
+        if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
             self.size = self.widget.layout(&bc, cx).to_int();
@@ -156,11 +155,11 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             );
         }
 
-        if flags.change().contains(ChangeFlags::PAINT) {
+        if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel)
         }
         // TO-DO: Properly implement animation
-        if flags.change().contains(ChangeFlags::ANIMATE) {
+        if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.handle.frame()
         }
     }
@@ -261,10 +260,10 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             &mut cx.data,
         );
 
-        if flags.change().contains(ChangeFlags::PAINT) {
+        if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel)
         }
-        if flags.change().contains(ChangeFlags::ANIMATE) {
+        if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.handle.frame()
         }
     }
@@ -366,10 +365,10 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             &mut cx.data,
         );
 
-        if flags.change().contains(ChangeFlags::PAINT) {
+        if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel)
         }
-        if flags.change().contains(ChangeFlags::ANIMATE) {
+        if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.handle.frame()
         }
     }

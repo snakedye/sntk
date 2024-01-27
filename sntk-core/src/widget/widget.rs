@@ -2,19 +2,18 @@ use super::*;
 
 /// Represents an application
 pub trait Application {
-    /// The application flags, must implement `bitflags::Flags`, `Clone`, and `Copy`.
-    type Flags: bitflags::Flags + Clone + Copy;
-    /// The application's style sheet.
-    type StyleSheet;
+    type State;
+    /// The application's theme.
+    type Theme;
 }
 
 /// Represents a GUI widget
 pub trait Widget<T: Application> {
     /// Handles events and returns flags representing changes in the widget.
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> Flags<T::Flags>;
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags;
 
     /// Updates the widget based on external flags and application context.
-    fn update(&mut self, flags: &T::Flags, cx: &mut Context<T>, data: &mut T) -> Flags<T::Flags>;
+    fn update(&mut self, state: &T::State, cx: &mut Context<T>, data: &T) -> ChangeFlags;
 
     /// Manages the lifecycle events of the widget.
     fn lifecycle(
@@ -23,7 +22,7 @@ pub trait Widget<T: Application> {
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<T::Flags>;
+    ) -> ChangeFlags;
 
     /// Performs layout for the widget based on given box constraints.
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size;
@@ -33,28 +32,23 @@ pub trait Widget<T: Application> {
 }
 
 impl Application for () {
-    type Flags = crate::flags::DummyFlags;
-    type StyleSheet = ();
+    type State = ();
+    type Theme = ();
 }
 
 impl<T> Widget<T> for Box<dyn Widget<T>>
 where
     T: Application,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.as_mut().event(event, cx, data)
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.as_mut().update(flags, cx, data)
     }
     fn lifecycle(
@@ -63,7 +57,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.as_mut().lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
@@ -78,21 +72,16 @@ impl<T> widget::Widget<T> for ()
 where
     T: widget::Application,
 {
-    fn event(
-        &mut self,
-        _event: &Event,
-        _cx: &mut Context<T>,
-        _data: &mut T,
-    ) -> Flags<<T as widget::Application>::Flags> {
-        Flags::default()
+    fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn update(
         &mut self,
-        _flags: &<T as widget::Application>::Flags,
+        _flags: &<T as widget::Application>::State,
         _cx: &mut Context<T>,
         _data: &mut T,
-    ) -> Flags<<T as widget::Application>::Flags> {
-        Flags::default()
+    ) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn lifecycle(
         &mut self,
@@ -100,8 +89,8 @@ where
         _idents: &Identifiers,
         _cx: &mut Context<T>,
         _data: &mut T,
-    ) -> Flags<<T as widget::Application>::Flags> {
-        Flags::default()
+    ) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max

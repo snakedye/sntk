@@ -45,6 +45,6 @@ impl<T, U> Application for Lens<T, U>
 where
     T: Application,
 {
-    type Flags = T::Flags;
-    type StyleSheet = T::StyleSheet;
+    type State = T::State;
+    type Theme = T::Theme;
 }

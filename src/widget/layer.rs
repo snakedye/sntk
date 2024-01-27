@@ -46,26 +46,22 @@ where
     T: Application,
     F: FnOnce(&mut T) -> Box<dyn Widget<T>>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
-        if let Some(f) = self.builder.take() {
-            let widget = f(data);
-            cx.platform()
-                .create_window(WindowParams::Subsurface(self.state.clone()), widget)
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+        if let Some(platform) = cx.platform().builder() {
+            if let Some(f) = self.builder.take() {
+                let widget = f(data);
+                platform.create_window(WindowParams::Subsurface(self.state.clone()), widget)
+            }
         }
-        Flags::default()
+        ChangeFlags::empty()
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
-        Flags::default()
+    ) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn lifecycle(
         &mut self,
@@ -73,8 +69,8 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
-        Flags::default()
+    ) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.state.borrow_mut().size = Size::new(bc.max.w as u32, bc.max.h as u32);

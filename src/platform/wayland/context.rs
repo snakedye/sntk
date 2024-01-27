@@ -17,7 +17,7 @@ pub struct WaylandContext<T: Application> {
     pub(super) data: T,
     pub(super) fonts: FontCache,
     pub(super) adapter: WindowAdapter<T>,
-    pub(super) stylesheet: T::StyleSheet,
+    pub(super) stylesheet: T::Theme,
     pub(super) pool: MultiPool<SurfaceId>,
     pub(super) seat: Option<WlSeat>,
 }
@@ -30,7 +30,7 @@ impl<T: Application, W> Visit<&'_ DisplayState<W>> for WaylandContext<T> {
 
 impl<T: Application> WaylandContext<T>
 where
-    T::StyleSheet: Default,
+    T::Theme: Default,
 {
     pub fn new(shm: &Shm, adapter: WindowAdapter<T>, data: T) -> Self {
         Self {

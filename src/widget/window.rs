@@ -24,20 +24,12 @@ impl<W> Headerbar<W> {
 }
 
 impl<W> Window<W> {
-    pub fn new<A, T>(
-        header: A,
-        window: W,
-    ) -> Window<Element<Class<Div<Row<Pod<T::Flags, Headerbar<A>>, Pod<T::Flags, W>>>>>>
-    where
-        T: Application,
-        A: Widget<T>,
-        W: Widget<T>,
-    {
+    pub fn new<A>(header: A, window: W) -> Window<Element<Class<Div<Row<Headerbar<A>, W>>>>> {
         Window {
             tiled: false,
             widget: Element::new(
                 Class::new(
-                    Row::new(Headerbar::new(header), window).div(DivStyle::default()),
+                    DivStyle::default().finish(Row::new(Headerbar::new(header), window)),
                     "frame".to_owned(),
                 ),
                 "window".to_owned(),
@@ -51,12 +43,7 @@ where
     T: Application,
     W: Widget<T>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
             Event::Pointer(point, sntk_core::Pointer::Press { serial, button }) => match button {
                 sntk_core::MouseButton::Left => cx.platform().grab(*serial),
@@ -71,10 +58,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn lifecycle(
@@ -83,7 +70,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
@@ -112,17 +99,12 @@ where
     T: Application,
     W: Widget<T>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
             Event::Configure(state) => {
                 if self.tiled != state.intersects(WindowState::TILED) {
                     self.tiled = !self.tiled;
-                    return self.widget.event(event, cx, data) | Flags::new(ChangeFlags::STYLE);
+                    return self.widget.event(event, cx, data) | ChangeFlags::STYLE;
                 }
             }
             _ => {}
@@ -131,10 +113,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn lifecycle(
@@ -143,7 +125,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         if self.tiled {
             self.widget.lifecycle(
                 event,

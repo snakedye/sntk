@@ -14,8 +14,8 @@ use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 struct Demo;
 
 impl Application for Demo {
-    type Flags = DummyFlags;
-    type StyleSheet = DefaultStyleSheet;
+    type State = DummyFlags;
+    type Theme = DefaultStyleSheet;
 }
 
 fn content() -> impl Widget<Demo> {

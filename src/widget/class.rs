@@ -45,22 +45,17 @@ impl<T, W> Widget<T> for Class<W>
 where
     T: Application,
     W: Widget<T> + Styleable,
-    for<'a> T::StyleSheet: StyleSheet<W::Style<'a>>,
+    for<'a> T::Theme: StyleSheet<W::Style<'a>>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.widget.event(event, cx, data)
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn lifecycle(
@@ -69,7 +64,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         if self.widget.is_node() {
             self.widget
                 .lifecycle(event, &idents.push_class(&self.class), cx, data)
@@ -77,7 +72,7 @@ where
             let id = self.widget.id();
             if let LifeCycle::Style = event {
                 if let Some(style) = cx
-                    .stylesheet()
+                    .theme()
                     .style(&idents.push_class(&self.class).push_id(id))
                 {
                     self.widget.style(style);

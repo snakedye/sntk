@@ -7,16 +7,9 @@ use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 pub struct Count(i32);
 
-bitflags::bitflags! {
-    #[derive(Debug, PartialEq, Clone, Copy)]
-    pub struct CountFlags: u32 {
-        const UPDATE = 1;
-    }
-}
-
 impl Application for Count {
-    type Flags = CountFlags;
-    type StyleSheet = ();
+    type State = ();
+    type Theme = ();
 }
 
 fn button() -> impl Widget<Count> {
@@ -40,7 +33,6 @@ fn window() -> impl Widget<Count> {
         DivStyle::default()
             .background((0, 0, 0, 0.1))
             .finish(Map::new(Label::default(), |c: &mut Count| c.0.to_string()))
-            .flags(CountFlags::UPDATE)
             .padding([10.; 4])
             .min_size()
             .row(button()),

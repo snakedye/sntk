@@ -28,7 +28,7 @@ type StandardClient<T> = Client<GenericWindowManager<WaylandContext<T>>>;
 pub fn init_client<T>(data: T) -> (EventLoop<'static, StandardClient<T>>, StandardClient<T>)
 where
     T: 'static + Application,
-    T::StyleSheet: Default,
+    T::Theme: Default,
 {
     // Create a channel for communication with the event loop.
     let (adapter, chan) = channel::channel();

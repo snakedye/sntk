@@ -29,7 +29,7 @@ impl<F, W> Flags<F, W> {
 impl<F, W, T> Widget<T> for Flags<F, W>
 where
     F: Copy + bitflags::Flags,
-    T: Application<Flags = F>,
+    T: Application<State = F>,
     W: Widget<T>,
 {
     fn event(
@@ -37,15 +37,15 @@ where
         event: &Event,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> sntk_core::Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.event(event, cx, data) | sntk_core::Flags::from(self.flags)
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> sntk_core::Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data) | sntk_core::Flags::from(self.flags)
     }
     fn lifecycle(
@@ -54,7 +54,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> sntk_core::Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data) | sntk_core::Flags::from(self.flags)
     }
     fn layout(

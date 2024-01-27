@@ -48,12 +48,7 @@ where
     W: Widget<T>,
     F: FnMut(&mut Context<T>, u32, &mut T),
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> sntk_core::Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let mut flags = ChangeFlags::empty();
         if let Event::Pointer(_, sntk_core::Pointer::Press { serial, button }) = event {
             if self.button.eq(button) {
@@ -61,14 +56,14 @@ where
                 flags |= ChangeFlags::UPDATE;
             }
         }
-        self.widget.event(event, cx, data) | sntk_core::Flags::new(flags)
+        self.widget.event(event, cx, data) | flags
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> sntk_core::Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
@@ -80,7 +75,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> sntk_core::Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

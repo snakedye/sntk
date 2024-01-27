@@ -3,7 +3,7 @@ mod class;
 mod debug;
 mod div;
 mod element;
-mod flag;
+// mod flag;
 mod layer;
 mod onclick;
 mod size;
@@ -19,7 +19,7 @@ pub use Unit::*;
 use renderer::scene::rect::{Rect, Size, Vec2D};
 
 use sntk_core::context::Context;
-use sntk_core::{style::identity::Identifiers, Event, Flags, LifeCycle};
+use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
 
 use self::button::Button;
 use self::class::Class;
@@ -71,7 +71,6 @@ impl Unit {
 /// let custom_widget = MyWidget::new()
 ///     .div(DivStyle::default())               // Set the widget's div style.
 ///     .padding([8.0, 12.0, 8.0, 12.0])        // Add padding to the widget.
-///     .flags(AppFlags::CUSTOM_FLAG)           // Attach custom application flags.
 ///     .on_right_click(|cx, data| {
 ///         // Handle right-click event.
 ///     })                                     // Define behavior on right-click.
@@ -89,13 +88,13 @@ pub trait WidgetBuilder<T>: Sized {
         Padding::new(self).padding(padding)
     }
 
-    /// Attaches custom application flags to the widget.
-    fn flags<F>(self, flags: F) -> flag::Flags<F, Self> {
-        flag::Flags::new(self, flags)
-    }
+    // /// Attaches custom application flags to the widget.
+    // fn flags<F>(self, flags: F) -> flag::Flags<F, Self> {
+    //     flag::Flags::new(self, flags)
+    // }
 
     /// Defines behavior on a right-click event.
-    fn on_right_click<F>(self, f: F) -> Pod<T::Flags, onclick::OnClick<F, Self>>
+    fn on_right_click<F>(self, f: F) -> Pod<onclick::OnClick<F, Self>>
     where
         T: Application,
         F: FnMut(&mut Context<T>, u32, &mut T),
@@ -104,7 +103,7 @@ pub trait WidgetBuilder<T>: Sized {
     }
 
     /// Defines behavior on a left-click event.
-    fn on_left_click<F>(self, f: F) -> Pod<T::Flags, onclick::OnClick<F, Self>>
+    fn on_left_click<F>(self, f: F) -> Pod<onclick::OnClick<F, Self>>
     where
         T: Application,
         F: FnMut(&mut Context<T>, u32, &mut T),
@@ -113,7 +112,7 @@ pub trait WidgetBuilder<T>: Sized {
     }
 
     /// Arranges widgets in a horizontal row.
-    fn row<W>(self, bottom: W) -> Row<Pod<T::Flags, Self>, Pod<T::Flags, W>>
+    fn row<W>(self, bottom: W) -> Row<Self, W>
     where
         T: Application,
     {
@@ -121,10 +120,7 @@ pub trait WidgetBuilder<T>: Sized {
     }
 
     /// Arranges widgets in a vertical column.
-    fn column<W>(self, right: W) -> Column<Pod<T::Flags, Self>, Pod<T::Flags, W>>
-    where
-        T: Application,
-    {
+    fn column<W>(self, right: W) -> Column<Self, W> {
         Column::new(self, right)
     }
 
@@ -140,42 +136,27 @@ pub trait WidgetBuilder<T>: Sized {
 
     /// Sets a custom element for styling purposes.
     // Should be wrapped by a Pod. See refactor.
-    fn button(self) -> Pod<T::Flags, Button<Self>>
-    where
-        T: Application,
-    {
+    fn button(self) -> Pod<Button<Self>> {
         Pod::new(Button::new(self))
     }
 
     /// Sets the widget to have a minimum size.
-    fn min_size(self) -> MinSize<Pod<T::Flags, Self>>
-    where
-        T: Application,
-    {
-        MinSize::new(Pod::new(self))
+    fn min_size(self) -> MinSize<Self> {
+        MinSize::new(self)
     }
 
     /// Sets the widget to have a maximum size.
-    fn max_size(self) -> MaxSize<Pod<T::Flags, Self>>
-    where
-        T: Application,
-    {
-        MaxSize::new(Pod::new(self))
+    fn max_size(self) -> MaxSize<Self> {
+        MaxSize::new(self)
     }
 
     /// Sets the widget to have a fixed size.
-    fn fixed_size(self) -> FixedSize<Pod<T::Flags, Self>>
-    where
-        T: Application,
-    {
-        FixedSize::new(Pod::new(self))
+    fn fixed_size(self) -> FixedSize<Self> {
+        FixedSize::new(self)
     }
 
     /// Wrap the widget in a [`Pod`].
-    fn wrap(self) -> Pod<T::Flags, Self>
-    where
-        T: Application,
-    {
+    fn wrap(self) -> Pod<Self> {
         Pod::new(self)
     }
 

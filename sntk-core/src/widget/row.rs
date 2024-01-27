@@ -5,17 +5,14 @@ pub struct Row<A, B> {
     /// Total number of elements in the row.
     len: usize,
     /// Content at the top of the row.
-    top: A,
+    top: Pod<A>,
     /// Content at the bottom of the row.
-    bottom: B,
+    bottom: Pod<B>,
     /// Vertical offset for rendering the row.
     y_offset: f32,
 }
 
-impl<F, A, B> Row<Pod<F, A>, Pod<F, B>>
-where
-    F: bitflags::Flags,
-{
+impl<A, B> Row<A, B> {
     /// Creates a new row layout with two widgets.
     pub fn new(top: A, bottom: B) -> Self {
         Self {
@@ -26,10 +23,10 @@ where
         }
     }
     /// Adds a new row.
-    pub fn push<C>(self, bottom: C) -> Row<Self, Pod<F, C>> {
+    pub fn push<C>(self, bottom: C) -> Row<Self, C> {
         Row {
             len: self.len + 1,
-            top: self,
+            top: Pod::new(self),
             bottom: Pod::new(bottom),
             y_offset: 0.,
         }
@@ -42,12 +39,7 @@ where
     A: Widget<T>,
     B: Widget<T>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let event_bottom = event
             .pointer()
             .map(|(point, pointer)| Event::Pointer(point - Vec2D::new(0., self.y_offset), pointer))
@@ -56,10 +48,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.top.update(flags, cx, data) | self.bottom.update(flags, cx, data)
     }
     fn lifecycle(
@@ -68,7 +60,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.top.lifecycle(event, idents, cx, data) | self.bottom.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

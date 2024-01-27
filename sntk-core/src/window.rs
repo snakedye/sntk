@@ -50,7 +50,7 @@ pub struct Subsurface {
 }
 
 /// Platform-specific window handle.
-pub trait WindowHandle<T> {
+pub trait WindowHandle {
     /// Close the window.
     fn close(&self);
     /// Maximize the window.
@@ -65,36 +65,18 @@ pub trait WindowHandle<T> {
     fn grab(&self, serial: u32);
     /// Set the window title.
     fn set_title(&self, title: String);
-    /// Create a new window with the specified parameters.
-    fn create_window(&self, params: WindowParams, widget: Box<dyn Widget<T>>);
 }
 
-#[derive(Debug)]
-pub(crate) struct DummyWindow;
+/// A trait for building windows in a windowing system.
+pub trait WindowBuilder<T>: WindowHandle {
+    /// Create a new window with the specified parameters and widget.
+    ///
+    /// # Parameters
+    ///
+    /// - `params`: Window parameters such as size, position, etc.
+    /// - `widget`: Boxed trait object representing the main widget of the window.
+    fn create_window(&self, params: WindowParams, widget: Box<dyn Widget<T>>);
 
-impl<T> WindowHandle<T> for DummyWindow {
-    fn close(&self) {
-        eprintln!("{:?}: failed to close!", self)
-    }
-    fn fullscreen(&self) {
-        eprintln!("{:?}: failed to toggle fullscreen!", self)
-    }
-    fn grab(&self, _serial: u32) {
-        eprintln!("{:?}: failed to grab!", self)
-    }
-    fn maximize(&self) {
-        eprintln!("{:?}: failed to toggle maximize!", self)
-    }
-    fn minimize(&self) {
-        eprintln!("{:?}: failed to toggle minimize!", self)
-    }
-    fn set_title(&self, _title: String) {
-        eprintln!("{:?}: failed to set the title!", self)
-    }
-    fn system_menu(&self, _serial: u32, _point: Point) {
-        eprintln!("{:?}: failed to launch the system menu!", self)
-    }
-    fn create_window(&self, _: WindowParams, _: Box<dyn Widget<T>>) {
-        eprintln!("{:?}: failed to create the window!", self)
-    }
+    /// Gets a reference to the window handle associated with the builder.
+    fn handle(&self) -> &dyn WindowHandle;
 }

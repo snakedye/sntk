@@ -57,20 +57,16 @@ impl<T, W> Widget<T> for Button<W>
 where
     T: Application,
     W: Widget<T> + Styleable,
-    for<'a> T::StyleSheet: StyleSheet<W::Style<'a>>,
+    for<'a> T::Theme: StyleSheet<W::Style<'a>>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
             Event::Pointer(_, pointer) => {
                 if self.pointer.ne(pointer) {
                     self.pointer = *pointer;
                     return self.widget.event(event, cx, data)
-                        | Flags::new(ChangeFlags::STYLE | ChangeFlags::PAINT);
+                        | ChangeFlags::STYLE
+                        | ChangeFlags::PAINT;
                 }
             }
             Event::Configure(state) => {
@@ -85,10 +81,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn lifecycle(
@@ -97,7 +93,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.set_class(pointer_to_class(&self.pointer));
         self.widget.lifecycle(event, idents, cx, data)
     }

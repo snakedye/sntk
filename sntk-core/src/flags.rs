@@ -1,8 +1,3 @@
-use std::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Flags<T>(ChangeFlags, T);
-
 bitflags::bitflags! {
     /// A set of flags indicating changes or events in the widget system.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -21,6 +16,9 @@ bitflags::bitflags! {
 
         /// Indicates a change in widget style.
         const STYLE = 0b00010000;
+
+        /// Indicates a change in widget style.
+        const LISTEN = 0b10000000;
 
         /// Indicates the addition of a new widget.
         const WIDGET_ADDED = 0b00100000;
@@ -69,66 +67,5 @@ bitflags::bitflags! {
 
         /// A combination of flags indicating any tiled state (left, right, top, or bottom).
         const TILED = Self::TILED_BOTTOM.bits() | Self::TILED_TOP.bits() | Self::TILED_RIGHT.bits() | Self::TILED_LEFT.bits();
-    }
-}
-
-bitflags::bitflags! {
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-    pub struct DummyFlags: u8 { }
-}
-
-impl<T: bitflags::Flags> Flags<T> {
-    pub fn new(flags: ChangeFlags) -> Self {
-        Self(flags, T::empty())
-    }
-    pub fn change(self) -> ChangeFlags {
-        self.0
-    }
-    pub fn other(self) -> T {
-        self.1
-    }
-}
-
-impl<T: bitflags::Flags> BitAnd for Flags<T> {
-    type Output = Self;
-    fn bitand(self, rhs: Self) -> Self::Output {
-        Flags(
-            self.0 & rhs.0,
-            T::from_bits_retain(self.1.bits() & rhs.1.bits()),
-        )
-    }
-}
-
-impl<T: bitflags::Flags + Copy> BitAndAssign for Flags<T> {
-    fn bitand_assign(&mut self, rhs: Self) {
-        *self = *self & rhs;
-    }
-}
-
-impl<T: bitflags::Flags> BitOr for Flags<T> {
-    type Output = Self;
-    fn bitor(self, rhs: Self) -> Self::Output {
-        Flags(
-            self.0 | rhs.0,
-            T::from_bits_retain(self.1.bits() | rhs.1.bits()),
-        )
-    }
-}
-
-impl<T: bitflags::Flags + Copy> BitOrAssign for Flags<T> {
-    fn bitor_assign(&mut self, rhs: Self) {
-        *self = *self | rhs;
-    }
-}
-
-impl<T: bitflags::Flags> Default for Flags<T> {
-    fn default() -> Self {
-        T::empty().into()
-    }
-}
-
-impl<T: bitflags::Flags> From<T> for Flags<T> {
-    fn from(flags: T) -> Self {
-        Flags(ChangeFlags::empty(), flags)
     }
 }

@@ -39,21 +39,16 @@ where
     W: Widget<Lens<T, U>>,
     for<'a> F: FnMut(&'a mut T) -> U,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let mut lens = Lens::new((self.f)(data));
-        self.widget.event(event, &mut cx.transmute(), &mut lens)
+        self.widget.event(event, &mut cx.transmute(), &mut lens) | ChangeFlags::LISTEN
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         let mut lens = Lens::new((self.f)(data));
         self.widget.update(flags, &mut cx.transmute(), &mut lens)
     }
@@ -63,7 +58,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         let mut lens = Lens::new((self.f)(data));
         self.widget
             .lifecycle(event, idents, &mut cx.transmute(), &mut lens)

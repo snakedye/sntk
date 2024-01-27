@@ -1,5 +1,8 @@
 use scene::rect::Size;
-use sntk_core::{widget::Alignment, window::WindowHandle};
+use sntk_core::{
+    widget::Alignment,
+    window::{WindowBuilder as WindowBuilderTrait, WindowHandle},
+};
 use vanilla::{
     smithay_client_toolkit::reexports::{
         calloop::channel::Sender, client::protocol::wl_surface::WlSurface,
@@ -62,7 +65,7 @@ fn align_to_gravity(x: Alignment, y: Alignment) -> Anchor {
     }
 }
 
-impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
+impl<'a, T> WindowHandle for WaylandWindowHandle<'a, T> {
     fn close(&self) {
         self.handle.close();
     }
@@ -85,6 +88,9 @@ impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
         self.handle
             .system_menu(serial, (point.x as i32, point.y as i32))
     }
+}
+
+impl<'a, T> WindowBuilderTrait<T> for WaylandWindowHandle<'a, T> {
     fn create_window(
         &self,
         params: sntk_core::window::WindowParams,
@@ -124,5 +130,8 @@ impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
                     .expect("Failed to create subsurface!");
             }
         }
+    }
+    fn handle(&self) -> &dyn WindowHandle {
+        self
     }
 }

@@ -5,7 +5,7 @@ use renderer::{
     cosmic_text::{Attrs, AttrsOwned, Buffer, Metrics},
     shader::TextBuffer,
 };
-use sntk_core::{style::Styleable, ChangeFlags, Flags};
+use sntk_core::{style::Styleable, ChangeFlags};
 
 /// A basic text widget for displaying labeled content.
 pub struct Label {
@@ -51,20 +51,15 @@ impl<T: Application> Widget<T> for Label
 where
     T: AsRef<str>,
 {
-    fn event(
-        &mut self,
-        _event: &Event,
-        _cx: &mut Context<T>,
-        _data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
-        Flags::default()
+    fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
+        ChangeFlags::empty()
     }
     fn update(
         &mut self,
-        _flags: &<T as Application>::Flags,
+        _flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         let mut buf = self.buf.borrow_mut();
         buf.set_text(
             &mut cx.fonts().font_system,
@@ -74,8 +69,7 @@ where
         );
         buf.redraw()
             .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
-            .map(Flags::new)
-            .unwrap_or_default()
+            .unwrap_or(ChangeFlags::empty())
     }
     fn lifecycle(
         &mut self,
@@ -83,7 +77,7 @@ where
         _idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         let mut buf = self.buf.borrow_mut();
         if LifeCycle::WidgetAdded.eq(event) || buf.redraw() {
             buf.set_text(
@@ -99,8 +93,7 @@ where
         }
         buf.redraw()
             .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
-            .map(Flags::new)
-            .unwrap_or_default()
+            .unwrap_or(ChangeFlags::empty())
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let mut buf = self.buf.borrow_mut();

@@ -6,17 +6,14 @@ pub struct Column<A, B> {
     /// Total number of elements in the column.
     len: usize,
     /// Content on the left side of the column.
-    left: A,
+    left: Pod<A>,
     /// Content on the right side of the column.
-    right: B,
+    right: Pod<B>,
     /// Horizontal offset for rendering the column.
     x_offset: f32,
 }
 
-impl<F, A, B> Column<Pod<F, A>, Pod<F, B>>
-where
-    F: BitFlags,
-{
+impl<A, B> Column<A, B> {
     /// Creates a new column layout with two widgets.
     pub fn new(left: A, right: B) -> Self {
         Self {
@@ -27,10 +24,10 @@ where
         }
     }
     /// Adds a new column.
-    pub fn push<C>(self, right: C) -> Column<Self, Pod<F, C>> {
+    pub fn push<C>(self, right: C) -> Column<Self, C> {
         Column {
             len: self.len + 1,
-            left: self,
+            left: Pod::new(self),
             right: Pod::new(right),
             x_offset: 0.,
         }
@@ -43,12 +40,7 @@ where
     A: Widget<T>,
     B: Widget<T>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let event_right = event
             .pointer()
             .map(|(point, pointer)| Event::Pointer(point - Vec2D::new(self.x_offset, 0.), pointer))
@@ -57,10 +49,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.left.update(flags, cx, data) | self.right.update(flags, cx, data)
     }
     fn lifecycle(
@@ -69,7 +61,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.left.lifecycle(event, idents, cx, data) | self.right.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

@@ -7,7 +7,7 @@ fn max(a: Size, b: Size) -> Size {
 /// Widget ensuring a minimum size constraint for its underlying widget.
 pub struct MinSize<W> {
     /// Underlying widget to which the minimum size constraint is applied.
-    widget: W,
+    widget: Pod<W>,
     /// Offset for positioning the widget within its layout.
     offset: Vec2D,
     /// Alignment of the widget within its layout.
@@ -16,11 +16,35 @@ pub struct MinSize<W> {
     size: Size<Option<Unit>>,
 }
 
+/// Widget ensuring a maximum size constraint for its underlying widget.
+pub struct MaxSize<W> {
+    /// Underlying widget to which the maximum size constraint is applied.
+    widget: Pod<W>,
+    /// Offset for positioning the widget within its layout.
+    offset: Vec2D,
+    /// Alignment of the widget within its layout.
+    alignment: Alignment,
+    /// Maximum size constraint for the widget.
+    size: Size<Option<Unit>>,
+}
+
+/// Widget with a fixed size constraint for its underlying widget.
+pub struct FixedSize<W> {
+    /// Underlying widget to which the fixed size constraint is applied.
+    widget: Pod<W>,
+    /// Offset for positioning the widget within its layout.
+    offset: Vec2D,
+    /// Alignment of the widget within its layout.
+    alignment: Alignment,
+    /// Fixed size constraint for the widget.
+    size: Size<Option<Unit>>,
+}
+
 impl<W> MinSize<W> {
     /// Creates a new `MinSize` widget with the provided underlying widget.
     pub fn new(widget: W) -> Self {
         Self {
-            widget,
+            widget: Pod::new(widget),
             offset: Default::default(),
             alignment: Default::default(),
             size: Default::default(),
@@ -51,12 +75,7 @@ where
     T: Application,
     W: Widget<T>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let event = event
             .pointer()
             .map(|(point, pointer)| Event::Pointer(point - self.offset, pointer))
@@ -65,10 +84,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn lifecycle(
@@ -77,7 +96,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
@@ -105,23 +124,11 @@ where
     }
 }
 
-/// Widget ensuring a maximum size constraint for its underlying widget.
-pub struct MaxSize<W> {
-    /// Underlying widget to which the maximum size constraint is applied.
-    widget: W,
-    /// Offset for positioning the widget within its layout.
-    offset: Vec2D,
-    /// Alignment of the widget within its layout.
-    alignment: Alignment,
-    /// Maximum size constraint for the widget.
-    size: Size<Option<Unit>>,
-}
-
 impl<W> MaxSize<W> {
     /// Creates a new `MaxSize` widget with the provided underlying widget.
     pub fn new(widget: W) -> Self {
         Self {
-            widget,
+            widget: Pod::new(widget),
             offset: Default::default(),
             alignment: Default::default(),
             size: Default::default(),
@@ -152,12 +159,7 @@ where
     T: Application,
     W: Widget<T>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let event = event
             .pointer()
             .map(|(point, pointer)| Event::Pointer(point - self.offset, pointer))
@@ -166,10 +168,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn lifecycle(
@@ -178,7 +180,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
@@ -206,23 +208,11 @@ where
     }
 }
 
-/// Widget with a fixed size constraint for its underlying widget.
-pub struct FixedSize<W> {
-    /// Underlying widget to which the fixed size constraint is applied.
-    widget: W,
-    /// Offset for positioning the widget within its layout.
-    offset: Vec2D,
-    /// Alignment of the widget within its layout.
-    alignment: Alignment,
-    /// Fixed size constraint for the widget.
-    size: Size<Option<Unit>>,
-}
-
 impl<W> FixedSize<W> {
     /// Creates a new `FixedSize` widget with the provided underlying widget.
     pub fn new(widget: W) -> Self {
         Self {
-            widget,
+            widget: Pod::new(widget),
             offset: Default::default(),
             alignment: Default::default(),
             size: Default::default(),
@@ -253,12 +243,7 @@ where
     T: Application,
     W: Widget<T>,
 {
-    fn event(
-        &mut self,
-        event: &Event,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let event = event
             .pointer()
             .map(|(point, pointer)| Event::Pointer(point - self.offset, pointer))
@@ -267,10 +252,10 @@ where
     }
     fn update(
         &mut self,
-        flags: &<T as Application>::Flags,
+        flags: &<T as Application>::State,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.update(flags, cx, data)
     }
     fn lifecycle(
@@ -279,7 +264,7 @@ where
         idents: &Identifiers,
         cx: &mut Context<T>,
         data: &mut T,
-    ) -> Flags<<T as Application>::Flags> {
+    ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
