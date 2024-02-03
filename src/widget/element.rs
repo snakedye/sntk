@@ -47,20 +47,15 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.widget.event(event, cx, data)
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.widget.update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
     }
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         if self.widget.is_node() {
             self.widget

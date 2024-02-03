@@ -5,21 +5,18 @@ use sntk::{
     style::DefaultStyleSheet,
     widget::{DivStyle, Label, WidgetBuilder, Window},
 };
-use sntk_core::{
-    widget::{Application, Map, Widget},
-    DummyFlags,
-};
+use sntk_core::widget::{Application, OwnedMap, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 struct Demo;
 
 impl Application for Demo {
-    type State = DummyFlags;
+    type Message = ();
     type Theme = DefaultStyleSheet;
 }
 
 fn content() -> impl Widget<Demo> {
-    Map::new(Label::default(), |_| "hello my world!")
+    OwnedMap::new(Label::default(), |_| "hello my world!")
         .padding([10.; 4])
         .div(DivStyle::default())
         .element("button")
@@ -33,13 +30,13 @@ fn content() -> impl Widget<Demo> {
                 sntk_core::widget::Alignment::Center,
                 sntk_core::widget::Alignment::Center,
             );
-            cx.platform().create_window(
+            cx.platform().builder().unwrap().create_window(
                 sntk_core::window::WindowParams::Popup(builder),
                 Box::new(popup()),
             )
         })
         .column(
-            Map::new(Label::default(), |_| "hello my friend!")
+            OwnedMap::new(Label::default(), |_| "hello my friend!")
                 .class("")
                 .padding([10.; 4])
                 .div(DivStyle::default())
@@ -47,7 +44,7 @@ fn content() -> impl Widget<Demo> {
                 .class("success")
                 .button()
                 .on_left_click(|cx, _, _| {
-                    cx.platform().create_window(
+                    cx.platform().builder().unwrap().create_window(
                         sntk_core::window::WindowParams::Toplevel(
                             sntk_core::window::Toplevel::default(),
                         ),
@@ -57,7 +54,7 @@ fn content() -> impl Widget<Demo> {
                 .padding([0., 0., 0., 10.]),
         )
         .row(
-            Map::new(Label::default(), |_| "goodbye my lover!")
+            OwnedMap::new(Label::default(), |_| "goodbye my lover!")
                 .padding([10.; 4])
                 .div(DivStyle::default())
                 .element("button")
@@ -65,7 +62,7 @@ fn content() -> impl Widget<Demo> {
                 .class("raised")
                 .padding([10., 0., 0., 0.])
                 .column(
-                    Map::new(Label::default(), |_| "i will go!")
+                    OwnedMap::new(Label::default(), |_| "i will go!")
                         .class("")
                         .padding([10.; 4])
                         .div(DivStyle::default())
@@ -80,7 +77,7 @@ fn content() -> impl Widget<Demo> {
 }
 
 fn popup() -> impl Widget<Demo> {
-    Map::new(Label::default(), |_| "Hello Popup!")
+    OwnedMap::new(Label::default(), |_| "Hello Popup!")
         .class("title1")
         .min_size()
         .div(DivStyle::default())
@@ -89,7 +86,7 @@ fn popup() -> impl Widget<Demo> {
 }
 
 fn header() -> impl Widget<Demo> {
-    Map::new(Label::default(), |_| "Style Window")
+    OwnedMap::new(Label::default(), |_| "Style Window")
         .padding([10.; 4])
         .max_size()
         .with_height(sntk::widget::Unit::Absolute(50.))

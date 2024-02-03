@@ -2,7 +2,7 @@ use super::*;
 
 /// Represents an application
 pub trait Application {
-    type State;
+    type Message;
     /// The application's theme.
     type Theme;
 }
@@ -13,7 +13,7 @@ pub trait Widget<T: Application> {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags;
 
     /// Updates the widget based on external flags and application context.
-    fn update(&mut self, state: &T::State, cx: &mut Context<T>, data: &T) -> ChangeFlags;
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags;
 
     /// Manages the lifecycle events of the widget.
     fn lifecycle(
@@ -21,7 +21,7 @@ pub trait Widget<T: Application> {
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags;
 
     /// Performs layout for the widget based on given box constraints.
@@ -32,7 +32,7 @@ pub trait Widget<T: Application> {
 }
 
 impl Application for () {
-    type State = ();
+    type Message = ();
     type Theme = ();
 }
 
@@ -43,20 +43,15 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.as_mut().event(event, cx, data)
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.as_mut().update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.as_mut().update(cx, data)
     }
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         self.as_mut().lifecycle(event, idents, cx, data)
     }
@@ -75,12 +70,7 @@ where
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::empty()
     }
-    fn update(
-        &mut self,
-        _flags: &<T as widget::Application>::State,
-        _cx: &mut Context<T>,
-        _data: &mut T,
-    ) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
         ChangeFlags::empty()
     }
     fn lifecycle(
@@ -88,7 +78,7 @@ where
         _event: &LifeCycle,
         _idents: &Identifiers,
         _cx: &mut Context<T>,
-        _data: &mut T,
+        _data: &T,
     ) -> ChangeFlags {
         ChangeFlags::empty()
     }

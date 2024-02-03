@@ -57,7 +57,7 @@ impl<T: Application> Subsurface<T> {
     ) -> ChangeFlags {
         flags |= self.widget.event(&event, cx, data);
         if flags.contains(ChangeFlags::UPDATE) {
-            // flags |= self.widget.update(&flags, cx, data)
+            flags |= self.widget.update(cx, data)
         }
         if flags.intersects(ChangeFlags::STYLE) {
             flags |=

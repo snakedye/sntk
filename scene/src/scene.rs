@@ -1,3 +1,5 @@
+use std::ops::{Deref, DerefMut};
+
 use crate::{
     alloc::{Alloc, Element},
     id::Id,
@@ -23,7 +25,6 @@ impl Damage {
 #[derive(Debug)]
 /// Represents a rendering scene.
 pub struct Scene<T> {
-    index: usize,
     /// Allocator for managing [`Shader`] in the scene.
     alloc: Alloc<T>,
     /// Vector of [`Damage`] areas in the scene.
@@ -33,20 +34,15 @@ pub struct Scene<T> {
 impl<T> Scene<T> {
     pub fn new(alloc: Alloc<T>) -> Self {
         Self {
-            index: 0,
             alloc,
             damage: Vec::new(),
         }
     }
-    fn current_id(&self) -> Id {
-        Id::new(self.index)
-    }
-    fn insert(&mut self, element: Element<T>) -> (Id, Option<Damage>)
+
+    fn insert(&mut self, id: Id, element: Element<T>) -> (Id, Option<Damage>)
     where
         T: PartialEq,
     {
-        let id = self.current_id();
-        self.index += 1;
         if let Some(p_element) = self.alloc.get(id) {
             if element.ne(&p_element) {
                 let damage = Damage::new(id, p_element.rect().merge(&element.rect()));
@@ -76,9 +72,8 @@ impl<T> Scene<T> {
     }
     /// Create a [`SceneBuilder`].
     pub fn builder(&mut self) -> SceneBuilder<T> {
-        self.alloc.truncate(self.index + 1);
-        self.index = 0;
         SceneBuilder {
+            index: Boc::Owned(0),
             parent: Id::ROOT,
             scene: self,
         }
@@ -134,10 +129,50 @@ impl<T> Scene<T> {
     }
 }
 
+/// Borrow on clone
+#[derive(Debug)]
+enum Boc<'a, T> {
+    Owned(T),
+    Borrowed(&'a mut T),
+}
+
+impl<'a, T> Boc<'a, T> {
+    fn clone(&mut self) -> Boc<T> {
+        Boc::Borrowed(self.deref_mut())
+    }
+    fn get(&self) -> T
+    where
+        T: Copy,
+    {
+        *self.deref()
+    }
+}
+
+impl<'a, T> Deref for Boc<'a, T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Owned(t) => t,
+            Self::Borrowed(t) => *t,
+        }
+    }
+}
+
+impl<'a, T> DerefMut for Boc<'a, T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        match self {
+            Self::Owned(t) => t,
+            Self::Borrowed(t) => *t,
+        }
+    }
+}
+
 #[derive(Debug)]
 /// An helper type to build and replace [`Element`] of the [`Scene`].
 pub struct SceneBuilder<'a, T> {
     parent: Id,
+    index: Boc<'a, usize>,
     scene: &'a mut Scene<T>,
 }
 
@@ -145,12 +180,16 @@ impl<'a, T> SceneBuilder<'a, T> {
     pub fn is_dirty(&self) -> bool {
         !self.scene.damage.is_empty()
     }
+    fn current_id(&self) -> Id {
+        Id::new(self.index.get())
+    }
     pub fn fork_at<'c>(&'c mut self, parent: Id) -> SceneBuilder<'c, T>
     where
         'a: 'c,
     {
         SceneBuilder {
             parent,
+            index: self.index.clone(),
             scene: self.scene,
         }
     }
@@ -159,7 +198,8 @@ impl<'a, T> SceneBuilder<'a, T> {
         'a: 'c,
     {
         SceneBuilder {
-            parent: Id::new(self.scene.index.saturating_sub(1)),
+            parent: Id::new(self.index.saturating_sub(1)),
+            index: self.index.clone(),
             scene: self.scene,
         }
     }
@@ -169,7 +209,8 @@ impl<'a, T> SceneBuilder<'a, T> {
         F: FnOnce(SceneBuilder<'c, T>) -> U,
     {
         let sb = SceneBuilder {
-            parent: Id::new(self.scene.index.saturating_sub(1)),
+            parent: Id::new(self.index.saturating_sub(1)),
+            index: self.index.clone(),
             scene: self.scene,
         };
         f(sb)
@@ -178,11 +219,13 @@ impl<'a, T> SceneBuilder<'a, T> {
     where
         T: PartialEq,
     {
+        let id = self.current_id();
         let element = Element::new(self.parent, rect.ceil(), texture);
-        let (id, damage) = self.scene.insert(element);
+        let (id, damage) = self.scene.insert(id, element);
         if let Some(damage) = damage.filter(|_| !self.scene.is_dirty(id)) {
             self.scene.damage.push(damage);
         }
+        *self.index += 1;
         id
     }
 }

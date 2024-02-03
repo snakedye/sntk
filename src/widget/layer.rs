@@ -55,12 +55,7 @@ where
         }
         ChangeFlags::empty()
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         ChangeFlags::empty()
     }
     fn lifecycle(
@@ -68,7 +63,7 @@ where
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         ChangeFlags::empty()
     }

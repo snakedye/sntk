@@ -2,7 +2,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     widget::{DivStyle, Label, Layer, Unit::*, WidgetBuilder},
 };
-use sntk_core::widget::{Map, Widget};
+use sntk_core::widget::{Map, OwnedMap, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 fn window() -> impl Widget<()> {
@@ -21,11 +21,7 @@ fn window() -> impl Widget<()> {
 }
 
 fn subsurface_builder(_: &mut ()) -> Box<dyn Widget<()>> {
-    Box::new(
-        Map::new(Label::default(), |_| "this text is in a subsurface!")
-            .wrap()
-            .min_size(),
-    )
+    Box::new(OwnedMap::new(Label::default(), |_| "this text is in a subsurface!").min_size())
 }
 
 fn main() {

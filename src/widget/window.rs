@@ -56,20 +56,15 @@ where
         }
         self.widget.event(event, cx, data)
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.widget.update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
     }
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
     }
@@ -86,7 +81,7 @@ impl<W> Styleable for Window<W> {
     type Style<'a> = ();
 
     fn id(&self) -> &'static str {
-        "window"
+        "Window"
     }
     fn is_node(&self) -> bool {
         true
@@ -111,20 +106,15 @@ where
         }
         self.widget.event(event, cx, data)
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.widget.update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
     }
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         if self.tiled {
             self.widget.lifecycle(

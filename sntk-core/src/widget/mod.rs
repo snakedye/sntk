@@ -7,12 +7,15 @@ use crate::{event::Event, flags::ChangeFlags, lifecycle::LifeCycle, style::ident
 mod column;
 // mod div;
 mod map;
+mod owned_map;
 mod padding;
 mod pod;
 mod row;
 mod widget;
 
-pub use {column::Column, map::Map, padding::Padding, pod::Pod, row::Row, widget::*};
+pub use {
+    column::Column, map::Map, owned_map::OwnedMap, padding::Padding, pod::Pod, row::Row, widget::*,
+};
 
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
 
@@ -81,12 +84,7 @@ where
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::empty()
     }
-    fn update(
-        &mut self,
-        _flags: &<T as widget::Application>::Message,
-        _cx: &mut Context<T>,
-        _data: &mut T,
-    ) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
         ChangeFlags::empty()
     }
     fn lifecycle(
@@ -94,7 +92,7 @@ where
         _event: &LifeCycle,
         _idents: &Identifiers,
         _cx: &mut Context<T>,
-        _data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         ChangeFlags::empty()
     }

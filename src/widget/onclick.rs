@@ -58,13 +58,8 @@ where
         }
         self.widget.event(event, cx, data) | flags
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.widget.update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx)
@@ -74,7 +69,7 @@ where
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
     }

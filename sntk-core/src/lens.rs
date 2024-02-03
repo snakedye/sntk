@@ -3,7 +3,7 @@ use std::marker::PhantomData;
 use crate::widget::Application;
 
 /// A generic lens for accessing and modifying a specific field or data in a type `T`.
-pub struct Lens<T, U> {
+pub struct Data<T, U> {
     /// The data or field accessed by the lens.
     pub data: U,
 
@@ -11,9 +11,9 @@ pub struct Lens<T, U> {
     _t: PhantomData<T>,
 }
 
-impl<T, U> Lens<T, U> {
+impl<T, U> Data<T, U> {
     /// Creates a new lens with the provided data or field.
-    pub fn new(data: U) -> Lens<T, U> {
+    pub fn new(data: U) -> Data<T, U> {
         Self {
             data,
             _t: PhantomData,
@@ -21,7 +21,15 @@ impl<T, U> Lens<T, U> {
     }
 }
 
-impl<T, U, R> AsRef<R> for Lens<T, U>
+pub trait Lens<T: ?Sized> {
+    type Output: ?Sized;
+
+    fn as_ref(&self, data: &T) -> &Self::Output;
+    fn as_mut(&self, data: &mut T) -> &mut Self::Output;
+}
+
+
+impl<T, U, R> AsRef<R> for Data<T, U>
 where
     R: ?Sized,
     U: AsRef<R>,
@@ -31,7 +39,7 @@ where
     }
 }
 
-impl<T, U, R> AsMut<R> for Lens<T, U>
+impl<T, U, R> AsMut<R> for Data<T, U>
 where
     R: ?Sized,
     U: AsMut<R>,
@@ -41,10 +49,10 @@ where
     }
 }
 
-impl<T, U> Application for Lens<T, U>
+impl<T, U> Application for Data<T, U>
 where
     T: Application,
 {
-    type State = T::State;
+    type Message = T::Message;
     type Theme = T::Theme;
 }

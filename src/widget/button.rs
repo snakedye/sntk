@@ -73,26 +73,25 @@ where
                 if !state.contains(WindowState::ACTIVATED) {
                     // If the window is no longer activated it means it left focus.
                     // Not sure what to do yet, changing to leave doesn't work as expected
+                    self.pointer = Pointer::Leave;
+                    return self.widget.event(event, cx, data)
+                    | ChangeFlags::STYLE
+                    | ChangeFlags::PAINT;
                 }
             }
             _ => {}
         }
         self.widget.event(event, cx, data)
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.widget.update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
     }
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         self.widget.set_class(pointer_to_class(&self.pointer));
         self.widget.lifecycle(event, idents, cx, data)

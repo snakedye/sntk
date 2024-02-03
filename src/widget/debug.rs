@@ -46,21 +46,16 @@ impl<T, W> Widget<T> for Debug<W>
 where
     T: Application,
     W: Widget<T>,
-    T::State: std::fmt::Debug,
+    T::Message: std::fmt::Debug,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let t_flags = self.0.event(event, cx, data);
         println!("log::event: {:?} -> {:?}", event, t_flags);
         t_flags
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        let t_flags = self.0.update(flags, cx, data);
-        println!("log::update: {:?} -> {:?}", flags, t_flags);
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        let t_flags = self.0.update(cx, data);
+        // println!("log::update: {:?} -> {:?}", flags, t_flags);
         t_flags
     }
     fn lifecycle(
@@ -68,7 +63,7 @@ where
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         let t_flags = self.0.lifecycle(event, idents, cx, data);
         println!("log::lifecycle: {:?}, {:?} -> {:?}", event, idents, t_flags);

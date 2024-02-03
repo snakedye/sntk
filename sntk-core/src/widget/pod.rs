@@ -40,16 +40,10 @@ where
         }
         self.flags
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        // if self.flags.intersects(*flags) {
-        //     self.flags |= self.widget.update(flags, cx, data);
-        // }
-        self.flags |= self.widget.update(flags, cx, data);
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        if self.flags.contains(ChangeFlags::READ) {
+            self.flags |= self.widget.update(cx, data);
+        }
         self.flags
     }
     fn lifecycle(
@@ -57,12 +51,13 @@ where
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         self.flags |= self.widget.lifecycle(event, idents, cx, data);
         self.flags
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        // self.flags = ChangeFlags::empty();
         // Store Size instead of Rect
         self.size = self.widget.layout(bc, cx);
         self.size

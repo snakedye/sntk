@@ -38,7 +38,7 @@ impl<W: Styleable> Styleable for Class<W> {
     fn is_node(&self) -> bool {
         true
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {}
+    fn style<'a>(&mut self, _: Self::Style<'a>) {}
 }
 
 impl<T, W> Widget<T> for Class<W>
@@ -50,20 +50,15 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.widget.event(event, cx, data)
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.widget.update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
     }
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         if self.widget.is_node() {
             self.widget

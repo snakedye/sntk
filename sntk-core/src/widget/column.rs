@@ -47,20 +47,15 @@ where
             .unwrap_or(*event);
         self.left.event(event, cx, data) | self.right.event(&event_right, cx, data)
     }
-    fn update(
-        &mut self,
-        flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
-        self.left.update(flags, cx, data) | self.right.update(flags, cx, data)
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.left.update(cx, data) | self.right.update(cx, data)
     }
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         self.left.lifecycle(event, idents, cx, data) | self.right.lifecycle(event, idents, cx, data)
     }

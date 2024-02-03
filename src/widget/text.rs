@@ -36,7 +36,7 @@ impl Styleable for Label {
     type Style<'a> = Attrs<'a>;
 
     fn id(&self) -> &'static str {
-        "text"
+        "Text"
     }
 
     fn style<'a>(&mut self, attrs: Self::Style<'a>) {
@@ -52,14 +52,9 @@ where
     T: AsRef<str>,
 {
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
-        ChangeFlags::empty()
+        ChangeFlags::READ
     }
-    fn update(
-        &mut self,
-        _flags: &<T as Application>::State,
-        cx: &mut Context<T>,
-        data: &mut T,
-    ) -> ChangeFlags {
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         let mut buf = self.buf.borrow_mut();
         buf.set_text(
             &mut cx.fonts().font_system,
@@ -76,10 +71,10 @@ where
         event: &LifeCycle,
         _idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &mut T,
+        data: &T,
     ) -> ChangeFlags {
         let mut buf = self.buf.borrow_mut();
-        if LifeCycle::WidgetAdded.eq(event) || buf.redraw() {
+        if LifeCycle::WidgetAdded.eq(event) {
             buf.set_text(
                 &mut cx.fonts().font_system,
                 data.as_ref(),
@@ -93,7 +88,7 @@ where
         }
         buf.redraw()
             .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
-            .unwrap_or(ChangeFlags::empty())
+            .unwrap_or(ChangeFlags::READ)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let mut buf = self.buf.borrow_mut();

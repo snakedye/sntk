@@ -10,7 +10,7 @@ pub mod window;
 
 pub use event::*;
 pub use flags::*;
-pub use lens::Lens;
+pub use lens::Data;
 pub use lifecycle::LifeCycle;
 
 #[cfg(test)]
