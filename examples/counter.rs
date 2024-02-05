@@ -33,11 +33,11 @@ fn window() -> impl Widget<Count> {
             OwnedMap::new(Label::default(), |c: &Count| c.0.to_string())
             .padding([10.; 4])
             .min_size()
-            .row(
-                OwnedMap::new(Progress::new(), |c: &Count| c.0 as f32)
-                .padding([10.; 4])
-                .min_size()
-            )
+            // .row(
+            //     OwnedMap::new(Progress::new(), |c: &Count| c.0 as f32)
+            //     .padding([10.; 4])
+            //     .min_size()
+            // )
             .row(button()),
     )
 }

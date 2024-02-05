@@ -13,28 +13,39 @@ pub struct OwnedMap<F, W> {
     widget: W,
 }
 
-struct Bind<'a, T, U:?Sized> {
-    data: &'a U,
-    _t: PhantomData<T>
+/// A generic lens for accessing and modifying a specific field or data in a type `T`.
+pub struct Bind<T, U> {
+    /// The data or field accessed by the lens.
+    pub data: U,
+
+    /// Phantom data to indicate the type relationship between `T` and `U`.
+    _t: PhantomData<T>,
 }
 
-impl<'a, T, U: ?Sized> Bind<'a, T, U> {
-    pub fn new(data: &'a U) -> Self
-    {
-        Self { data, _t: PhantomData }
+impl<T, U> Bind<T, U> {
+    /// Creates a new lens with the provided data or field.
+    pub fn new(data: U) -> Bind<T, U> {
+        Self {
+            data,
+            _t: PhantomData,
+        }
     }
 }
 
-impl<'a, T, U> AsRef<U> for Bind<'a, T, U>
+impl<'a, T, U, V> AsRef<V> for Bind<T, U>
 where
-    U: ?Sized
+    V: ?Sized,
+    U: AsRef<V>,
 {
-    fn as_ref(&self) -> &U {
-        self.data
+    fn as_ref(&self) -> &V {
+        self.data.as_ref()
     }
 }
 
-impl<'a, T: Application, U: ?Sized> Application for Bind<'a, T, U> {
+impl<T, U> Application for Bind<T, U>
+where
+    T: Application,
+{
     type Message = T::Message;
     type Theme = T::Theme;
 }
@@ -42,8 +53,7 @@ impl<'a, T: Application, U: ?Sized> Application for Bind<'a, T, U> {
 impl<F, W> OwnedMap<F, W> {
     pub fn new<T, U>(widget: W, f: F) -> Self
     where
-        U: ?Sized,
-        F: FnMut(&T) -> &U,
+        F: FnMut(&T) -> U,
     {
         Self { f, widget }
     }
@@ -62,22 +72,19 @@ impl<F, W: Themeable> Themeable for OwnedMap<F, W> {
     }
 }
 
-impl<T, F, W> Widget<T> for OwnedMap<F, W>
+impl<T, F, U, W> Widget<T> for OwnedMap<F, W>
 where
-    // U: ?Sized,
     T: Application,
-    // F: Fn(&T) -> &U,
-    // for<'a> W: Widget<Bind<'a, T, U>>,
+    F: Fn(&T) -> U,
+    W: Widget<Bind<T, U>>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        todo!()
-        // let mut get= Bind::new((self.f)(data));
-        // self.widget.event(event, &mut cx.transmute(), &mut get) | ChangeFlags::LISTEN
+        let mut get= Bind::new((self.f)(data));
+        self.widget.event(event, &mut cx.transmute(), &mut get) | ChangeFlags::LISTEN
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
-        todo!()
-        // let get= Bind::new((self.f)(data));
-        // self.widget.update(&mut cx.transmute(), &get)
+        let get= Bind::new((self.f)(data));
+        self.widget.update(&mut cx.transmute(), &get)
     }
     fn lifecycle(
         &mut self,
@@ -86,18 +93,15 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        todo!()
-        // let get= Bind::new((self.f)(data));
-        // self.widget
-        //     .lifecycle(event, idents, &mut cx.transmute(), &get)
+        let get= Bind::new((self.f)(data));
+        self.widget
+            .lifecycle(event, idents, &mut cx.transmute(), &get)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
-        todo!()
-        // self.widget.layout(bc, &mut cx.transmute())
+        self.widget.layout(bc, &mut cx.transmute())
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        todo!()
-        // self.widget.paint(rect, scene)
+        self.widget.paint(rect, scene)
     }
 }
 
@@ -110,7 +114,7 @@ mod tests {
     impl<T> Widget<T> for Test 
     where
      T: Application,
-    //  T:  AsRef<str>
+     T:  AsRef<str>
     {
         fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
             todo!()
@@ -135,6 +139,32 @@ mod tests {
         }
     }
 
+    struct TestStr;
+
+    impl<'a, T> Widget<Bind<T, &'a str>> for TestStr where T: Application {
+        fn event(&mut self, event: &Event, cx: &mut Context<Bind<T, &'a str>>, data: &mut Bind<T, &'a str>) -> ChangeFlags {
+            todo!()
+        }
+        fn update(&mut self, cx: &mut Context<Bind<T, &'a str>>, data: &Bind<T, &'a str>) -> ChangeFlags {
+            todo!()
+        }
+        fn lifecycle(
+                &mut self,
+                event: &LifeCycle,
+                idents: &Identifiers,
+                cx: &mut Context<Bind<T, &'a str>>,
+                data: &Bind<T, &'a str>,
+            ) -> ChangeFlags {
+            todo!()
+        }
+        fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<Bind<T, &'a str>>) -> Size {
+            todo!()
+        }
+        fn paint(&self, rect: &Rect, scene: &mut Scene) {
+            
+        }
+    }
+
     fn getter<'a>(t: &(&'a str, i32)) -> &'a str {
         t.0
     }
@@ -147,9 +177,9 @@ mod tests {
     fn bind() {
         let data = ("hello", 1);
 
-        let get: Bind<'_, (), str> = Bind::new(data.0);  // Return a reference to the first element of the tuple
+        let get: Bind<(), &str> = Bind::new(data.0);  // Return a reference to the first element of the tuple
 
-        let str_ref = get.as_ref();  // Specify the type explicitly to avoid any inference issues
+        let str_ref: &str = get.as_ref();  // Specify the type explicitly to avoid any inference issues
         assert_eq!(str_ref, "hello");
     }
 
@@ -174,7 +204,7 @@ mod tests {
     #[test]
     fn map_nil() {
         let cb = |_: &()| "hello";
-        let mut map = OwnedMap::new(Test, cb);
+        let map = OwnedMap::new(Test, cb);
 
         let w: &dyn Widget<()> = &map;
     }

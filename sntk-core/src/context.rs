@@ -8,7 +8,7 @@ use crate::{
 };
 
 /// Context passed down the widget tree.
-pub struct Context<'a, T: Application + ?Sized> {
+pub struct Context<'a, T: Application> {
     /// Platform-specific window handle.
     platform: Platform<'a, T>,
     /// [`Theme`] associated with the application.
@@ -18,7 +18,7 @@ pub struct Context<'a, T: Application + ?Sized> {
 }
 
 /// An enumeration representing different platforms for managing windows in a GUI application.
-pub enum Platform<'a, T: ?Sized> {
+pub enum Platform<'a, T> {
     /// Platform variant that holds a reference to a window handle.
     Handle(&'a dyn WindowHandle),
     /// Platform variant that holds a reference to a window builder.
@@ -87,7 +87,7 @@ impl<'a, T: Application> Context<'a, T> {
     }
 
     /// Transmutes the context into a new context with a different application type.
-    pub(crate) fn transmute<U: Application<Theme = T::Theme> + ?Sized>(&mut self) -> Context<U> {
+    pub(crate) fn transmute<U: Application<Theme = T::Theme>>(&mut self) -> Context<U> {
         Context {
             platform: Platform::Handle(self.platform.as_ref()),
             theme: self.theme,

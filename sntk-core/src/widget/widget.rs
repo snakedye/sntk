@@ -8,7 +8,7 @@ pub trait Application {
 }
 
 /// Represents a GUI widget
-pub trait Widget<T: Application + ?Sized> {
+pub trait Widget<T: Application> {
     /// Handles events and returns flags representing changes in the widget.
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags;
 
