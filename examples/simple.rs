@@ -3,7 +3,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     widget::{DivStyle, Label, Unit::*, WidgetBuilder},
 };
-use sntk_core::widget::{Map, OwnedMap, Widget};
+use sntk_core::widget::{Map, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 fn window() -> impl Widget<()> {
@@ -13,7 +13,7 @@ fn window() -> impl Widget<()> {
         .border_width(2.)
         .radii([Percent(10.); 4])
         .finish(
-            OwnedMap::new(Label::default(), |_| "hello my world! hello my friend")
+            Map::new(Label::default(), |_| "hello my world! hello my friend")
                 .column(rectangle::Fill::default().color("#ff66B2FF"))
                 .padding([5.; 4]),
         )
