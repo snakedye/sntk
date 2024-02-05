@@ -8,7 +8,8 @@ use renderer::{
 use sntk_core::{style::Styleable, ChangeFlags};
 
 /// A basic text widget for displaying labeled content.
-pub struct Label {
+pub struct Label<F> {
+    f: F,
     attrs: AttrsOwned,
     buf: Rc<RefCell<Buffer>>,
 }
@@ -23,16 +24,21 @@ fn size(buf: &Buffer) -> Size {
     Size::new(w, line_height * lines as f32)
 }
 
-impl Default for Label {
-    fn default() -> Self {
+impl<F> Label<F> {
+    pub fn new<T, U>(f: F) -> Self
+    where
+        F: Fn(&T) -> U,
+        U: AsRef<str>,
+    {
         Self {
+            f,
             attrs: AttrsOwned::new(Attrs::new()),
             buf: Rc::new(RefCell::new(Buffer::new_empty(Metrics::new(16., 16.)))),
         }
     }
 }
 
-impl Styleable for Label {
+impl<F> Styleable for Label<F> {
     type Style<'a> = Attrs<'a>;
 
     fn id(&self) -> &'static str {
@@ -47,9 +53,10 @@ impl Styleable for Label {
     }
 }
 
-impl<T: Application> Widget<T> for Label
+impl<T: Application, U, F> Widget<T> for Label<F>
 where
-    T: AsRef<str>,
+    U: AsRef<str>,
+    F: Fn(&T) -> U,
 {
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::READ
@@ -58,7 +65,7 @@ where
         let mut buf = self.buf.borrow_mut();
         buf.set_text(
             &mut cx.fonts().font_system,
-            data.as_ref(),
+            (self.f)(data).as_ref(),
             self.attrs.as_attrs(),
             renderer::cosmic_text::Shaping::Basic,
         );
@@ -77,7 +84,7 @@ where
         if LifeCycle::WidgetAdded.eq(event) {
             buf.set_text(
                 &mut cx.fonts().font_system,
-                data.as_ref(),
+                (self.f)(data).as_ref(),
                 self.attrs.as_attrs(),
                 renderer::cosmic_text::Shaping::Basic,
             );

@@ -6,13 +6,12 @@ use crate::{event::Event, flags::ChangeFlags, lifecycle::LifeCycle, style::ident
 
 mod column;
 // mod div;
-mod map;
 mod padding;
 mod pod;
 mod row;
 mod widget;
 
-pub use {column::Column, map::{Bind, Map}, padding::Padding, pod::Pod, row::Row, widget::*};
+pub use {column::Column, padding::Padding, pod::Pod, row::Row, widget::*};
 
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
 

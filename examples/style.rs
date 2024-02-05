@@ -5,7 +5,7 @@ use sntk::{
     style::DefaultStyleSheet,
     widget::{DivStyle, Label, WidgetBuilder, Window},
 };
-use sntk_core::widget::{Application, Map, Widget};
+use sntk_core::widget::{Application, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 struct Demo;
@@ -16,7 +16,7 @@ impl Application for Demo {
 }
 
 fn content() -> impl Widget<Demo> {
-    Map::new(Label::default(), |_| "hello my world!")
+    Label::new(|_| "hello my world!")
         .padding([10.; 4])
         .div(DivStyle::default())
         .element("button")
@@ -36,7 +36,7 @@ fn content() -> impl Widget<Demo> {
             )
         })
         .column(
-            Map::new(Label::default(), |_| "hello my friend!")
+            Label::new(|_| "hello my friend!")
                 .class("")
                 .padding([10.; 4])
                 .div(DivStyle::default())
@@ -54,7 +54,7 @@ fn content() -> impl Widget<Demo> {
                 .padding([0., 0., 0., 10.]),
         )
         .row(
-            Map::new(Label::default(), |_| "goodbye my lover!")
+            Label::new(|_| "goodbye my lover!")
                 .padding([10.; 4])
                 .div(DivStyle::default())
                 .element("button")
@@ -62,7 +62,7 @@ fn content() -> impl Widget<Demo> {
                 .class("raised")
                 .padding([10., 0., 0., 0.])
                 .column(
-                    Map::new(Label::default(), |_| "i will go!")
+                    Label::new(|_| "i will go!")
                         .class("")
                         .padding([10.; 4])
                         .div(DivStyle::default())
@@ -77,7 +77,7 @@ fn content() -> impl Widget<Demo> {
 }
 
 fn popup() -> impl Widget<Demo> {
-    Map::new(Label::default(), |_| "Hello Popup!")
+    Label::new(|_| "Hello Popup!")
         .class("title1")
         .min_size()
         .div(DivStyle::default())
@@ -86,7 +86,7 @@ fn popup() -> impl Widget<Demo> {
 }
 
 fn header() -> impl Widget<Demo> {
-    Map::new(Label::default(), |_| "Style Window")
+    Label::new(|_| "Style Window")
         .padding([10.; 4])
         .max_size()
         .with_height(sntk::widget::Unit::Absolute(50.))
