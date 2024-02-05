@@ -75,7 +75,7 @@ impl<F, W: Themeable> Themeable for OwnedMap<F, W> {
 impl<T, F, U, W> Widget<T> for OwnedMap<F, W>
 where
     T: Application,
-    F: Fn(&T) -> U,
+    for<'a> F: Fn(&'a T) -> U,
     W: Widget<Bind<T, U>>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
