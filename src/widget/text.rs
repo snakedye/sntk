@@ -5,7 +5,7 @@ use renderer::{
     cosmic_text::{Attrs, AttrsOwned, Buffer, Metrics},
     shader::TextBuffer,
 };
-use sntk_core::{style::Styleable, ChangeFlags};
+use sntk_core::{style::Themeable, ChangeFlags};
 
 /// A basic text widget for displaying labeled content.
 pub struct Label {
@@ -32,7 +32,7 @@ impl Default for Label {
     }
 }
 
-impl Styleable for Label {
+impl Themeable for Label {
     type Style<'a> = Attrs<'a>;
 
     fn id(&self) -> &'static str {

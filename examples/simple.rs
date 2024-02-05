@@ -3,7 +3,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     widget::{DivStyle, Label, Unit::*, WidgetBuilder},
 };
-use sntk_core::widget::{Map, OwnedMap, Widget};
+use sntk_core::widget::{OwnedMap, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 fn window() -> impl Widget<()> {

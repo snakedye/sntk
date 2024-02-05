@@ -13,9 +13,7 @@ mod pod;
 mod row;
 mod widget;
 
-pub use {
-    column::Column, map::Map, owned_map::OwnedMap, padding::Padding, pod::Pod, row::Row, widget::*,
-};
+pub use {column::Column, owned_map::OwnedMap, padding::Padding, pod::Pod, row::Row, widget::*};
 
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
 

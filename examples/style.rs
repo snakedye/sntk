@@ -3,7 +3,7 @@ use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{DivStyle, Label, WidgetBuilder, Window},
+    widget::{DivStyle, Element, Label, WidgetBuilder, Window},
 };
 use sntk_core::widget::{Application, OwnedMap, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
@@ -93,12 +93,14 @@ fn header() -> impl Widget<Demo> {
         .div(DivStyle::default())
         .element("headerbar")
         .row(
-            WidgetBuilder::<Demo>::max_size(WidgetBuilder::<Demo>::element(
-                Fill::default(),
-                "separator",
-            ))
-            .with_height(sntk::widget::Unit::Absolute(1.)),
+            separator()
+                .max_size()
+                .with_height(sntk::widget::Unit::Absolute(1.)),
         )
+}
+
+fn separator() -> impl Widget<Demo> {
+    Element::new(Fill::default(), "separator".to_owned())
 }
 
 fn window() -> impl Widget<Demo> {

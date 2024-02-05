@@ -215,12 +215,12 @@ impl<'a, T> SceneBuilder<'a, T> {
         };
         f(sb)
     }
-    pub fn insert(&mut self, rect: Rect, texture: T) -> Id
+    pub fn insert(&mut self, rect: Rect, shader: T) -> Id
     where
         T: PartialEq,
     {
         let id = self.current_id();
-        let element = Element::new(self.parent, rect.ceil(), texture);
+        let element = Element::new(self.parent, rect.ceil(), shader);
         let (id, damage) = self.scene.insert(id, element);
         if let Some(damage) = damage.filter(|_| !self.scene.is_dirty(id)) {
             self.scene.damage.push(damage);

@@ -1,4 +1,4 @@
-use sntk_core::style::Styleable;
+use sntk_core::style::Themeable;
 
 use super::*;
 
@@ -25,9 +25,9 @@ impl<W> Debug<W> {
     }
 }
 
-impl<W> Styleable for Debug<W>
+impl<W> Themeable for Debug<W>
 where
-    W: Styleable,
+    W: Themeable,
 {
     type Style<'a> = W::Style<'a>;
 

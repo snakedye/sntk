@@ -3,6 +3,7 @@ mod class;
 mod debug;
 mod div;
 mod element;
+mod progress;
 // mod flag;
 mod layer;
 mod onclick;
@@ -12,7 +13,10 @@ mod window;
 
 pub use sntk_core::widget::*;
 
-pub use {debug::*, div::*, layer::Layer, size::*, text::*, window::Window};
+pub use {
+    button::Button, class::Class, debug::*, div::*, element::Element, layer::Layer,
+    progress::Progress, size::*, text::*, window::Window,
+};
 
 pub use Unit::*;
 
@@ -20,10 +24,6 @@ use renderer::scene::rect::{Rect, Size, Vec2D};
 
 use sntk_core::context::Context;
 use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
-
-use self::button::Button;
-use self::class::Class;
-use self::element::Element;
 
 /// Represents a value that can be either a percentage or an absolute value.
 #[derive(Debug, Clone, Copy)]

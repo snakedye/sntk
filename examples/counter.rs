@@ -1,8 +1,8 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
-    widget::{DivStyle, Label, WidgetBuilder},
+    widget::{DivStyle, Label, Progress, WidgetBuilder},
 };
-use sntk_core::widget::{Application, Map, OwnedMap, Widget};
+use sntk_core::{widget::{Application, OwnedMap, Widget}, Lens};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
 
 pub struct Count(i32);
@@ -16,7 +16,7 @@ fn button() -> impl Widget<Count> {
     DivStyle::default()
         .background((0, 0, 0, 0.4))
         .finish(
-            OwnedMap::new(Label::default(), |_| "Click Me!")
+            OwnedMap::new(Label::default(), |_: &Count| "Click Me!")
                 .padding([5.; 4])
                 .on_left_click(|_, _, c: &mut Count| {
                     c.0 += 1;
@@ -30,11 +30,14 @@ fn button() -> impl Widget<Count> {
 
 fn window() -> impl Widget<Count> {
     DivStyle::default().background("#fffafafa").finish(
-        DivStyle::default()
-            .background((0, 0, 0, 0.1))
-            .finish(OwnedMap::new(Label::default(), |c: &Count| c.0.to_string()))
+            OwnedMap::new(Label::default(), |c: &Count| c.0.to_string())
             .padding([10.; 4])
             .min_size()
+            .row(
+                OwnedMap::new(Progress::new(), |c: &Count| c.0 as f32)
+                .padding([10.; 4])
+                .min_size()
+            )
             .row(button()),
     )
 }

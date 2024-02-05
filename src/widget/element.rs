@@ -1,4 +1,4 @@
-use sntk_core::style::{StyleSheet, Styleable};
+use sntk_core::style::{Theme, Themeable};
 
 use super::*;
 
@@ -27,7 +27,7 @@ impl<W> Element<W> {
     }
 }
 
-impl<W: Styleable> Styleable for Element<W> {
+impl<W: Themeable> Themeable for Element<W> {
     type Style<'a> = ();
     fn id(&self) -> &'static str {
         self.widget.id()
@@ -41,8 +41,8 @@ impl<W: Styleable> Styleable for Element<W> {
 impl<T, W> Widget<T> for Element<W>
 where
     T: Application,
-    W: Widget<T> + Styleable,
-    for<'a> T::Theme: StyleSheet<W::Style<'a>>,
+    W: Widget<T> + Themeable,
+    for<'a> T::Theme: Theme<W::Style<'a>>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.widget.event(event, cx, data)
