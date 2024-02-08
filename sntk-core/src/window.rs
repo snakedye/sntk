@@ -50,7 +50,7 @@ pub struct Subsurface {
 }
 
 /// Platform-specific window handle.
-pub trait WindowHandle {
+pub trait WindowHandle<T> {
     /// Close the window.
     fn close(&self);
     /// Maximize the window.
@@ -65,18 +65,11 @@ pub trait WindowHandle {
     fn grab(&self, serial: u32);
     /// Set the window title.
     fn set_title(&self, title: String);
-}
-
-/// A trait for building windows in a windowing system.
-pub trait WindowBuilder<T>: WindowHandle {
     /// Create a new window with the specified parameters and widget.
     ///
     /// # Parameters
     ///
     /// - `params`: Window parameters such as size, position, etc.
     /// - `widget`: Boxed trait object representing the main widget of the window.
-    fn create_window(&self, params: WindowParams, widget: Box<dyn Widget<T>>);
-
-    /// Gets a reference to the window handle associated with the builder.
-    fn handle(&self) -> &dyn WindowHandle;
+    fn spawn_window(&self, params: WindowParams, widget: Box<dyn Widget<T>>);
 }

@@ -1,4 +1,4 @@
-use sntk_core::style::Styleable;
+use sntk_core::style::Themeable;
 
 use super::*;
 
@@ -12,7 +12,7 @@ use super::*;
 ///
 /// ```
 /// // Create a debuggable widget by wrapping an existing widget with Debug.
-/// let debuggable_widget = Debug(existing_widget);
+/// let debuggable_widget = Debug::new(existing_widget);
 /// ```
 ///
 /// In the example above, the `debuggable_widget` will log calls made to its child widget,
@@ -25,9 +25,9 @@ impl<W> Debug<W> {
     }
 }
 
-impl<W> Styleable for Debug<W>
+impl<W> Themeable for Debug<W>
 where
-    W: Styleable,
+    W: Themeable,
 {
     type Style<'a> = W::Style<'a>;
 

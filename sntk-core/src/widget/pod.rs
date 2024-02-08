@@ -33,7 +33,7 @@ where
                     self.widget
                         .event(&Event::Pointer(*point, crate::Pointer::Leave), cx, data);
             } else {
-                self.flags = self.flags;
+                self.flags = self.flags & (ChangeFlags::POINTER_FOCUS | ChangeFlags::READ)
             }
         } else {
             self.flags = self.widget.event(event, cx, data);

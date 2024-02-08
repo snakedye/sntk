@@ -1,10 +1,20 @@
 use crate::{id::Id, rect::Rect};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy)]
 pub struct Element<T> {
     parent: Id,
     shader: T,
     rect: Rect,
+    pub(crate) group: bool,
+}
+
+impl<T> PartialEq for Element<T>
+where
+    T: PartialEq,
+{
+    fn eq(&self, other: &Self) -> bool {
+        self.parent.eq(&other.parent) && self.shader.eq(&other.shader) && self.rect.eq(&other.rect)
+    }
 }
 
 impl<T> AsRef<T> for Element<T> {
@@ -19,6 +29,7 @@ impl<T> Element<T> {
             parent,
             shader,
             rect,
+            group: false,
         }
     }
     pub(crate) fn shader(&self) -> &T {

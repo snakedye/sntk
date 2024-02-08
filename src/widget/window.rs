@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use sntk_core::{style::Styleable, ChangeFlags, WindowState};
+use sntk_core::{style::Themeable, ChangeFlags, WindowState};
 
 use super::*;
 
@@ -77,7 +77,7 @@ where
     }
 }
 
-impl<W> Styleable for Window<W> {
+impl<W> Themeable for Window<W> {
     type Style<'a> = ();
 
     fn id(&self) -> &'static str {

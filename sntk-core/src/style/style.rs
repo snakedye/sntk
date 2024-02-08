@@ -3,13 +3,13 @@ use std::any::type_name;
 use super::identity::Identifiers;
 
 /// A stylesheet provider for an [`Application`].
-pub trait StyleSheet<T> {
+pub trait Theme<T> {
     /// Style a [`Widget`].
-    fn style(&self, idents: &Identifiers) -> Option<T>;
+    fn theme(&self, idents: &Identifiers) -> Option<T>;
 }
 
 /// Trait for objects that can be styled in a GUI application.
-pub trait Styleable {
+pub trait Themeable {
     /// The style of the object.
     type Style<'a>;
 

@@ -1,6 +1,6 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
-    widget::{DivStyle, Label, WidgetBuilder},
+    widget::{DivStyle, Label, Progress, Unit::Absolute, WidgetBuilder},
 };
 use sntk_core::widget::{Application, Widget};
 use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
@@ -16,7 +16,7 @@ fn button() -> impl Widget<Count> {
     DivStyle::default()
         .background((0, 0, 0, 0.4))
         .finish(
-            Label::new(|_| "Click Me!")
+            Label::new(|_: &_| "Click Me!")
                 .padding([5.; 4])
                 .on_left_click(|_, _, c: &mut Count| {
                     c.0 += 1;
@@ -30,11 +30,15 @@ fn button() -> impl Widget<Count> {
 
 fn window() -> impl Widget<Count> {
     DivStyle::default().background("#fffafafa").finish(
-        DivStyle::default()
-            .background((0, 0, 0, 0.1))
-            .finish(Label::new(|c: &Count| c.0.to_string()))
+        Label::new(|c: &Count| c.0.to_string())
             .padding([10.; 4])
             .min_size()
+            .row(
+                Progress::new(|c: &Count| (c.0 as f32).abs() / 20.)
+                    .max_size()
+                    .with_height(Absolute(10.))
+                    .padding([10.; 4]),
+            )
             .row(button()),
     )
 }

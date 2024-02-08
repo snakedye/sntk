@@ -3,16 +3,16 @@ mod class;
 mod debug;
 mod div;
 mod element;
-// mod flag;
 mod layer;
 mod onclick;
+mod progress;
 mod size;
 mod text;
 mod window;
 
 pub use sntk_core::widget::*;
 
-pub use {debug::*, div::*, layer::Layer, size::*, text::*, window::Window};
+pub use {debug::*, div::*, layer::Layer, progress::Progress, size::*, text::*, window::Window};
 
 pub use Unit::*;
 

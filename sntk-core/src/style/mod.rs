@@ -6,7 +6,7 @@ pub use style::*;
 
 use crate::shader::Shader;
 
-impl<S> Styleable for S
+impl<S> Themeable for S
 where
     S: Into<Shader>,
 {

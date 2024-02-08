@@ -16,7 +16,7 @@ impl Application for Demo {
 }
 
 fn content() -> impl Widget<Demo> {
-    Label::new(|_| "hello my world!")
+    Label::new(|_: &_| "hello my world!")
         .padding([10.; 4])
         .div(DivStyle::default())
         .element("button")
@@ -30,13 +30,13 @@ fn content() -> impl Widget<Demo> {
                 sntk_core::widget::Alignment::Center,
                 sntk_core::widget::Alignment::Center,
             );
-            cx.platform().builder().unwrap().create_window(
+            cx.platform().spawn_window(
                 sntk_core::window::WindowParams::Popup(builder),
                 Box::new(popup()),
             )
         })
         .column(
-            Label::new(|_| "hello my friend!")
+            Label::new(|_: &_| "hello my friend!")
                 .class("")
                 .padding([10.; 4])
                 .div(DivStyle::default())
@@ -44,7 +44,7 @@ fn content() -> impl Widget<Demo> {
                 .class("success")
                 .button()
                 .on_left_click(|cx, _, _| {
-                    cx.platform().builder().unwrap().create_window(
+                    cx.platform().spawn_window(
                         sntk_core::window::WindowParams::Toplevel(
                             sntk_core::window::Toplevel::default(),
                         ),
@@ -54,7 +54,7 @@ fn content() -> impl Widget<Demo> {
                 .padding([0., 0., 0., 10.]),
         )
         .row(
-            Label::new(|_| "goodbye my lover!")
+            Label::new(|_: &_| "goodbye my lover!")
                 .padding([10.; 4])
                 .div(DivStyle::default())
                 .element("button")
@@ -62,7 +62,7 @@ fn content() -> impl Widget<Demo> {
                 .class("raised")
                 .padding([10., 0., 0., 0.])
                 .column(
-                    Label::new(|_| "i will go!")
+                    Label::new(|_: &_| "i will go!")
                         .class("")
                         .padding([10.; 4])
                         .div(DivStyle::default())
@@ -77,7 +77,7 @@ fn content() -> impl Widget<Demo> {
 }
 
 fn popup() -> impl Widget<Demo> {
-    Label::new(|_| "Hello Popup!")
+    Label::new(|_: &_| "Hello Popup!")
         .class("title1")
         .min_size()
         .div(DivStyle::default())
@@ -86,7 +86,7 @@ fn popup() -> impl Widget<Demo> {
 }
 
 fn header() -> impl Widget<Demo> {
-    Label::new(|_| "Style Window")
+    Label::new(|_: &_| "Style Window")
         .padding([10.; 4])
         .max_size()
         .with_height(sntk::widget::Unit::Absolute(50.))

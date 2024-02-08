@@ -12,6 +12,8 @@ pub use event::*;
 pub use flags::*;
 pub use lifecycle::LifeCycle;
 
+pub use lens::*;
+
 #[cfg(test)]
 mod tests {
     use std::mem::MaybeUninit;

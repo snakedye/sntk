@@ -47,11 +47,10 @@ where
     F: FnOnce(&mut T) -> Box<dyn Widget<T>>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        if let Some(platform) = cx.platform().builder() {
-            if let Some(f) = self.builder.take() {
-                let widget = f(data);
-                platform.create_window(WindowParams::Subsurface(self.state.clone()), widget)
-            }
+        if let Some(f) = self.builder.take() {
+            let widget = f(data);
+            cx.platform()
+                .spawn_window(WindowParams::Subsurface(self.state.clone()), widget)
         }
         ChangeFlags::empty()
     }

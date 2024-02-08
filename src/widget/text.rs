@@ -1,17 +1,44 @@
 use super::*;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, marker::PhantomData, rc::Rc};
 
 use renderer::{
     cosmic_text::{Attrs, AttrsOwned, Buffer, Metrics},
     shader::TextBuffer,
 };
-use sntk_core::{style::Styleable, ChangeFlags};
+use sntk_core::{style::Themeable, ChangeFlags, Guard, LensRef};
 
 /// A basic text widget for displaying labeled content.
-pub struct Label<F> {
-    f: F,
+pub struct Label<L> {
+    lens: Guard<L>,
     attrs: AttrsOwned,
     buf: Rc<RefCell<Buffer>>,
+}
+
+struct StringLens<F, T> {
+    lens: F,
+    _t: PhantomData<T>,
+}
+
+impl<F, U> StringLens<F, U> {
+    pub fn new<T>(lens: F) -> Self
+    where
+        F: LensRef<T, U>,
+    {
+        Self {
+            lens,
+            _t: PhantomData,
+        }
+    }
+}
+
+impl<L, T, U> LensRef<T, str> for StringLens<L, U>
+where
+    U: AsRef<str>,
+    L: LensRef<T, U>,
+{
+    fn with<F: FnOnce(&str)>(&self, data: &T, f: F) {
+        self.lens.with(data, |s| f(s.as_ref()))
+    }
 }
 
 fn size(buf: &Buffer) -> Size {
@@ -25,20 +52,20 @@ fn size(buf: &Buffer) -> Size {
 }
 
 impl<F> Label<F> {
-    pub fn new<T, U>(f: F) -> Self
+    pub fn new<T, U>(lens: F) -> Label<impl LensRef<T, str>>
     where
-        F: Fn(&T) -> U,
+        F: LensRef<T, U>,
         U: AsRef<str>,
     {
-        Self {
-            f,
+        Label {
+            lens: Guard::new(StringLens::new(lens)),
             attrs: AttrsOwned::new(Attrs::new()),
             buf: Rc::new(RefCell::new(Buffer::new_empty(Metrics::new(16., 16.)))),
         }
     }
 }
 
-impl<F> Styleable for Label<F> {
+impl<F> Themeable for Label<F> {
     type Style<'a> = Attrs<'a>;
 
     fn id(&self) -> &'static str {
@@ -53,24 +80,25 @@ impl<F> Styleable for Label<F> {
     }
 }
 
-impl<T: Application, U, F> Widget<T> for Label<F>
+impl<T: Application, F> Widget<T> for Label<F>
 where
-    U: AsRef<str>,
-    F: Fn(&T) -> U,
+    F: LensRef<T, str>,
 {
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::READ
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         let mut buf = self.buf.borrow_mut();
-        buf.set_text(
-            &mut cx.fonts().font_system,
-            (self.f)(data).as_ref(),
-            self.attrs.as_attrs(),
-            renderer::cosmic_text::Shaping::Basic,
-        );
+        self.lens.with(data, |string| {
+            buf.set_text(
+                &mut cx.fonts().font_system,
+                string,
+                self.attrs.as_attrs(),
+                renderer::cosmic_text::Shaping::Basic,
+            );
+        });
         buf.redraw()
-            .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
+            .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ)
             .unwrap_or(ChangeFlags::empty())
     }
     fn lifecycle(
@@ -82,19 +110,21 @@ where
     ) -> ChangeFlags {
         let mut buf = self.buf.borrow_mut();
         if LifeCycle::WidgetAdded.eq(event) {
-            buf.set_text(
-                &mut cx.fonts().font_system,
-                (self.f)(data).as_ref(),
-                self.attrs.as_attrs(),
-                renderer::cosmic_text::Shaping::Basic,
-            );
+            self.lens.with(data, |string| {
+                buf.set_text(
+                    &mut cx.fonts().font_system,
+                    string,
+                    self.attrs.as_attrs(),
+                    renderer::cosmic_text::Shaping::Basic,
+                );
+            });
             buf.set_wrap(
                 &mut cx.fonts().font_system,
                 renderer::cosmic_text::Wrap::Word,
             )
         }
         buf.redraw()
-            .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT)
+            .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ)
             .unwrap_or(ChangeFlags::READ)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

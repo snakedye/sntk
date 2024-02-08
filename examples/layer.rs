@@ -21,7 +21,7 @@ fn window() -> impl Widget<()> {
 }
 
 fn subsurface_builder(_: &mut ()) -> Box<dyn Widget<()>> {
-    Box::new(Label::new(|_| "this text is in a subsurface!").min_size())
+    Box::new(Label::new(|_: &()| "this text is in a subsurface!").min_size())
 }
 
 fn main() {

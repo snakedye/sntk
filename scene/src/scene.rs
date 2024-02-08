@@ -31,6 +31,13 @@ pub struct Scene<T> {
     damage: Vec<Damage>,
 }
 
+fn root_group<T>(alloc: &Alloc<T>, id: Id) -> Option<Id> {
+    alloc
+        .get(id)
+        .filter(|parent| parent.group && id.raw() > 0)
+        .map(|parent| root_group(alloc, parent.parent()).unwrap_or(id))
+}
+
 impl<T> Scene<T> {
     pub fn new(alloc: Alloc<T>) -> Self {
         Self {
@@ -39,21 +46,45 @@ impl<T> Scene<T> {
         }
     }
 
-    fn insert(&mut self, id: Id, element: Element<T>) -> (Id, Option<Damage>)
+    fn insert(&mut self, mut id: Id, element: Element<T>) -> (Id, Option<Damage>)
     where
         T: PartialEq,
     {
-        if let Some(p_element) = self.alloc.get(id) {
-            if element.ne(&p_element) {
-                let damage = Damage::new(id, p_element.rect().merge(&element.rect()));
-                self.alloc.insert(id, element);
-                return (id, Some(damage));
-            } else {
-                return (id, None);
+        let damage = if let Some(root) = root_group(&self.alloc, element.parent()) {
+            let rect = element.rect();
+
+            match self.alloc.get(id) {
+                Some(t_element) => element.ne(t_element).then(|| {
+                    self.alloc.insert(id, element);
+                    Damage::new(root, self.alloc.get(root).unwrap().rect().merge(&rect))
+                }),
+                None => {
+                    id = self.alloc.push(element);
+                    Some(Damage::new(
+                        root,
+                        self.alloc.get(root).unwrap().rect().merge(&rect),
+                    ))
+                }
             }
         } else {
-            return (self.alloc.push(element), None);
-        }
+            match self.alloc.get(id) {
+                Some(t_element) => {
+                    let rect = t_element.rect().merge(&element.rect());
+
+                    element.ne(t_element).then(|| {
+                        self.alloc.insert(id, element);
+                        Damage::new(id, rect)
+                    })
+                }
+                None => {
+                    let rect = element.rect();
+                    id = self.alloc.push(element);
+                    Some(Damage::new(id, rect))
+                }
+            }
+        };
+
+        (id, damage)
     }
     fn is_dirty(&self, id: Id) -> bool {
         if let Some((damage_id, element)) = self.damage.last().map(|d| d.id).zip(self.alloc.get(id))
@@ -72,6 +103,7 @@ impl<T> Scene<T> {
     }
     /// Create a [`SceneBuilder`].
     pub fn builder(&mut self) -> SceneBuilder<T> {
+        self.damage.clear();
         SceneBuilder {
             index: Boc::Owned(0),
             parent: Id::ROOT,
@@ -203,6 +235,17 @@ impl<'a, T> SceneBuilder<'a, T> {
             scene: self.scene,
         }
     }
+    pub fn group<'c>(&'c mut self) -> SceneBuilder<'c, T>
+    where
+        'a: 'c,
+    {
+        self.scene.alloc.get_mut(self.parent).unwrap().group = true;
+        SceneBuilder {
+            parent: self.parent,
+            index: self.index.clone(),
+            scene: self.scene,
+        }
+    }
     pub fn map<'c, F, U>(&'c mut self, f: F) -> U
     where
         'a: 'c,
@@ -283,8 +326,6 @@ mod tests {
         scene_builder.insert(Rect::UNBOUNDED, 1);
         scene_builder.insert(Rect::UNBOUNDED, 5);
 
-        println!("{:?}", scene.damage);
-
         assert_eq!(Id::new(2), scene.damage[0].id);
         assert_eq!(Id::new(3), scene.damage[1].id);
     }
@@ -356,9 +397,68 @@ mod tests {
             });
         }
 
-        println!("{:#?}", scene.alloc);
-
         assert_eq!(scene.alloc().iter().count(), 25);
+    }
+
+    #[test]
+    fn group() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let rect = Rect::new(0., 0., 1000., 1000.);
+
+        let mut scene_builder = scene.builder();
+
+        scene_builder.insert(Rect::new(0., 0., 2000., 2000.), i32::MAX);
+        scene_builder.insert(rect, i32::MIN);
+        let mut group = scene_builder.fork();
+
+        for i in 0..5 {
+            group.group().insert(rect, i);
+        }
+
+        scene_builder = scene.builder();
+
+        scene_builder.insert(Rect::new(0., 0., 2000., 2000.), i32::MAX);
+        scene_builder.insert(rect, i32::MIN);
+        let mut group = scene_builder.fork();
+
+        for i in 0..6 {
+            group.group().insert(rect, i);
+        }
+
+        assert_eq!(scene.damage[0].id, Id::new(1));
+        assert_eq!(scene.damage.len(), 1)
+    }
+
+    #[test]
+    fn group_no_damage() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let rect = Rect::new(0., 0., 100., 100.);
+
+        let mut scene_builder = scene.builder();
+
+        scene_builder.insert(Rect::UNBOUNDED, i32::MAX);
+        scene_builder.insert(rect, i32::MIN);
+        let mut group = scene_builder.fork();
+
+        for i in 0..5 {
+            group.group().insert(rect, i);
+        }
+
+        scene_builder = scene.builder();
+
+        scene_builder.insert(Rect::UNBOUNDED, i32::MAX);
+        scene_builder.insert(rect, i32::MIN);
+        let mut group = scene_builder.fork();
+
+        for i in 0..5 {
+            group.group().insert(rect, i);
+        }
+
+        assert_eq!(scene.damage.len(), 0)
     }
 
     #[test]

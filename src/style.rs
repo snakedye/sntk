@@ -4,7 +4,7 @@ use renderer::{
 };
 use sntk_core::style::{
     identity::{Ident, Identifiers},
-    StyleSheet,
+    Theme,
 };
 
 use crate::widget::{DivStyle, Unit};
@@ -186,14 +186,14 @@ impl DefaultStyleSheet {
     }
 }
 
-impl StyleSheet<()> for DefaultStyleSheet {
-    fn style(&self, idents: &Identifiers) -> Option<()> {
+impl Theme<()> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<()> {
         None
     }
 }
 
-impl StyleSheet<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
-    fn style(&self, idents: &Identifiers) -> Option<renderer::shader::rectangle::Fill> {
+impl Theme<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<renderer::shader::rectangle::Fill> {
         let mut fill = renderer::shader::rectangle::Fill::default();
         if let Some(background) = self.background(idents) {
             fill.color = background;
@@ -205,8 +205,8 @@ impl StyleSheet<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
     }
 }
 
-impl StyleSheet<DivStyle> for DefaultStyleSheet {
-    fn style(&self, idents: &Identifiers) -> Option<DivStyle> {
+impl Theme<DivStyle> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<DivStyle> {
         let mut div = DivStyle::default();
         if let Some(background) = self.background(idents) {
             div.background = background;
@@ -222,8 +222,8 @@ impl StyleSheet<DivStyle> for DefaultStyleSheet {
     }
 }
 
-impl StyleSheet<[f32; 4]> for DefaultStyleSheet {
-    fn style(&self, idents: &Identifiers) -> Option<[f32; 4]> {
+impl Theme<[f32; 4]> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<[f32; 4]> {
         idents
             .identities()
             .next()
@@ -234,8 +234,8 @@ impl StyleSheet<[f32; 4]> for DefaultStyleSheet {
     }
 }
 
-impl<'a> StyleSheet<Attrs<'a>> for DefaultStyleSheet {
-    fn style(&self, idents: &Identifiers) -> Option<Attrs<'a>> {
+impl<'a> Theme<Attrs<'a>> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<Attrs<'a>> {
         let mut attrs = Attrs::new();
         if let Some(color) = self.foreground(idents).map(|c| c.unwrap().to_color_u8()) {
             attrs.color_opt = Some(renderer::cosmic_text::Color::rgba(

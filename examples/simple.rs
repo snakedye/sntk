@@ -13,7 +13,7 @@ fn window() -> impl Widget<()> {
         .border_width(2.)
         .radii([Percent(10.); 4])
         .finish(
-            Label::new(|_| "hello my world! hello my friend")
+            Label::new(|_: &_| "hello my world! hello my friend")
                 .column(rectangle::Fill::default().color("#ff66B2FF"))
                 .padding([5.; 4]),
         )
