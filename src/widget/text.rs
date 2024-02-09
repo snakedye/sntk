@@ -5,11 +5,11 @@ use renderer::{
     cosmic_text::{Attrs, AttrsOwned, Buffer, Metrics},
     shader::TextBuffer,
 };
-use sntk_core::{style::Themeable, ChangeFlags, Guard, LensRef};
+use sntk_core::{style::Themeable, ChangeFlags, LensRef, MemoizeHash};
 
 /// A basic text widget for displaying labeled content.
 pub struct Label<L> {
-    lens: Guard<L>,
+    lens: MemoizeHash<L>,
     attrs: AttrsOwned,
     buf: Rc<RefCell<Buffer>>,
 }
@@ -58,7 +58,7 @@ impl<F> Label<F> {
         U: AsRef<str>,
     {
         Label {
-            lens: Guard::new(StringLens::new(lens)),
+            lens: MemoizeHash::new(StringLens::new(lens)),
             attrs: AttrsOwned::new(Attrs::new()),
             buf: Rc::new(RefCell::new(Buffer::new_empty(Metrics::new(16., 16.)))),
         }

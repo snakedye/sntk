@@ -1,12 +1,22 @@
 use renderer::shader::{rectangle::Fill, Color};
-use sntk_core::{style::Themeable, LensRef};
+use sntk_core::{style::Themeable, LensRef, Memoize};
 
 use super::*;
 
 pub struct Progress<L> {
-    lens: L,
-    ratio: f32,
+    lens: Memoize<Clamp<L>, f32>,
     style: ProgressStyle,
+}
+
+struct Clamp<L>(L);
+
+impl<L, T> LensRef<T, f32> for Clamp<L>
+where
+    L: LensRef<T, f32>,
+{
+    fn with<F: FnOnce(&f32)>(&self, data: &T, f: F) {
+        self.0.with(data, |float| f(&float.clamp(0., 1.)))
+    }
 }
 
 pub struct ProgressStyle {
@@ -44,8 +54,7 @@ impl<L> Progress<L> {
         L: LensRef<T, f32>,
     {
         Progress {
-            lens,
-            ratio: 0.,
+            lens: Memoize::new(Clamp(lens)),
             style: ProgressStyle::default(),
         }
     }
@@ -80,17 +89,11 @@ where
         ChangeFlags::READ
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
-        let mut flags = ChangeFlags::empty();
-
-        self.lens.with(data, |ratio| {
-            let ratio = ratio.clamp(0., 1.);
-            if ratio != self.ratio {
-                self.ratio = ratio;
-                flags = ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ
-            }
-        });
-
-        return flags;
+        self.lens
+            .with(data, |_| {
+                ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ
+            })
+            .unwrap_or(ChangeFlags::empty())
     }
     fn lifecycle(
         &mut self,
@@ -111,8 +114,10 @@ where
             .group()
             .insert(*rect, self.style.background(rect).into());
         group.group().insert(
-            throught_rect(self.ratio, rect),
-            self.style.throught(&throught_rect(self.ratio, rect)).into(),
+            throught_rect(self.lens.cache(), rect),
+            self.style
+                .throught(&throught_rect(self.lens.cache(), rect))
+                .into(),
         );
     }
 }

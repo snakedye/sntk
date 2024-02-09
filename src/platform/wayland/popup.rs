@@ -8,7 +8,11 @@ use sntk_core::{
     ChangeFlags, MouseButton, Pointer,
 };
 use vanilla::{
-    smithay_client_toolkit::{seat::pointer::PointerEventKind, shell::xdg::popup::ConfigureKind},
+    smithay_client_toolkit::{
+        reexports::client::{backend::ObjectId, Proxy},
+        seat::pointer::PointerEventKind,
+        shell::xdg::popup::ConfigureKind,
+    },
     window::popup::PopupHandler,
 };
 
@@ -17,7 +21,7 @@ use super::context::WaylandContext;
 /// A window popup.
 pub struct Popup<T> {
     size: Size<u32>,
-    buf_offset: usize,
+    wl_buffer: ObjectId,
     widget: Box<dyn Widget<T>>,
     pub(super) scene: Scene<Shader>,
 }
@@ -31,7 +35,7 @@ impl<T> Popup<T> {
             .insert(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
-            buf_offset: 0,
+            wl_buffer: ObjectId::null(),
             widget,
             scene,
         }
@@ -80,7 +84,7 @@ impl<T: Application> Popup<T> {
     ) -> ChangeFlags {
         flags |= self.widget.lifecycle(&event, &Identifiers::new(), cx, data);
         if flags.contains(ChangeFlags::UPDATE) {
-            // flags |= self.widget.update(&flags, cx, data)
+            flags |= self.widget.update(cx, data)
         }
         if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
@@ -236,12 +240,12 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             &popup.surface_state.id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
-            Ok((offset, wl_buf, buf)) => {
+            Ok((_, wl_buf, buf)) => {
                 let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                if offset != self.buf_offset {
-                    self.buf_offset = offset;
+                if self.wl_buffer != wl_buf.id() {
+                    self.wl_buffer = wl_buf.id();
                     self.scene.full_paint(&mut canvas);
                 } else {
                     self.scene.clear(&mut canvas);

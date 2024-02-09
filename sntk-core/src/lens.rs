@@ -6,12 +6,25 @@ use std::{
 
 use fxhash::FxHasher64;
 
-/// A generic utility struct 'Guard' that keeps track of changes based on a hash value.
-pub struct Guard<F> {
+/// A generic utility struct that keeps track of changes based on a hash value.
+pub struct MemoizeHash<F> {
     hash: Cell<u64>,
     func: F,
 }
 
+/// A generic utility struct that keeps track of changes.
+pub struct Memoize<F, T> {
+    lens: F,
+    data: Cell<Option<T>>,
+}
+
+/// A lens that maps the output of one lens ('L1') to another output type using a second lens ('L2').
+///
+/// # Type Parameters
+///
+/// - 'L1': The source lens representing the original output type.
+/// - 'U': The common focused type shared between 'L1' and 'L2'.
+/// - 'L2': The destination lens representing the mapped output type.
 pub struct Map<L1, U, L2> {
     src: L1,
     dst: L2,
@@ -84,11 +97,13 @@ pub struct Map<L1, U, L2> {
 /// ```
 pub trait Lens<T, U>: LensRef<T, U> + LensMut<T, U> {}
 
+/// A [`Lens`]` into an immutable reference.
 pub trait LensRef<T, U: ?Sized> {
     /// Reads the focused part ('U') from the larger data structure ('T') using an immutable closure.
     fn with<F: FnOnce(&U)>(&self, data: &T, f: F);
 }
 
+/// A [`Lens`]` into a mutable reference.
 pub trait LensMut<T, U: ?Sized> {
     /// Modifies the focused part ('U') within the larger data structure ('T') using a mutable closure.
     fn with_mut<F: FnOnce(&mut U)>(&self, data: &mut T, f: F);
@@ -123,7 +138,62 @@ where
     }
 }
 
-impl<F> Guard<F> {
+impl<L, U> Memoize<L, U> {
+    /// A 'Memoize' instance initialized with a hash value of zero.
+    pub fn new(lens: L) -> Self {
+        Self {
+            data: Cell::new(None), // Initialize 'hash' with zero using a Cell for interior mutability.
+            lens,
+        }
+    }
+
+    pub fn cache(&self) -> U
+    where
+        U: Copy + Default,
+    {
+        self.data.get().unwrap_or_default()
+    }
+
+    /// Reads the focused part ('U') from the larger data structure ('T') using a closure.
+    pub fn with<T, V>(&self, t: &T, f: impl FnOnce(&U) -> V) -> Option<V>
+    where
+        U: Copy + PartialEq,
+        L: LensRef<T, U>,
+    {
+        let mut out = None;
+
+        // Use the Lens trait to access the focused part ('U') within the larger data structure ('T').
+        self.lens.with(t, |data| {
+            // Check if the current value is not equal to the new value.
+            if self.data.get().ne(&Some(*data)) {
+                out = Some(f(data)); // Call the provided closure with the focused part ('U').
+            }
+
+            self.data.set(Some(*data));
+        });
+
+        out
+    }
+
+    /// Reads the focused part ('U') from the larger data structure ('T') using a closure.
+    pub fn with_mut<T, V>(&self, t: &mut T, f: impl FnOnce(&mut U) -> V) -> Option<V>
+    where
+        U: Copy + PartialEq,
+        L: LensMut<T, U>,
+    {
+        let mut out = None;
+
+        self.lens.with_mut(t, |data| {
+            self.data.set(Some(*data)); // Get the final hash value.
+
+            out = Some(f(data)); // Call the provided closure with the focused part ('U').
+        });
+
+        out
+    }
+}
+
+impl<F> MemoizeHash<F> {
     /// A 'Guard' instance initialized with a hash value of zero.
     pub fn new(func: F) -> Self {
         Self {
