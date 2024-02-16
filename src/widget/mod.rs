@@ -6,13 +6,17 @@ mod element;
 mod layer;
 mod onclick;
 mod progress;
+mod radio;
 mod size;
 mod text;
 mod window;
 
 pub use sntk_core::widget::*;
 
-pub use {debug::*, div::*, layer::Layer, progress::Progress, size::*, text::*, window::Window};
+pub use {
+    button::*, class::Class, debug::*, div::*, element::Element, layer::Layer, progress::Progress,
+    radio::*, size::*, text::*, window::Window,
+};
 
 pub use Unit::*;
 
@@ -20,10 +24,6 @@ use renderer::scene::rect::{Rect, Size, Vec2D};
 
 use sntk_core::context::Context;
 use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
-
-use self::button::Button;
-use self::class::Class;
-use self::element::Element;
 
 /// Represents a value that can be either a percentage or an absolute value.
 #[derive(Debug, Clone, Copy)]
@@ -137,7 +137,7 @@ pub trait WidgetBuilder<T>: Sized {
     /// Sets a custom element for styling purposes.
     // Should be wrapped by a Pod. See refactor.
     fn button(self) -> Pod<Button<Self>> {
-        Pod::new(Button::new(self))
+        Button::new(self)
     }
 
     /// Sets the widget to have a minimum size.

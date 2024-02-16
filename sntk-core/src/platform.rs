@@ -1,24 +1,23 @@
-use std::{cell::RefCell, rc::Rc};
+use std::any::Any;
 
 use renderer::scene::rect::{Point, Size};
 
 use crate::widget::{Alignment, Widget};
 
-#[derive(Debug, Clone)]
-/// Parameters for creating a new window.
-pub enum WindowParams {
-    Toplevel(Toplevel),
-    Popup(Popup),
-    Subsurface(Rc<RefCell<Subsurface>>),
+#[derive(Clone, Copy)]
+pub enum WindowType<'a, T> {
+    Popup(&'a dyn PopupHandle<T>),
+    Toplevel(&'a dyn ToplevelHandle<T>),
+    Subsurface(&'a dyn SubsurfaceHandle<T>),
 }
 
 #[derive(Debug, Clone, Default)]
 /// The properties of a top-level window in a GUI application.
-pub struct Toplevel {
+pub struct Toplevel<'a> {
     /// Unique identifier for the application.
-    pub app_id: String,
+    pub app_id: &'a str,
     /// Title of the top-level window.
-    pub title: String,
+    pub title: &'a str,
     /// Minimum size constraints for the window.
     pub min_size: Option<Size<u32>>,
     /// Maximum size constraints for the window.
@@ -49,27 +48,53 @@ pub struct Subsurface {
     pub size: Size<u32>,
 }
 
-/// Platform-specific window handle.
-pub trait WindowHandle<T> {
-    /// Close the window.
-    fn close(&self);
-    /// Maximize the window.
+pub trait ToplevelHandle<T>: PlatformHandle<T> {
     fn maximize(&self);
     /// Minimize the window.
     fn minimize(&self);
     /// Fullscreen the window.
     fn fullscreen(&self);
     /// Display the system menu.
-    fn system_menu(&self, serial: u32, point: Point);
+    fn system_menu(&self, serial: u32, point: Point<i32>);
     /// Move the window.
     fn grab(&self, serial: u32);
     /// Set the window title.
     fn set_title(&self, title: String);
+}
+
+pub trait PopupHandle<T>: PlatformHandle<T> {}
+
+pub trait SubsurfaceHandle<T>: PlatformHandle<T> {
+    fn configure(&self, configure: Subsurface);
+}
+
+/// Platform-specific window handle.
+pub trait PlatformHandle<T> {
+    /// Close the window.
+    fn close(&self);
+    /// Maximize the window.
     /// Create a new window with the specified parameters and widget.
     ///
     /// # Parameters
     ///
     /// - `params`: Window parameters such as size, position, etc.
     /// - `widget`: Boxed trait object representing the main widget of the window.
-    fn spawn_window(&self, params: WindowParams, widget: Box<dyn Widget<T>>);
+    fn spawn_window(&self, params: &dyn Any, widget: Box<dyn Widget<T>>);
+}
+
+impl<T> PlatformHandle<T> for WindowType<'_, T> {
+    fn close(&self) {
+        match self {
+            Self::Popup(t) => t.close(),
+            Self::Toplevel(t) => t.close(),
+            Self::Subsurface(t) => t.close(),
+        }
+    }
+    fn spawn_window(&self, params: &dyn Any, widget: Box<dyn Widget<T>>) {
+        match self {
+            Self::Popup(t) => t.spawn_window(params, widget),
+            Self::Toplevel(t) => t.spawn_window(params, widget),
+            Self::Subsurface(t) => t.spawn_window(params, widget),
+        }
+    }
 }

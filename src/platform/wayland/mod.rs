@@ -1,19 +1,24 @@
 use scene::rect::Size;
-use sntk_core::{widget::Alignment, window::WindowHandle};
+use sntk_core::{
+    platform::PlatformHandle,
+    widget::{Alignment, Widget},
+};
 use vanilla::{
+    shell::{
+        popup::PopupBuilder,
+        subsurface::{SubsurfaceBuilder, ZOrder},
+    },
+    shell::{toplevel::TopLevelBuilder, Anchor},
     smithay_client_toolkit::reexports::{
         calloop::channel::Sender, client::protocol::wl_surface::WlSurface,
         protocols::xdg::shell::client::xdg_surface::XdgSurface,
     },
-    window::{
-        popup::PopupBuilder, subsurface::SubsurfaceBuilder, toplevel::TopLevelBuilder, Anchor,
-    },
 };
 
 mod context;
-mod popup;
-mod subsurface;
-mod toplevel;
+pub(crate) mod popup;
+pub(crate) mod subsurface;
+pub(crate) mod toplevel;
 
 pub use context::WaylandContext;
 pub use popup::Popup;
@@ -31,15 +36,6 @@ pub enum WindowBuilder<T> {
     Popup(PopupBuilder<Popup<T>>),
     /// Subsurface builder.
     Subsurface(SubsurfaceBuilder<Subsurface<T>>),
-}
-
-/// A [`sntk_core::window::WindowHandle`] for Wayland.
-struct WaylandWindowHandle<'a, T> {
-    pub(crate) adapter: &'a WindowAdapter<T>,
-    pub(crate) handle: &'a vanilla::window::WindowHandle,
-    pub(crate) xdg_surface: Option<&'a XdgSurface>,
-    pub(crate) wl_surface: &'a WlSurface,
-    pub(crate) size: Size<u32>,
 }
 
 fn align_to_gravity(x: Alignment, y: Alignment) -> Anchor {
@@ -62,67 +58,46 @@ fn align_to_gravity(x: Alignment, y: Alignment) -> Anchor {
     }
 }
 
-impl<'a, T> WindowHandle<T> for WaylandWindowHandle<'a, T> {
-    fn close(&self) {
-        self.handle.close();
-    }
-    fn fullscreen(&self) {
-        self.handle.fullscreen();
-    }
-    fn maximize(&self) {
-        self.handle.maximize()
-    }
-    fn minimize(&self) {
-        self.handle.minimize()
-    }
-    fn set_title(&self, title: String) {
-        self.handle.set_title(title)
-    }
-    fn grab(&self, serial: u32) {
-        self.handle._move(serial)
-    }
-    fn system_menu(&self, serial: u32, point: scene::rect::Point) {
-        self.handle
-            .system_menu(serial, (point.x as i32, point.y as i32))
-    }
-    fn spawn_window(
-        &self,
-        params: sntk_core::window::WindowParams,
-        widget: Box<dyn sntk_core::widget::Widget<T>>,
-    ) {
-        match params {
-            sntk_core::window::WindowParams::Toplevel(toplevel) => {
-                let mut builder =
-                    TopLevelBuilder::new(TopLevel::new_inner(widget)).app_id(&toplevel.app_id);
-                builder.title = toplevel.title;
-                builder.max_size = toplevel.max_size.map(|size| (size.w, size.h));
-                builder.min_size = toplevel.min_size.map(|size| (size.w, size.h));
-                self.adapter
-                    .send(WindowBuilder::TopLevel(builder))
-                    .expect("Failed to create toplevel!");
-            }
-            sntk_core::window::WindowParams::Popup(popup) => {
-                let mut builder = PopupBuilder::new(Popup::new_inner(widget));
-                builder.parent_id = self.handle.surface();
-                builder.size = popup.size.map(|size| size.into());
-                builder.offset = (popup.offset.x, popup.offset.y);
-                builder.parent = self.xdg_surface.cloned();
-                builder.grab = popup.grab;
-                builder.gravity = align_to_gravity(popup.anchor.x, popup.anchor.y).into();
-                builder.parent_size = Some(self.size.into());
-                self.adapter
-                    .send(WindowBuilder::Popup(builder))
-                    .expect("Failed to create popup!");
-            }
-            sntk_core::window::WindowParams::Subsurface(subsurface_state) => {
-                let builder = SubsurfaceBuilder {
-                    parent: self.wl_surface.clone(),
-                    inner: Subsurface::new_inner(widget, subsurface_state),
-                };
-                self.adapter
-                    .send(WindowBuilder::Subsurface(builder))
-                    .expect("Failed to create subsurface!");
-            }
-        }
+fn spawn_window<T>(
+    adapter: &WindowAdapter<T>,
+    wl_surface: &WlSurface,
+    xdg_surface: Option<&XdgSurface>,
+    size: Size<u32>,
+    params: &dyn std::any::Any,
+    widget: Box<dyn Widget<T>>,
+) {
+    if let Some(toplevel) = params.downcast_ref::<sntk_core::platform::Toplevel>() {
+        let builder = TopLevelBuilder {
+            app_id: toplevel.app_id.to_owned(),
+            title: toplevel.title.to_owned(),
+            min_size: toplevel.min_size.map(|m| m.into()),
+            max_size: toplevel.max_size.map(|m| m.into()),
+            inner: TopLevel::new_inner(widget),
+        };
+        adapter
+            .send(WindowBuilder::TopLevel(builder))
+            .expect("Failed to create toplevel!");
+    } else if let Some(popup) = params.downcast_ref::<sntk_core::platform::Popup>() {
+        let mut builder = PopupBuilder::new(Popup::new_inner(widget));
+        builder.parent_id = vanilla::surface::SurfaceId::new(wl_surface);
+        builder.size = popup.size.map(|size| size.into());
+        builder.offset = (popup.offset.x, popup.offset.y);
+        builder.parent = xdg_surface.cloned();
+        builder.grab = popup.grab;
+        builder.gravity = align_to_gravity(popup.anchor.x, popup.anchor.y).into();
+        builder.parent_size = Some(size.into());
+        adapter
+            .send(WindowBuilder::Popup(builder))
+            .expect("Failed to create popup!");
+    } else if let Some(params) = params.downcast_ref::<subsurface::SubsurfaceParams>() {
+        let builder = SubsurfaceBuilder {
+            parent: wl_surface.clone(),
+            z_order: params.zorder.clone(),
+            callback: params.callback_queue.clone(),
+            inner: Subsurface::new_inner(widget, params.callback_queue.clone()),
+        };
+        adapter
+            .send(WindowBuilder::Subsurface(builder))
+            .expect("Failed to create subsurface!");
     }
 }

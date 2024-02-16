@@ -1,4 +1,4 @@
-use crate::ChangeFlags;
+use crate::{style::Themeable, ChangeFlags};
 
 use super::*;
 
@@ -6,6 +6,20 @@ pub struct Pod<W> {
     widget: W,
     size: Size,
     flags: ChangeFlags,
+}
+
+impl<W: Themeable> Themeable for Pod<W> {
+    type Style<'a> = W::Style<'a>;
+
+    fn id(&self) -> &'static str {
+        self.widget.id()
+    }
+    fn is_node(&self) -> bool {
+        self.widget.is_node()
+    }
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.widget.style(style)
+    }
 }
 
 impl<W> Pod<W> {

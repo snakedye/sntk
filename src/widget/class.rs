@@ -31,14 +31,16 @@ impl<W> Class<W> {
 }
 
 impl<W: Themeable> Themeable for Class<W> {
-    type Style<'a> = ();
+    type Style<'a> = W::Style<'a>;
     fn id(&self) -> &'static str {
         self.widget.id()
     }
     fn is_node(&self) -> bool {
         true
     }
-    fn style<'a>(&mut self, _: Self::Style<'a>) {}
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.widget.style(style)
+    }
 }
 
 impl<T, W> Widget<T> for Class<W>

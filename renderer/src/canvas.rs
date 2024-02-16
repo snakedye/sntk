@@ -50,6 +50,22 @@ impl<'a> Canvas<'a> {
         self.pb = path.clear();
     }
 
+    /// Fill a [`Path`] with the high quality pipeline.
+    pub(crate) fn fill_hq_path(&mut self, path: Path, shader: Shader, transform: Transform) {
+        self.pixmap.fill_path(
+            &path,
+            &tiny_skia::Paint {
+                shader,
+                blend_mode: tiny_skia::BlendMode::SourceOver,
+                anti_alias: true,
+                force_hq_pipeline: true,
+            },
+            tiny_skia::FillRule::Winding,
+            transform.post_concat(self.transform),
+            self.mask,
+        );
+        self.pb = path.clear();
+    }
     /// Fill a [`Path`] without aliasing.
     pub fn fill_no_alias_path(&mut self, path: Path, shader: Shader, transform: Transform) {
         self.pixmap.fill_path(

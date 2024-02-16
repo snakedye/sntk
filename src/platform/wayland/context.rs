@@ -7,7 +7,6 @@ use vanilla::{
         shm::{multi::MultiPool, Shm},
     },
     surface::SurfaceId,
-    DisplayState, Visit,
 };
 
 use super::WindowAdapter;
@@ -19,13 +18,6 @@ pub struct WaylandContext<T: Application> {
     pub(super) adapter: WindowAdapter<T>,
     pub(super) stylesheet: T::Theme,
     pub(super) pool: MultiPool<SurfaceId>,
-    pub(super) seat: Option<WlSeat>,
-}
-
-impl<T: Application, W> Visit<&'_ DisplayState<W>> for WaylandContext<T> {
-    fn visit(&mut self, display: &'_ DisplayState<W>) {
-        self.seat = display.seat.seats().next();
-    }
 }
 
 impl<T: Application> WaylandContext<T>
@@ -37,7 +29,6 @@ where
             data,
             fonts: FontCache::new(),
             adapter,
-            seat: None,
             stylesheet: Default::default(),
             pool: MultiPool::new(shm).expect("Failed to create pool!"),
         }

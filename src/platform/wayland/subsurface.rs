@@ -3,6 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{
     context::Context,
+    platform::PlatformHandle,
     shader::Shader,
     style::identity::Identifiers,
     widget::{Application, BoxConstraints, Widget},
@@ -15,28 +16,63 @@ use scene::{
     Scene,
 };
 use vanilla::{
+    shell::{
+        subsurface::{SubsurfaceHandler, ZOrder},
+        CallbackQueueWeak,
+    },
     smithay_client_toolkit::{
         reexports::client::{backend::ObjectId, Proxy},
         seat::pointer::PointerEventKind,
     },
-    window::subsurface::ViewportHandler,
 };
 
 use super::WaylandContext;
 
-type SurfaceState = Rc<RefCell<sntk_core::window::Subsurface>>;
+type SurfaceState = Rc<RefCell<sntk_core::platform::Subsurface>>;
 
 /// A window popup.
 pub struct Subsurface<T> {
     wl_buffer: ObjectId,
-    surface_state: SurfaceState,
+    callback_queue: CallbackQueueWeak,
     widget: Box<dyn Widget<T>>,
+    size: Size<u32>,
     pub(super) scene: Scene<Shader>,
+}
+struct SntkSubsurfaceHandle<'a, T> {
+    subsurface: &'a vanilla::shell::subsurface::SubsurfaceHandle<'a>,
+    adapter: &'a super::WindowAdapter<T>,
+}
+
+pub struct SubsurfaceParams {
+    pub callback_queue: CallbackQueueWeak,
+    pub zorder: ZOrder,
+}
+
+impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
+    fn close(&self) {
+        self.subsurface.callback_queue.request_close()
+    }
+    fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
+        super::spawn_window(
+            self.adapter,
+            self.subsurface.wl_surface(),
+            None,
+            Size::default(),
+            params,
+            widget,
+        )
+    }
+}
+
+impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T> {
+    fn configure(&self, configure: sntk_core::platform::Subsurface) {
+        todo!()
+    }
 }
 
 impl<T> Subsurface<T> {
     /// Create a new [`Subsurface`].
-    pub(crate) fn new_inner(widget: Box<dyn Widget<T>>, state: SurfaceState) -> Self {
+    pub(crate) fn new_inner(widget: Box<dyn Widget<T>>, callback_queue: CallbackQueueWeak) -> Self {
         let mut scene = Scene::new(Alloc::new());
         scene
             .builder()
@@ -44,8 +80,9 @@ impl<T> Subsurface<T> {
         Self {
             widget,
             scene,
+            callback_queue,
+            size: Size::default(),
             wl_buffer: ObjectId::null(),
-            surface_state: state,
         }
     }
 }
@@ -69,9 +106,9 @@ impl<T: Application> Subsurface<T> {
                     .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
         }
         if flags.contains(ChangeFlags::LAYOUT) {
-            let Size { w, h } = self.surface_state.borrow().size;
+            let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
-            self.surface_state.borrow_mut().size = self.widget.layout(&bc, cx).to_int();
+            self.size = self.widget.layout(&bc, cx).to_int();
         }
         flags
     }
@@ -87,37 +124,37 @@ impl<T: Application> Subsurface<T> {
             flags |= self.widget.update(cx, data)
         }
         if flags.contains(ChangeFlags::LAYOUT) {
-            let Size { w, h } = self.surface_state.borrow().size;
+            let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
-            self.surface_state.borrow_mut().size = self.widget.layout(&bc, cx).to_int();
+            self.size = self.widget.layout(&bc, cx).to_int();
         }
         flags
     }
 }
 
-impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
+impl<T: Application> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
     fn configure(
         &mut self,
         cx: &mut WaylandContext<T>,
-        subsurface: &vanilla::window::subsurface::SubsurfaceHandle,
-        configure: vanilla::event::SimpleConfigure,
+        subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
+        configure: vanilla::event::SubsurfaceConfigure,
     ) {
-        let Point { x, y } = self.surface_state.borrow().position;
-        subsurface.set_position(x, y);
-
-        if let Some((w, h)) = configure.new_size {
-            self.surface_state.borrow_mut().size = Size::new(w, h)
+        if let Some((x, y)) = configure.position {
+            subsurface.set_position(x, y);
         }
 
-        let handle = super::WaylandWindowHandle {
-            handle: &subsurface.handle,
+        self.size = configure.new_size.unwrap_or(self.size.into()).into();
+
+        let handle = SntkSubsurfaceHandle {
+            subsurface,
             adapter: &cx.adapter,
-            xdg_surface: None,
-            wl_surface: &subsurface.wl_surface(),
-            size: self.surface_state.borrow().size,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Subsurface(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let lifecycle = if self.scene.alloc().len() == 1 {
             sntk_core::LifeCycle::WidgetAdded
@@ -137,15 +174,17 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
-            subsurface.handle.frame()
+            subsurface
+                .callback_queue
+                .request_frame(subsurface.wl_surface().clone())
         }
     }
     fn paint(
         &mut self,
         cx: &mut WaylandContext<T>,
-        subsurface: &vanilla::window::subsurface::SubsurfaceHandle,
+        subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
     ) {
-        let Size { w, h } = self.surface_state.borrow().size;
+        let Size { w, h } = self.size;
 
         let mut scene = self.scene.builder();
 
@@ -155,7 +194,7 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
 
         self.widget.paint(&root, &mut scene.fork());
 
-        if !scene.is_dirty() {
+        if !scene.is_dirty() || self.size == Size::default() {
             return;
         }
 
@@ -163,7 +202,7 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
             w as i32,
             w as i32 * 4,
             h as i32,
-            &subsurface.surface_state.id(),
+            &subsurface.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buf, buf)) => {
@@ -189,11 +228,13 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
-                    cx.pool.remove(&subsurface.surface_state.id());
+                    cx.pool.remove(&subsurface.surface_state.surface_id());
                     self.paint(cx, subsurface);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    subsurface.handle.paint(); // Request a new frame event.
+                    subsurface
+                        .callback_queue
+                        .request_paint(subsurface.wl_surface().clone()); // Request a new frame event.
                 }
                 _ => {}
             },
@@ -202,7 +243,7 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
     fn pointer(
         &mut self,
         cx: &mut WaylandContext<T>,
-        subsurface: &vanilla::window::subsurface::SubsurfaceHandle,
+        subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         pointer: vanilla::event::Pointer,
     ) {
         let x = pointer.position.0 as f32;
@@ -244,15 +285,16 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
             }
         }
 
-        let handle = super::WaylandWindowHandle {
-            handle: &subsurface.handle,
+        let handle = SntkSubsurfaceHandle {
+            subsurface,
             adapter: &cx.adapter,
-            wl_surface: &subsurface.wl_surface(),
-            xdg_surface: None,
-            size: self.surface_state.borrow().size,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Subsurface(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let flags = self.event(
             sntk_core::Event::Pointer(Point::new(x, y), pointer),
@@ -268,18 +310,19 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
     fn frame(
         &mut self,
         cx: &mut WaylandContext<T>,
-        subsurface: &vanilla::window::subsurface::SubsurfaceHandle,
+        subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         delay: u32,
     ) {
-        let handle = super::WaylandWindowHandle {
-            handle: &subsurface.handle,
+        let handle = SntkSubsurfaceHandle {
+            subsurface,
             adapter: &cx.adapter,
-            xdg_surface: None,
-            wl_surface: &subsurface.wl_surface(),
-            size: self.surface_state.borrow().size,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Subsurface(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let flags = self.event(
             sntk_core::Event::Animate { delay },
@@ -292,13 +335,9 @@ impl<T: Application> ViewportHandler<WaylandContext<T>> for Subsurface<T> {
             self.paint(cx, subsurface)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            subsurface.handle.frame()
+            subsurface
+                .callback_queue
+                .request_frame(subsurface.wl_surface().clone())
         }
-    }
-    fn enter(
-        &mut self,
-        cx: &mut WaylandContext<T>,
-        subsurface: &vanilla::window::subsurface::SubsurfaceHandle,
-    ) {
     }
 }

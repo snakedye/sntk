@@ -2,13 +2,12 @@ use crate::platform::wayland::WaylandContext;
 use sntk_core::widget::Application;
 use vanilla::{
     smithay_client_toolkit::reexports::calloop::{channel, EventLoop},
-    window::manager::{GenericWindowManager, WindowBuilder, WindowManager},
-    Client,
+    Client, Launcher, ShellBuilder,
 };
 
 pub mod wayland;
 
-type StandardClient<T> = Client<GenericWindowManager<WaylandContext<T>>>;
+type StandardClient<T> = Client<Launcher<WaylandContext<T>>>;
 
 /// Initializes a Wayland client with the specified data.
 ///
@@ -34,9 +33,8 @@ where
     let (adapter, chan) = channel::channel();
 
     // Create a Wayland event loop and client.
-    let (event_loop, client) = Client::new(|display, _| {
-        GenericWindowManager::new(WaylandContext::new(&display.shm, adapter, data))
-    });
+    let (event_loop, client) =
+        Client::new(|display, _| Launcher::new(WaylandContext::new(&display.shm, adapter, data)));
 
     // Insert the channel as a source in the event loop to handle window-related messages.
     event_loop
@@ -45,13 +43,13 @@ where
             if let channel::Event::Msg(builder) = event {
                 match builder {
                     wayland::WindowBuilder::TopLevel(builder) => {
-                        client.create_window(builder.as_dyn());
+                        client.create_window(builder.into_any());
                     }
                     wayland::WindowBuilder::Popup(builder) => {
-                        client.create_window(builder.as_dyn());
+                        client.create_window(builder.into_any());
                     }
                     wayland::WindowBuilder::Subsurface(builder) => {
-                        client.create_window(builder.as_dyn());
+                        client.create_window(builder.into_any());
                     }
                 };
                 // TODO: Insert the window in the Client!

@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use sntk_core::{style::Themeable, ChangeFlags, WindowState};
+use sntk_core::{ChangeFlags, WindowState};
 
 use super::*;
 
@@ -46,11 +46,14 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
             Event::Pointer(point, sntk_core::Pointer::Press { serial, button }) => match button {
-                sntk_core::MouseButton::Left => cx.platform().grab(*serial),
-                sntk_core::MouseButton::Right => cx
-                    .platform()
-                    .system_menu(*serial, self.offset.get() + *point),
-                _ => cx.platform().maximize(),
+                sntk_core::MouseButton::Left => cx.toplevel().unwrap().grab(*serial),
+                sntk_core::MouseButton::Right => {
+                    let pt = self.offset.get() + *point;
+                    cx.toplevel()
+                        .unwrap()
+                        .system_menu(*serial, Vec2D::new(pt.x as i32, pt.y as i32))
+                }
+                _ => cx.toplevel().unwrap().maximize(),
             },
             _ => {}
         }
@@ -75,18 +78,6 @@ where
         self.offset.set(rect.point());
         self.widget.paint(rect, scene)
     }
-}
-
-impl<W> Themeable for Window<W> {
-    type Style<'a> = ();
-
-    fn id(&self) -> &'static str {
-        "Window"
-    }
-    fn is_node(&self) -> bool {
-        true
-    }
-    fn style<'a>(&mut self, _: Self::Style<'a>) {}
 }
 
 impl<T, W> Widget<T> for Window<W>
@@ -119,13 +110,13 @@ where
         if self.tiled {
             self.widget.lifecycle(
                 event,
-                &idents.push_class("tiled").push_id("window").quote(),
+                &idents.push_class("tiled").push_id("Window").quote(),
                 cx,
                 data,
             )
         } else {
             self.widget
-                .lifecycle(event, &idents.push_id("window").quote(), cx, data)
+                .lifecycle(event, &idents.push_id("Window").quote(), cx, data)
         }
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

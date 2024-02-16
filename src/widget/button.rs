@@ -20,16 +20,18 @@ use super::*;
 /// - `release`: Applied when a mouse button is released.
 /// - `leave`: Applied when the pointer leaves the widget.
 pub struct Button<W> {
-    widget: Class<W>,
+    widget: Div<W>,
     pointer: Pointer,
 }
 
+pub struct ButtonStyle(pub DivStyle);
+
 impl<W> Button<W> {
-    pub fn new(widget: W) -> Self {
-        Self {
-            widget: Class::new(widget, String::new()),
+    pub fn new(widget: W) -> Pod<Self> {
+        Pod::new(Self {
+            widget: DivStyle::default().finish(widget),
             pointer: Pointer::Leave,
-        }
+        })
     }
 }
 
@@ -42,22 +44,24 @@ fn pointer_to_class(pointer: &Pointer) -> &'static str {
     }
 }
 
-impl<W: Themeable> Themeable for Button<W> {
-    type Style<'a> = ();
+impl<W> Themeable for Button<W> {
+    type Style<'a> = ButtonStyle;
     fn id(&self) -> &'static str {
         self.widget.id()
     }
     fn is_node(&self) -> bool {
         true
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {}
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.widget.style(style.0)
+    }
 }
 
 impl<T, W> Widget<T> for Button<W>
 where
     T: Application,
-    W: Widget<T> + Themeable,
-    for<'a> T::Theme: Theme<W::Style<'a>>,
+    W: Widget<T>,
+    for<'a> T::Theme: Theme<ButtonStyle>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
@@ -73,10 +77,10 @@ where
                 if !state.contains(WindowState::ACTIVATED) {
                     // If the window is no longer activated it means it left focus.
                     // Not sure what to do yet, changing to leave doesn't work as expected
-                    self.pointer = Pointer::Leave;
-                    return self.widget.event(event, cx, data)
-                        | ChangeFlags::STYLE
-                        | ChangeFlags::PAINT;
+                    // self.pointer = Pointer::Leave;
+                    // return self.widget.event(event, cx, data)
+                    //     | ChangeFlags::STYLE
+                    //     | ChangeFlags::PAINT;
                 }
             }
             _ => {}
@@ -93,8 +97,20 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.widget.set_class(pointer_to_class(&self.pointer));
-        self.widget.lifecycle(event, idents, cx, data)
+        let class = pointer_to_class(&self.pointer);
+        let id = self.widget.id();
+        if let LifeCycle::Style = event {
+            if let Some(style) = cx.theme().theme(&idents.push_class(class).push_id(id)) {
+                self.style(style);
+            }
+        }
+
+        self.widget.lifecycle(
+            event,
+            &idents.push_class(class).push_id(id).quote(),
+            cx,
+            data,
+        )
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx)

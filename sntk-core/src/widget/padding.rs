@@ -1,9 +1,27 @@
+use crate::style::Themeable;
+
 use super::*;
 
 /// Widget for adding padding around another widget.
 pub struct Padding<W> {
     widget: W,
     padding: [f32; 4],
+}
+
+pub struct PaddingStyle(pub [u32; 4]);
+
+impl<W> Themeable for Padding<W> {
+    type Style<'a> = PaddingStyle;
+
+    fn id(&self) -> &'static str {
+        "Padding"
+    }
+    fn is_node(&self) -> bool {
+        false
+    }
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.padding = style.0.map(|p| p as f32)
+    }
 }
 
 impl<W> Padding<W> {

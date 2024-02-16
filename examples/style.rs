@@ -6,7 +6,7 @@ use sntk::{
     widget::{DivStyle, Label, WidgetBuilder, Window},
 };
 use sntk_core::widget::{Application, Widget};
-use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
+use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
 struct Demo;
 
@@ -18,36 +18,28 @@ impl Application for Demo {
 fn content() -> impl Widget<Demo> {
     Label::new(|_: &_| "hello my world!")
         .padding([10.; 4])
-        .div(DivStyle::default())
-        .element("button")
+        .button()
         .class("flat")
         .class("pill")
-        .button()
         .on_left_click(|cx, serial, _| {
-            let mut builder = sntk_core::window::Popup::default();
+            let mut builder = sntk_core::platform::Popup::default();
+            // builder.grab = Some(serial);
             builder.size = Some(Size::new(200, 200));
             builder.anchor = Vec2D::new(
                 sntk_core::widget::Alignment::Center,
                 sntk_core::widget::Alignment::Center,
             );
-            cx.platform().spawn_window(
-                sntk_core::window::WindowParams::Popup(builder),
-                Box::new(popup()),
-            )
+            cx.platform().spawn_window(&builder, Box::new(popup()))
         })
         .column(
             Label::new(|_: &_| "hello my friend!")
                 .class("")
                 .padding([10.; 4])
-                .div(DivStyle::default())
-                .element("button")
-                .class("success")
                 .button()
+                .class("success")
                 .on_left_click(|cx, _, _| {
                     cx.platform().spawn_window(
-                        sntk_core::window::WindowParams::Toplevel(
-                            sntk_core::window::Toplevel::default(),
-                        ),
+                        &sntk_core::platform::Toplevel::default(),
                         Box::new(window()),
                     )
                 })
@@ -56,8 +48,7 @@ fn content() -> impl Widget<Demo> {
         .row(
             Label::new(|_: &_| "goodbye my lover!")
                 .padding([10.; 4])
-                .div(DivStyle::default())
-                .element("button")
+                .button()
                 .class("warning")
                 .class("raised")
                 .padding([10., 0., 0., 0.])
@@ -65,8 +56,7 @@ fn content() -> impl Widget<Demo> {
                     Label::new(|_: &_| "i will go!")
                         .class("")
                         .padding([10.; 4])
-                        .div(DivStyle::default())
-                        .element("button")
+                        .button()
                         .class("raised")
                         .class("error")
                         .on_left_click(|cx, _, _| cx.platform().close())
@@ -111,7 +101,7 @@ fn main() {
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
             .min_size((300, 300))
-            .as_dyn(),
+            .into_any(),
     );
 
     event_loop.run(None, &mut client, |_| {}).unwrap();

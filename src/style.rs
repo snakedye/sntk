@@ -2,12 +2,78 @@ use renderer::{
     cosmic_text::{Attrs, Family},
     shader::Color,
 };
-use sntk_core::style::{
-    identity::{Ident, Identifiers},
-    Theme,
+use sntk_core::{
+    style::{
+        identity::{Ident, Identifiers},
+        Theme,
+    },
+    widget::PaddingStyle,
 };
 
-use crate::widget::{DivStyle, Unit};
+use crate::widget::{ButtonStyle, DivStyle, RadioStyle, Unit};
+
+mod palette {
+    const BLUE_1: &'static str = "#99c1f1";
+    const BLUE_2: &'static str = "#62a0ea";
+    const BLUE_3: &'static str = "#3584e4";
+    const BLUE_4: &'static str = "#1c71d8";
+    const BLUE_5: &'static str = "#1a5fb4";
+
+    const GREEN_1: &'static str = "#8ff0a4";
+    const GREEN_2: &'static str = "#57e389";
+    const GREEN_3: &'static str = "#33d17a";
+    const GREEN_4: &'static str = "#2ec27e";
+    const GREEN_5: &'static str = "#26a269";
+
+    const YELLOW_1: &'static str = "#f9f06b";
+    const YELLOW_2: &'static str = "#f8e45c";
+    const YELLOW_3: &'static str = "#f6d32d";
+    const YELLOW_4: &'static str = "#f5c211";
+    const YELLOW_5: &'static str = "#e5a50a";
+
+    const ORANGE_1: &'static str = "#ffbe6f";
+    const ORANGE_2: &'static str = "#ffa348";
+    const ORANGE_3: &'static str = "#ff7800";
+    const ORANGE_4: &'static str = "#e66100";
+    const ORANGE_5: &'static str = "#c64600";
+}
+
+mod light {
+    pub const ACCENT_COLOR: &'static str = "#1c71d8";
+    pub const ACCENT_BG_COLOR: &'static str = "#3584e4";
+    pub const ACCENT_FG_COLOR: &'static str = "#ffffff";
+
+    pub const DESTRUCTIVE_COLOR: &'static str = "#c01c28";
+    pub const DESTRUCTIVE_BG_COLOR: &'static str = "#e01b24";
+    pub const DESTRUCTIVE_FG_COLOR: &'static str = "#ffffff";
+
+    pub const SUCCESS_COLOR: &'static str = "#1b8553";
+    pub const SUCCESS_BG_COLOR: &'static str = "#2ec27e";
+    pub const SUCCESS_FG_COLOR: &'static str = "#ffffff";
+
+    pub const WARNING_COLOR: &'static str = "#9c6e03";
+    pub const WARNING_BG_COLOR: &'static str = "#e5a50a";
+    pub const WARNING_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+
+    pub const ERROR_COLOR: &'static str = "#c01c28";
+    pub const ERROR_BG_COLOR: &'static str = "#e01b24";
+    pub const ERROR_FG_COLOR: &'static str = "#ffffff";
+
+    pub const WINDOW_BG_COLOR: &'static str = "#fafafa";
+    pub const WINDOW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+
+    pub const HEADERBAR_BG_COLOR: &'static str = "#ffffff";
+    pub const HEADERBAR_BACKDROP_COLOR: &'static str = "#fafafa";
+    pub const HEADERBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+    pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
+
+    pub const CARD_BG_COLOR: &'static str = "#ffffff";
+    pub const CARD_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+    pub const CARD_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
+
+    pub const VIEW_BG_COLOR: &'static str = "#ffffff";
+    pub const VIEW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+}
 
 /// The default style options for user interface elements.
 ///
@@ -34,14 +100,8 @@ pub enum DefaultStyleSheet {
 fn is_tiled(idents: &Identifiers) -> bool {
     idents
         .identities()
-        .filter(|identity| identity.id() == "window")
+        .filter(|identity| identity.id() == "Window")
         .any(|identity| identity.classes().contains("tiled"))
-}
-
-fn has_window(idents: &Identifiers) -> bool {
-    idents
-        .identities()
-        .any(|identity| identity.id() == "window")
 }
 
 impl DefaultStyleSheet {
@@ -95,11 +155,11 @@ impl DefaultStyleSheet {
                 color.into()
             })
     }
-    fn padding(&self, idents: &Identifiers) -> Option<[f32; 4]> {
+    fn padding(&self, idents: &Identifiers) -> Option<[u32; 4]> {
         idents
             .identities()
             .filter_map(|identity| match identity.element() {
-                "button" => Some([10.; 4]),
+                "button" => Some([10; 4]),
                 _ => None,
             })
             .next()
@@ -111,13 +171,14 @@ impl DefaultStyleSheet {
                 match self {
                     Self::Light => {
                         match identity.element() {
+                            "window" => Some(light::WINDOW_FG_COLOR.into()),
                             // Doesn't take into account the hover state yet.
-                            "button" => identity
+                            _ => identity
                                 .classes()
                                 .filter_map(|class| match class {
-                                    "warning" => Some("#cc000000"),
+                                    "warning" => Some(light::WARNING_FG_COLOR.into()),
                                     "accent" | "destructive-action" | "success" | "error" => {
-                                        Some("#ffffff")
+                                        Some(light::ACCENT_FG_COLOR.into())
                                     }
                                     _ => None,
                                 })
@@ -126,60 +187,55 @@ impl DefaultStyleSheet {
                                     identity
                                         .classes()
                                         .matches(&["hover", "onclick", "release", "raised"])
-                                })
-                                .map(Color::from),
-                            "window" => Some((0, 0, 0, 0.8).into()),
-                            _ => None,
+                                }),
                         }
                     }
                 }
             })
             .next()
     }
+    fn button_background(&self, idents: &Identifiers) -> Option<Color> {
+        let identity = idents.identities().next().unwrap();
+        if identity
+            .classes()
+            .matches(&["hover", "onclick", "release", "raised"])
+        {
+            identity
+                .classes()
+                .flat_map(|class| match class {
+                    "accent" => Some(light::ACCENT_BG_COLOR),
+                    "destructive-action" => Some(light::DESTRUCTIVE_BG_COLOR),
+                    "success" => Some(light::SUCCESS_BG_COLOR),
+                    "warning" => Some(light::WARNING_BG_COLOR),
+                    "error" => Some(light::ERROR_BG_COLOR),
+                    "background" => Some(light::WINDOW_BG_COLOR),
+                    "view" => Some(light::VIEW_BG_COLOR),
+                    "osd" => Some("#cc000000"),
+                    _ => None,
+                })
+                .next()
+                .or(Some("#14000000"))
+                .map(Color::from)
+        } else if identity.classes().contains("flat") {
+            Some(Color::default())
+        } else {
+            Some("#14000000".into())
+        }
+    }
     fn background(&self, idents: &Identifiers) -> Option<Color> {
         let mut identities = idents.identities();
         identities
             .next()
-            .and_then(|identity| {
-                match self {
-                    Self::Light => {
-                        match identity.element() {
-                            "headerbar" | "view" | "card" => Some("#ffffff"),
-                            "sidebar" => Some("#ebebeb"),
-                            "window" => Some("#fafafa"),
-                            "popover" | "dialog" => Some("#cc000000"),
-                            "shade" | "separator" => Some("#12000000"),
-                            // Doesn't take into account the hover state yet.
-                            "button" => {
-                                if identity
-                                    .classes()
-                                    .matches(&["hover", "onclick", "release", "raised"])
-                                {
-                                    identity
-                                        .classes()
-                                        .flat_map(|class| match class {
-                                            "accent" => Some("#3584e4"),
-                                            "destructive-action" => Some("#e01b24"),
-                                            "success" => Some("#2ec27e"),
-                                            "warning" => Some("#e5a50a"),
-                                            "error" => Some("#e01b24"),
-                                            "background" => Some("#fafafa"),
-                                            "view" => Some("#ffffff"),
-                                            "osd" => Some("#cc000000"),
-                                            _ => None,
-                                        })
-                                        .next()
-                                        .or(Some("#14000000"))
-                                } else if identity.classes().contains("flat") {
-                                    Some("#00000000")
-                                } else {
-                                    Some("#14000000")
-                                }
-                            }
-                            _ => None,
-                        }
-                    }
-                }
+            .and_then(|identity| match self {
+                Self::Light => match identity.element() {
+                    "headerbar" => Some(light::HEADERBAR_BG_COLOR),
+                    "view" => Some(light::VIEW_BG_COLOR),
+                    "card" => Some(light::CARD_BG_COLOR),
+                    "window" => Some(light::WINDOW_BG_COLOR),
+                    "popover" | "dialog" => Some("#cc000000"),
+                    "shade" | "separator" => Some("#12000000"),
+                    _ => None,
+                },
             })
             .filter(|c| !c.is_empty())
             .map(Color::from)
@@ -222,15 +278,51 @@ impl Theme<DivStyle> for DefaultStyleSheet {
     }
 }
 
-impl Theme<[f32; 4]> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<[f32; 4]> {
+impl Theme<ButtonStyle> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<ButtonStyle> {
+        let mut div = DivStyle::default();
+        if let Some(background) = self.button_background(idents) {
+            div.background = background;
+        }
+        if let Some(border_color) = self.border(idents) {
+            div.border_width = 1.;
+            div.border = border_color;
+        }
+        if let Some(radii) = self.radii(idents) {
+            div.radii = radii;
+        }
+        Some(ButtonStyle(div))
+    }
+}
+
+impl Theme<PaddingStyle> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<PaddingStyle> {
         idents
             .identities()
             .next()
-            .and_then(|identity| match identity.id() {
-                "Padding" => self.padding(idents),
-                _ => None,
+            .and_then(|_| self.padding(idents))
+            .map(|padding| PaddingStyle(padding))
+    }
+}
+
+impl<'a> Theme<RadioStyle> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<RadioStyle> {
+        idents
+            .identities()
+            .next()
+            .map(|identity| {
+                let style = DivStyle::default().border((0, 0, 0, 0.12)).border_width(1.);
+                match self {
+                    Self::Light => {
+                        if identity.classes().contains("selected") {
+                            style.background(light::ACCENT_COLOR)
+                        } else {
+                            style.background(light::ACCENT_FG_COLOR)
+                        }
+                    }
+                }
             })
+            .map(|style| RadioStyle(style))
     }
 }
 

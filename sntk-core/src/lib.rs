@@ -3,10 +3,10 @@ mod event;
 mod flags;
 mod lens;
 mod lifecycle;
+pub mod platform;
 pub mod shader;
 pub mod style;
 pub mod widget;
-pub mod window;
 
 pub use event::*;
 pub use flags::*;

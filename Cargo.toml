@@ -13,4 +13,4 @@ bitflags = "2.4.1"
 scene = { path="./scene/" }
 renderer = { path="./renderer/" }
 sntk-core = { path="./sntk-core/" }
-vanilla = { git="https://gitlab.com/snakedye/vanilla.git" }
+vanilla = { path="../vanilla/" }

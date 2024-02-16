@@ -3,7 +3,7 @@ use sntk::{
     widget::{DivStyle, Label, Progress, Unit::Absolute, WidgetBuilder},
 };
 use sntk_core::widget::{Application, Widget};
-use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
+use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
 pub struct Count(i32);
 
@@ -49,7 +49,7 @@ fn main() {
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
             .min_size((100, 100))
-            .as_dyn(),
+            .into_any(),
     );
 
     event_loop.run(None, &mut client, |_| {}).unwrap();

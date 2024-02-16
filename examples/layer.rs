@@ -3,14 +3,13 @@ use sntk::{
     widget::{DivStyle, Label, Layer, Unit::*, WidgetBuilder},
 };
 use sntk_core::widget::Widget;
-use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
+use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
 fn window() -> impl Widget<()> {
     DivStyle::default()
         .background("#ffF65275")
         .border("#ff0080FF")
         .border_width(2.)
-        .radii([Percent(10.); 4])
         .finish(
             Layer::new(subsurface_builder)
                 .max_size()
@@ -20,7 +19,7 @@ fn window() -> impl Widget<()> {
         )
 }
 
-fn subsurface_builder(_: &mut ()) -> Box<dyn Widget<()>> {
+fn subsurface_builder(_: &()) -> Box<dyn Widget<()>> {
     Box::new(Label::new(|_: &()| "this text is in a subsurface!").min_size())
 }
 
@@ -30,7 +29,7 @@ fn main() {
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
             .min_size((100, 100))
-            .as_dyn(),
+            .into_any(),
     );
 
     event_loop.run(None, &mut client, |_| {}).unwrap();

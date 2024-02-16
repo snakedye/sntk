@@ -2,21 +2,23 @@ use renderer::{scene::rect::Size, tiny_skia::PixmapMut, Canvas};
 use scene::{alloc::Alloc, rect::Point, Scene};
 use sntk_core::{
     context::Context,
+    platform::PlatformHandle,
     shader::Shader,
     style::identity::Identifiers,
     widget::{Application, BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer, WindowState,
 };
 use vanilla::{
+    shell::toplevel::TopLevelHandler,
     smithay_client_toolkit::{
         reexports::{
             client::{backend::ObjectId, Proxy},
+            csd_frame::WindowState as XdgWindowState,
             protocols::xdg::shell::client::xdg_toplevel::ResizeEdge,
         },
         seat::pointer::PointerEventKind,
         shell::xdg::XdgSurface,
     },
-    window::toplevel::TopLevelHandler,
 };
 
 const WINDOW_PADDING: u32 = 20;
@@ -29,6 +31,65 @@ pub struct TopLevel<T> {
     wl_buffer: ObjectId,
     widget: Box<dyn Widget<T>>,
     pub(super) scene: Scene<Shader>,
+}
+
+struct SntkToplevelHandle<'a, T> {
+    size: Size<u32>,
+    toplevel: &'a vanilla::shell::toplevel::TopLevelHandle<'a>,
+    adapter: &'a super::WindowAdapter<T>,
+}
+
+impl<T> PlatformHandle<T> for SntkToplevelHandle<'_, T> {
+    fn close(&self) {
+        self.toplevel.callback_queue.request_close()
+    }
+    fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
+        super::spawn_window(
+            self.adapter,
+            self.toplevel.wl_surface(),
+            Some(self.toplevel.xdg_window.xdg_surface()),
+            self.size,
+            params,
+            widget,
+        )
+    }
+}
+
+impl<T> sntk_core::platform::ToplevelHandle<T> for SntkToplevelHandle<'_, T> {
+    fn fullscreen(&self) {
+        if self.toplevel.xdg_state.contains(XdgWindowState::FULLSCREEN) {
+            self.toplevel.xdg_window.xdg_toplevel().unset_fullscreen();
+        } else {
+            self.toplevel.xdg_window.xdg_toplevel().set_fullscreen(None);
+        }
+    }
+    fn grab(&self, serial: u32) {
+        self.toplevel
+            .xdg_window
+            .xdg_toplevel()
+            ._move(&self.toplevel.globals.seat.seats().next().unwrap(), serial)
+    }
+    fn maximize(&self) {
+        if self.toplevel.xdg_state.contains(XdgWindowState::MAXIMIZED) {
+            self.toplevel.xdg_window.xdg_toplevel().unset_maximized();
+        } else {
+            self.toplevel.xdg_window.xdg_toplevel().set_maximized();
+        }
+    }
+    fn minimize(&self) {
+        self.toplevel.xdg_window.xdg_toplevel().set_maximized();
+    }
+    fn set_title(&self, title: String) {
+        self.toplevel.xdg_window.xdg_toplevel().set_title(title)
+    }
+    fn system_menu(&self, serial: u32, point: Point<i32>) {
+        self.toplevel.xdg_window.xdg_toplevel().show_window_menu(
+            &self.toplevel.globals.seat.seats().next().unwrap(),
+            serial,
+            point.x as i32,
+            point.y as i32,
+        );
+    }
 }
 
 impl<T> TopLevel<T> {
@@ -104,7 +165,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
     fn configure(
         &mut self,
         cx: &mut WaylandContext<T>,
-        toplevel: &vanilla::window::toplevel::TopLevelHandle,
+        toplevel: &vanilla::shell::toplevel::TopLevelHandle,
         configure: vanilla::smithay_client_toolkit::shell::xdg::window::WindowConfigure,
     ) {
         let w = configure.new_size.0.map(|w| w.get()).unwrap_or(self.size.w);
@@ -112,15 +173,17 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         toplevel.xdg_window.set_max_size(configure.suggested_bounds);
 
-        let handle = super::WaylandWindowHandle {
-            handle: &toplevel.handle,
-            adapter: &cx.adapter,
-            xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
-            wl_surface: &toplevel.wl_surface(),
+        let handle = SntkToplevelHandle {
+            toplevel,
             size: self.size,
+            adapter: &cx.adapter,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Toplevel(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let state = WindowState::from_bits_retain(configure.state.bits());
 
@@ -164,13 +227,15 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
-            toplevel.handle.frame()
+            toplevel
+                .callback_queue
+                .request_frame(toplevel.wl_surface().clone())
         }
     }
     fn pointer(
         &mut self,
         cx: &mut WaylandContext<T>,
-        toplevel: &vanilla::window::toplevel::TopLevelHandle,
+        toplevel: &vanilla::shell::toplevel::TopLevelHandle,
         pointer: vanilla::event::Pointer,
     ) {
         let x = pointer.position.0 as f32;
@@ -222,9 +287,11 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                         edges = Some(ResizeEdge::Bottom);
                     }
                     if let Some(edges) = edges {
-                        toplevel
-                            .xdg_window
-                            .resize(cx.seat.as_ref().unwrap(), serial, edges)
+                        toplevel.xdg_window.resize(
+                            &toplevel.globals.seat.seats().next().unwrap(),
+                            serial,
+                            edges,
+                        )
                     }
                 }
                 pointer = Pointer::Press { serial, button }
@@ -244,15 +311,17 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             }
         }
 
-        let handle = super::WaylandWindowHandle {
-            handle: &toplevel.handle,
-            adapter: &cx.adapter,
-            xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
-            wl_surface: &toplevel.wl_surface(),
+        let handle = SntkToplevelHandle {
+            toplevel,
             size: self.size,
+            adapter: &cx.adapter,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Toplevel(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let flags = self.event(
             sntk_core::Event::Pointer(
@@ -268,13 +337,15 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             self.paint(cx, toplevel)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            toplevel.handle.frame()
+            toplevel
+                .callback_queue
+                .request_frame(toplevel.wl_surface().clone())
         }
     }
     fn paint(
         &mut self,
         cx: &mut WaylandContext<T>,
-        toplevel: &vanilla::window::toplevel::TopLevelHandle,
+        toplevel: &vanilla::shell::toplevel::TopLevelHandle,
     ) {
         let Size { w, h } = self.size;
 
@@ -307,7 +378,7 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             (w + 2 * WINDOW_PADDING) as i32,
             (w + 2 * WINDOW_PADDING) as i32 * 4,
             (h + 2 * WINDOW_PADDING) as i32,
-            &toplevel.surface_state.id(),
+            &toplevel.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buf, buf)) => {
@@ -336,11 +407,13 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
-                    cx.pool.remove(&toplevel.surface_state.id());
+                    cx.pool.remove(&toplevel.surface_state.surface_id());
                     self.paint(cx, toplevel);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    toplevel.handle.paint(); // Request a new frame event.
+                    toplevel
+                        .callback_queue
+                        .request_paint(toplevel.wl_surface().clone()); // Request a new frame event.
                 }
                 _ => {}
             },
@@ -349,18 +422,20 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
     fn frame(
         &mut self,
         cx: &mut WaylandContext<T>,
-        toplevel: &vanilla::window::toplevel::TopLevelHandle,
+        toplevel: &vanilla::shell::toplevel::TopLevelHandle,
         delay: u32, // The delay between the previous and the current frame.
     ) {
-        let handle = super::WaylandWindowHandle {
-            handle: &toplevel.handle,
-            adapter: &cx.adapter,
-            xdg_surface: Some(toplevel.xdg_window.xdg_surface()),
-            wl_surface: &toplevel.wl_surface(),
+        let handle = SntkToplevelHandle {
+            toplevel,
             size: self.size,
+            adapter: &cx.adapter,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Toplevel(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let flags = self.event(
             sntk_core::Event::Animate { delay },
@@ -373,13 +448,9 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             self.paint(cx, toplevel)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            toplevel.handle.frame()
+            toplevel
+                .callback_queue
+                .request_frame(toplevel.wl_surface().clone())
         }
-    }
-    fn enter(
-        &mut self,
-        cx: &mut WaylandContext<T>,
-        toplevel: &vanilla::window::toplevel::TopLevelHandle,
-    ) {
     }
 }

@@ -124,7 +124,7 @@ impl Shader<Canvas<'_>> for TextBuffer {
                     .get_commands(glyph.cache_key)
                     .expect("Failed to find the glyph!");
                 if let Some(path) = command_to_path(pb, buf.metrics().line_height, commands) {
-                    canvas.fill_path(
+                    canvas.fill_hq_path(
                         path,
                         tiny_skia::Shader::SolidColor(self.color.unwrap()),
                         tiny_skia::Transform::from_translate(glyph.x as f32, glyph.y as f32),

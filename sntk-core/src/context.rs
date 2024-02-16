@@ -1,11 +1,14 @@
 use renderer::FontCache;
 
-use crate::{widget::Application, window::WindowHandle};
+use crate::{
+    platform::{PlatformHandle, ToplevelHandle, WindowType},
+    widget::Application,
+};
 
 /// Context passed down the widget tree.
 pub struct Context<'a, T: Application> {
     /// Platform-specific window handle.
-    platform: &'a dyn WindowHandle<T>,
+    window_type: WindowType<'a, T>,
     /// [`Stylesheet`] associated with the application.
     stylesheet: &'a T::Theme,
     /// Font cache for managing fonts in the application.
@@ -21,12 +24,12 @@ impl<'a, T: Application> Context<'a, T> {
     /// - `stylesheet`: [`Stylesheet`] associated with the application.
     /// - `fonts`: Font cache for managing fonts in the application.
     pub fn new(
-        platform: &'a dyn WindowHandle<T>,
+        window_type: WindowType<'a, T>,
         stylesheet: &'a T::Theme,
         fonts: &'a mut FontCache,
     ) -> Self {
         Self {
-            platform,
+            window_type,
             stylesheet,
             fonts,
         }
@@ -42,8 +45,15 @@ impl<'a, T: Application> Context<'a, T> {
         self.stylesheet
     }
 
+    pub fn toplevel(&self) -> Option<&dyn ToplevelHandle<T>> {
+        match self.window_type {
+            WindowType::Toplevel(toplevel) => Some(toplevel),
+            _ => None,
+        }
+    }
+
     /// Gets a reference to the platform-specific window handle.
-    pub fn platform(&self) -> &dyn WindowHandle<T> {
-        self.platform
+    pub fn platform(&self) -> &dyn PlatformHandle<T> {
+        &self.window_type
     }
 }

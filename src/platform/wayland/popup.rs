@@ -2,18 +2,19 @@ use renderer::{scene::rect::Size, tiny_skia::PixmapMut, Canvas};
 use scene::{alloc::Alloc, rect::Point, Scene};
 use sntk_core::{
     context::Context,
+    platform::PlatformHandle,
     shader::Shader,
     style::identity::Identifiers,
     widget::{Application, BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer,
 };
 use vanilla::{
+    shell::popup::PopupHandler,
     smithay_client_toolkit::{
         reexports::client::{backend::ObjectId, Proxy},
         seat::pointer::PointerEventKind,
         shell::xdg::popup::ConfigureKind,
     },
-    window::popup::PopupHandler,
 };
 
 use super::context::WaylandContext;
@@ -25,6 +26,29 @@ pub struct Popup<T> {
     widget: Box<dyn Widget<T>>,
     pub(super) scene: Scene<Shader>,
 }
+
+struct SntkPopupHandle<'a, T> {
+    popup: &'a vanilla::shell::popup::PopupHandle<'a>,
+    adapter: &'a super::WindowAdapter<T>,
+}
+
+impl<T> PlatformHandle<T> for SntkPopupHandle<'_, T> {
+    fn close(&self) {
+        self.popup.callback_queue.request_close()
+    }
+    fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
+        super::spawn_window(
+            self.adapter,
+            self.popup.wl_surface(),
+            Some(self.popup.xdg_popup.xdg_surface()),
+            Size::default(),
+            params,
+            widget,
+        )
+    }
+}
+
+impl<T> sntk_core::platform::PopupHandle<T> for SntkPopupHandle<'_, T> {}
 
 impl<T> Popup<T> {
     /// Create a new [`Popup`].
@@ -99,21 +123,22 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
     fn configure(
         &mut self,
         cx: &mut WaylandContext<T>,
-        popup: &vanilla::window::popup::PopupHandle,
+        popup: &vanilla::shell::popup::PopupHandle,
         configure: vanilla::smithay_client_toolkit::shell::xdg::popup::PopupConfigure,
     ) {
         let w = configure.width;
         let h = configure.height;
 
-        let handle = super::WaylandWindowHandle {
-            handle: &popup.handle,
+        let handle = SntkPopupHandle {
+            popup,
             adapter: &cx.adapter,
-            xdg_surface: Some(popup.xdg_popup.xdg_surface()),
-            wl_surface: &popup.wl_surface(),
-            size: self.size,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Popup(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let size = Size::new(w.max(0) as u32, h.max(0) as u32);
 
@@ -145,13 +170,15 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
-            popup.handle.frame()
+            popup
+                .callback_queue
+                .request_frame(popup.wl_surface().clone())
         }
     }
     fn pointer(
         &mut self,
         cx: &mut WaylandContext<T>,
-        popup: &vanilla::window::popup::PopupHandle,
+        popup: &vanilla::shell::popup::PopupHandle,
         pointer: vanilla::event::Pointer,
     ) {
         let x = pointer.position.0 as f32;
@@ -193,15 +220,16 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             }
         }
 
-        let handle = super::WaylandWindowHandle {
-            handle: &popup.handle,
+        let handle = SntkPopupHandle {
+            popup,
             adapter: &cx.adapter,
-            wl_surface: &popup.wl_surface(),
-            xdg_surface: Some(popup.xdg_popup.xdg_surface()),
-            size: self.size,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Popup(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let flags = self.event(
             sntk_core::Event::Pointer(Point::new(x, y), pointer),
@@ -214,7 +242,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             self.paint(cx, popup)
         }
     }
-    fn paint(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::window::popup::PopupHandle) {
+    fn paint(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::shell::popup::PopupHandle) {
         let Size { w, h } = self.size;
 
         let mut scene = self.scene.builder();
@@ -237,7 +265,7 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             w as i32,
             w as i32 * 4,
             h as i32,
-            &popup.surface_state.id(),
+            &popup.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buf, buf)) => {
@@ -261,12 +289,12 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
-                    cx.pool.remove(&popup.surface_state.id());
+                    cx.pool.remove(&popup.surface_state.surface_id());
                     self.paint(cx, popup);
                 }
-                vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    popup.handle.paint(); // Request a new frame event.
-                }
+                vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => popup
+                    .callback_queue
+                    .request_paint(popup.wl_surface().clone()),
                 _ => {}
             },
         }
@@ -274,18 +302,19 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
     fn frame(
         &mut self,
         cx: &mut WaylandContext<T>,
-        popup: &vanilla::window::popup::PopupHandle,
+        popup: &vanilla::shell::popup::PopupHandle,
         delay: u32, // The delay between the previous and the current frame.
     ) {
-        let handle = super::WaylandWindowHandle {
-            handle: &popup.handle,
+        let handle = SntkPopupHandle {
+            popup,
             adapter: &cx.adapter,
-            xdg_surface: None,
-            wl_surface: &popup.wl_surface(),
-            size: self.size,
         };
 
-        let mut context = Context::new(&handle, &cx.stylesheet, &mut cx.fonts);
+        let mut context = Context::new(
+            sntk_core::platform::WindowType::Popup(&handle),
+            &cx.stylesheet,
+            &mut cx.fonts,
+        );
 
         let flags = self.event(
             sntk_core::Event::Animate { delay },
@@ -298,8 +327,9 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
             self.paint(cx, popup)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            popup.handle.frame()
+            popup
+                .callback_queue
+                .request_frame(popup.wl_surface().clone())
         }
     }
-    fn enter(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::window::popup::PopupHandle) {}
 }
