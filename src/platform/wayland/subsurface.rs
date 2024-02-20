@@ -152,7 +152,6 @@ impl<T: Application> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Subsurface(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 
@@ -292,7 +291,6 @@ impl<T: Application> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Subsurface(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 
@@ -320,7 +318,6 @@ impl<T: Application> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Subsurface(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 

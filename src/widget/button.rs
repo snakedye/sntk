@@ -1,5 +1,5 @@
 use sntk_core::{
-    style::{Theme, Themeable},
+    style::{Theme, ThemeProvider, Themeable},
     ChangeFlags, Pointer, WindowState,
 };
 
@@ -61,7 +61,7 @@ impl<T, W> Widget<T> for Button<W>
 where
     T: Application,
     W: Widget<T>,
-    for<'a> T::Theme: Theme<ButtonStyle>,
+    for<'a> T: ThemeProvider<ButtonStyle>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
@@ -100,7 +100,10 @@ where
         let id = self.id();
         let class = pointer_to_class(&self.pointer);
         if let LifeCycle::Style = event {
-            if let Some(style) = cx.theme().theme(&idents.push_class(class).push_id(id)) {
+            if let Some(style) = data
+                .get_theme()
+                .get_style(&idents.push_class(class).push_id(id))
+            {
                 self.style(style);
             }
         }

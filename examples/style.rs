@@ -5,7 +5,10 @@ use sntk::{
     style::DefaultStyleSheet,
     widget::{Class, DivStyle, Element, Label, Separator, WidgetBuilder, Window},
 };
-use sntk_core::widget::{Application, Widget};
+use sntk_core::{
+    style::{Theme, ThemeProvider},
+    widget::{Application, Widget},
+};
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
 struct Demo;
@@ -13,6 +16,16 @@ struct Demo;
 impl Application for Demo {
     type Message = ();
     type Theme = DefaultStyleSheet;
+}
+
+impl<T> ThemeProvider<T> for Demo
+where
+    DefaultStyleSheet: Theme<T>,
+{
+    type ThemeType = DefaultStyleSheet;
+    fn get_theme(&self) -> Self::ThemeType {
+        DefaultStyleSheet::Light
+    }
 }
 
 fn content() -> impl Widget<Demo> {

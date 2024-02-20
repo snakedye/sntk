@@ -4,6 +4,7 @@ use sntk::{
     widget::{DivStyle, Element, Label, Progress, Radio, Unit::Absolute, WidgetBuilder},
 };
 use sntk_core::{
+    style::{Theme, ThemeProvider},
     widget::{Application, Widget},
     LensMut, LensRef,
 };
@@ -14,6 +15,16 @@ pub struct Count(i32);
 impl Application for Count {
     type Message = ();
     type Theme = DefaultStyleSheet;
+}
+
+impl<T> ThemeProvider<T> for Count
+where
+    DefaultStyleSheet: Theme<T>,
+{
+    type ThemeType = DefaultStyleSheet;
+    fn get_theme(&self) -> Self::ThemeType {
+        DefaultStyleSheet::Light
+    }
 }
 
 pub struct RadioCountLens(i32);

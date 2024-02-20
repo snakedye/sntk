@@ -181,7 +181,6 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Toplevel(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 
@@ -319,7 +318,6 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Toplevel(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 
@@ -433,7 +431,6 @@ impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Toplevel(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 

@@ -2,10 +2,17 @@ use std::any::type_name;
 
 use super::identity::Identifiers;
 
-/// A stylesheet provider for an [`Application`].
 pub trait Theme<T> {
     /// Style a [`Widget`].
-    fn theme(&self, idents: &Identifiers) -> Option<T>;
+    fn get_style(&self, idents: &Identifiers) -> Option<T>;
+}
+
+pub trait ThemeProvider<T> {
+    /// Associated type representing the concrete type implementing Theme<T>
+    type ThemeType: Theme<T>;
+
+    /// Get the theme for a Widget.
+    fn get_theme(&self) -> Self::ThemeType;
 }
 
 /// Trait for objects that can be styled in a GUI application.

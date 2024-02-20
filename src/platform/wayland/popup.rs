@@ -136,7 +136,6 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Popup(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 
@@ -227,7 +226,6 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Popup(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 
@@ -312,7 +310,6 @@ impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         let mut context = Context::new(
             sntk_core::platform::WindowType::Popup(&handle),
-            &cx.stylesheet,
             &mut cx.fonts,
         );
 

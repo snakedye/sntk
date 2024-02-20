@@ -5,7 +5,7 @@ use renderer::{
 use sntk_core::{
     style::{
         identity::{Ident, Identifiers},
-        Theme,
+        Theme, ThemeProvider,
     },
     widget::PaddingStyle,
 };
@@ -257,13 +257,13 @@ impl DefaultStyleSheet {
 }
 
 impl Theme<()> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<()> {
+    fn get_style(&self, idents: &Identifiers) -> Option<()> {
         None
     }
 }
 
 impl Theme<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<renderer::shader::rectangle::Fill> {
+    fn get_style(&self, idents: &Identifiers) -> Option<renderer::shader::rectangle::Fill> {
         let mut fill = renderer::shader::rectangle::Fill::default();
         if let Some(background) = self.background(idents) {
             fill.color = background;
@@ -276,7 +276,7 @@ impl Theme<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
 }
 
 impl Theme<DivStyle> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<DivStyle> {
+    fn get_style(&self, idents: &Identifiers) -> Option<DivStyle> {
         let mut div = DivStyle::default();
         if let Some(background) = self.background(idents) {
             div.background = background;
@@ -308,7 +308,7 @@ impl Theme<DivStyle> for DefaultStyleSheet {
 }
 
 impl Theme<ButtonStyle> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<ButtonStyle> {
+    fn get_style(&self, idents: &Identifiers) -> Option<ButtonStyle> {
         let mut div = DivStyle::default();
         if let Some(background) = self.button_background(idents) {
             div.background = background;
@@ -325,7 +325,7 @@ impl Theme<ButtonStyle> for DefaultStyleSheet {
 }
 
 impl Theme<PaddingStyle> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<PaddingStyle> {
+    fn get_style(&self, idents: &Identifiers) -> Option<PaddingStyle> {
         idents
             .identities()
             .next()
@@ -335,7 +335,7 @@ impl Theme<PaddingStyle> for DefaultStyleSheet {
 }
 
 impl Theme<SeparatorStyle> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<SeparatorStyle> {
+    fn get_style(&self, idents: &Identifiers) -> Option<SeparatorStyle> {
         idents.identities().next().map(|_| SeparatorStyle {
             thickness: 1,
             color: "#12000000".into(),
@@ -344,7 +344,7 @@ impl Theme<SeparatorStyle> for DefaultStyleSheet {
 }
 
 impl Theme<ProgressStyle> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<ProgressStyle> {
+    fn get_style(&self, idents: &Identifiers) -> Option<ProgressStyle> {
         idents.identities().next().map(|identity| {
             let color = match identity.classes().next().unwrap_or_default() {
                 "accent" => light::ACCENT_COLOR,
@@ -370,7 +370,7 @@ impl Theme<ProgressStyle> for DefaultStyleSheet {
 }
 
 impl Theme<RadioStyle> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<RadioStyle> {
+    fn get_style(&self, idents: &Identifiers) -> Option<RadioStyle> {
         idents
             .identities()
             .next()
@@ -395,7 +395,7 @@ impl Theme<RadioStyle> for DefaultStyleSheet {
 }
 
 impl<'a> Theme<Attrs<'a>> for DefaultStyleSheet {
-    fn theme(&self, idents: &Identifiers) -> Option<Attrs<'a>> {
+    fn get_style(&self, idents: &Identifiers) -> Option<Attrs<'a>> {
         let mut attrs = Attrs::new();
         if let Some(color) = self.foreground(idents).map(|c| c.unwrap().to_color_u8()) {
             attrs.color_opt = Some(renderer::cosmic_text::Color::rgba(
@@ -407,5 +407,16 @@ impl<'a> Theme<Attrs<'a>> for DefaultStyleSheet {
         }
         attrs.family = Family::Name("Cantarell");
         Some(attrs)
+    }
+}
+
+impl<T> ThemeProvider<T> for DefaultStyleSheet
+where
+    DefaultStyleSheet: Theme<T>,
+{
+    type ThemeType = Self;
+
+    fn get_theme(&self) -> Self::ThemeType {
+        *self
     }
 }

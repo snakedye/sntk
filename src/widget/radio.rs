@@ -1,5 +1,8 @@
 use renderer::shader::rectangle::Fill;
-use sntk_core::{style::Theme, Lens, Memoize, MouseButton, Pointer};
+use sntk_core::{
+    style::{Theme, ThemeProvider},
+    Lens, Memoize, MouseButton, Pointer,
+};
 
 use super::*;
 
@@ -25,7 +28,7 @@ pub struct RadioStyle(pub DivStyle);
 impl<T: Application, L> Widget<T> for Radio<L>
 where
     L: Lens<T, bool>,
-    T::Theme: Theme<RadioStyle>,
+    T: ThemeProvider<RadioStyle>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         if let Event::Pointer(
@@ -61,7 +64,10 @@ where
         if let LifeCycle::Style = event {
             self.lens.with(data, |_| ());
             let class = self.lens.cache().then_some("selected").unwrap_or_default();
-            if let Some(style) = cx.theme().theme(&idents.push_class(class).push_id("Radio")) {
+            if let Some(style) = data
+                .get_theme()
+                .get_style(&idents.push_class(class).push_id("Radio"))
+            {
                 self.style = style.0;
                 return ChangeFlags::PAINT;
             }

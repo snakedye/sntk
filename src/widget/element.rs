@@ -1,4 +1,4 @@
-use sntk_core::style::{Theme, Themeable};
+use sntk_core::style::{Theme, ThemeProvider, Themeable};
 
 use super::*;
 
@@ -52,7 +52,7 @@ impl<T, W> Widget<T> for Element<W>
 where
     T: Application,
     W: Widget<T> + Themeable,
-    for<'a> T::Theme: Theme<W::Style<'a>>,
+    for<'a> T: ThemeProvider<W::Style<'a>>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.widget.event(event, cx, data)
@@ -73,9 +73,9 @@ where
         } else {
             let id = self.widget.id();
             if let LifeCycle::Style = event {
-                if let Some(style) = cx
-                    .theme()
-                    .theme(&idents.push_element(&self.element).push_id(id))
+                if let Some(style) = data
+                    .get_theme()
+                    .get_style(&idents.push_element(&self.element).push_id(id))
                 {
                     self.widget.style(style);
                 }
