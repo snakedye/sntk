@@ -35,7 +35,6 @@ impl<A, B> Row<A, B> {
 
 impl<T, A, B> Widget<T> for Row<A, B>
 where
-    T: Application,
     A: Widget<T>,
     B: Widget<T>,
 {

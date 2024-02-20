@@ -1,19 +1,16 @@
 use renderer::FontCache;
 
-use crate::{
-    platform::{PlatformHandle, ToplevelHandle, WindowType},
-    widget::Application,
-};
+use crate::platform::{PlatformHandle, ToplevelHandle, WindowType};
 
 /// Context passed down the widget tree.
-pub struct Context<'a, T: Application> {
+pub struct Context<'a, T: ?Sized> {
     /// Platform-specific window handle.
     window_type: WindowType<'a, T>,
     /// Font cache for managing fonts in the application.
     fonts: &'a mut FontCache,
 }
 
-impl<'a, T: Application> Context<'a, T> {
+impl<'a, T> Context<'a, T> {
     /// Creates a new `Context` with the specified parameters.
     ///
     /// # Parameters

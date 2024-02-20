@@ -1,5 +1,4 @@
 use crate::platform::wayland::WaylandContext;
-use sntk_core::widget::Application;
 use vanilla::{
     smithay_client_toolkit::reexports::calloop::{channel, EventLoop},
     Client, Launcher, ShellBuilder,
@@ -26,8 +25,7 @@ type StandardClient<T> = Client<Launcher<WaylandContext<T>>>;
 /// ```
 pub fn init_client<T>(data: T) -> (EventLoop<'static, StandardClient<T>>, StandardClient<T>)
 where
-    T: 'static + Application,
-    T::Theme: Default,
+    T: 'static,
 {
     // Create a channel for communication with the event loop.
     let (adapter, chan) = channel::channel();

@@ -6,7 +6,7 @@ use sntk_core::{
     platform::PlatformHandle,
     shader::Shader,
     style::identity::Identifiers,
-    widget::{Application, BoxConstraints, Widget},
+    widget::{BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer,
 };
 
@@ -87,7 +87,7 @@ impl<T> Subsurface<T> {
     }
 }
 
-impl<T: Application> Subsurface<T> {
+impl<T> Subsurface<T> {
     /// Propagate incomming event to the [`Widget`] tree.
     fn event(
         &mut self,
@@ -132,7 +132,7 @@ impl<T: Application> Subsurface<T> {
     }
 }
 
-impl<T: Application> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
+impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
     fn configure(
         &mut self,
         cx: &mut WaylandContext<T>,

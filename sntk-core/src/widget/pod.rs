@@ -34,7 +34,6 @@ impl<W> Pod<W> {
 
 impl<T, W> Widget<T> for Pod<W>
 where
-    T: Application,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {

@@ -59,7 +59,6 @@ impl<W> Themeable for Button<W> {
 
 impl<T, W> Widget<T> for Button<W>
 where
-    T: Application,
     W: Widget<T>,
     for<'a> T: ThemeProvider<ButtonStyle>,
 {

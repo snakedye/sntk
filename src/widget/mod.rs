@@ -97,7 +97,6 @@ pub trait WidgetBuilder<T>: Sized {
     /// Defines behavior on a right-click event.
     fn on_right_click<F>(self, f: F) -> Pod<onclick::OnClick<F, Self>>
     where
-        T: Application,
         F: FnMut(&mut Context<T>, u32, &mut T),
     {
         Pod::new(onclick::OnClick::right_click(self, f))
@@ -106,17 +105,13 @@ pub trait WidgetBuilder<T>: Sized {
     /// Defines behavior on a left-click event.
     fn on_left_click<F>(self, f: F) -> Pod<onclick::OnClick<F, Self>>
     where
-        T: Application,
         F: FnMut(&mut Context<T>, u32, &mut T),
     {
         Pod::new(onclick::OnClick::left_click(self, f))
     }
 
     /// Arranges widgets in a horizontal row.
-    fn row<W>(self, bottom: W) -> Row<Self, W>
-    where
-        T: Application,
-    {
+    fn row<W>(self, bottom: W) -> Row<Self, W> {
         Row::new(self, bottom)
     }
 
@@ -166,9 +161,4 @@ pub trait WidgetBuilder<T>: Sized {
     }
 }
 
-impl<T, W> WidgetBuilder<T> for W
-where
-    W: Widget<T>,
-    T: Application,
-{
-}
+impl<T, W> WidgetBuilder<T> for W where W: Widget<T> {}

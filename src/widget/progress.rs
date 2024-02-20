@@ -82,7 +82,6 @@ fn throught_rect(ratio: f32, rect: &Rect) -> Rect {
 
 impl<T, F> Widget<T> for Progress<F>
 where
-    T: Application,
     F: LensRef<T, f32>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {

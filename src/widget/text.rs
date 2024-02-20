@@ -80,7 +80,7 @@ impl<F> Themeable for Label<F> {
     }
 }
 
-impl<T: Application, F> Widget<T> for Label<F>
+impl<T, F> Widget<T> for Label<F>
 where
     F: LensRef<T, str>,
 {

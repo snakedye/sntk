@@ -25,7 +25,7 @@ impl<L> Radio<L> {
 
 pub struct RadioStyle(pub DivStyle);
 
-impl<T: Application, L> Widget<T> for Radio<L>
+impl<T, L> Widget<T> for Radio<L>
 where
     L: Lens<T, bool>,
     T: ThemeProvider<RadioStyle>,

@@ -50,7 +50,6 @@ impl<W: Themeable> Themeable for Element<W> {
 
 impl<T, W> Widget<T> for Element<W>
 where
-    T: Application,
     W: Widget<T> + Themeable,
     for<'a> T: ThemeProvider<W::Style<'a>>,
 {

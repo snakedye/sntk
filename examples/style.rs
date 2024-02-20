@@ -7,16 +7,11 @@ use sntk::{
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
-    widget::{Application, Widget},
+    widget::Widget,
 };
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
 struct Demo;
-
-impl Application for Demo {
-    type Message = ();
-    type Theme = DefaultStyleSheet;
-}
 
 impl<T> ThemeProvider<T> for Demo
 where

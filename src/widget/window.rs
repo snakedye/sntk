@@ -41,7 +41,6 @@ impl<W> Window<W> {
 
 impl<T, W> Widget<T> for Headerbar<W>
 where
-    T: Application,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
@@ -83,7 +82,6 @@ where
 
 impl<T, W> Widget<T> for Window<W>
 where
-    T: Application,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {

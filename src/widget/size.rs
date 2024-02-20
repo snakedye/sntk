@@ -72,7 +72,6 @@ impl<W> MinSize<W> {
 
 impl<T, W> Widget<T> for MinSize<W>
 where
-    T: Application,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
@@ -151,7 +150,6 @@ impl<W> MaxSize<W> {
 
 impl<T, W> Widget<T> for MaxSize<W>
 where
-    T: Application,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
@@ -230,7 +228,6 @@ impl<W> FixedSize<W> {
 
 impl<T, W> Widget<T> for FixedSize<W>
 where
-    T: Application,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {

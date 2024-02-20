@@ -5,7 +5,7 @@ use sntk_core::{
     platform::PlatformHandle,
     shader::Shader,
     style::identity::Identifiers,
-    widget::{Application, BoxConstraints, Widget},
+    widget::{BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer, WindowState,
 };
 use vanilla::{
@@ -110,13 +110,12 @@ impl<T> TopLevel<T> {
     pub fn new<W>(widget: W) -> Self
     where
         W: Widget<T> + 'static,
-        T: Application,
     {
         Self::new_inner(Box::new(widget))
     }
 }
 
-impl<T: Application> TopLevel<T> {
+impl<T> TopLevel<T> {
     /// Propagate incomming event to the [`Widget`] tree.
     fn event(
         &mut self,
@@ -161,7 +160,7 @@ impl<T: Application> TopLevel<T> {
     }
 }
 
-impl<T: Application> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
+impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
     fn configure(
         &mut self,
         cx: &mut WaylandContext<T>,

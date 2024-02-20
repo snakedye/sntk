@@ -43,7 +43,6 @@ impl<F> Layer<F> {
 
 impl<T, F> Widget<T> for Layer<F>
 where
-    T: Application,
     F: FnOnce(&T) -> Box<dyn Widget<T>>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {

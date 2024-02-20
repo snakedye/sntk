@@ -5,17 +5,12 @@ use sntk::{
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
-    widget::{Application, Widget},
+    widget::Widget,
     LensMut, LensRef,
 };
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
 pub struct Count(i32);
-
-impl Application for Count {
-    type Message = ();
-    type Theme = DefaultStyleSheet;
-}
 
 impl<T> ThemeProvider<T> for Count
 where

@@ -74,7 +74,6 @@ impl BoxConstraints {
 
 impl<T, S> widget::Widget<T> for S
 where
-    T: widget::Application,
     S: Into<crate::shader::Shader> + Clone,
 {
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {

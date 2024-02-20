@@ -41,7 +41,7 @@ impl Themeable for Separator {
     }
 }
 
-impl<T: Application> Widget<T> for Separator {
+impl<T> Widget<T> for Separator {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         ChangeFlags::empty()
     }

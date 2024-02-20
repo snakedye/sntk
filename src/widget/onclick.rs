@@ -44,7 +44,6 @@ impl<F, W> OnClick<F, W> {
 
 impl<T, F, W> Widget<T> for OnClick<F, W>
 where
-    T: Application,
     W: Widget<T>,
     F: FnMut(&mut Context<T>, u32, &mut T),
 {

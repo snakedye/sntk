@@ -39,7 +39,6 @@ impl<W> Padding<W> {
 
 impl<T, W> Widget<T> for Padding<W>
 where
-    T: Application,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {

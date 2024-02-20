@@ -5,7 +5,7 @@ use sntk_core::{
     platform::PlatformHandle,
     shader::Shader,
     style::identity::Identifiers,
-    widget::{Application, BoxConstraints, Widget},
+    widget::{BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer,
 };
 use vanilla::{
@@ -68,13 +68,12 @@ impl<T> Popup<T> {
     pub fn new<W>(widget: W) -> Self
     where
         W: Widget<T> + 'static,
-        T: Application,
     {
         Self::new_inner(Box::new(widget))
     }
 }
 
-impl<T: Application> Popup<T> {
+impl<T> Popup<T> {
     /// Propagate incomming event to the [`Widget`] tree.
     fn event(
         &mut self,
@@ -119,7 +118,7 @@ impl<T: Application> Popup<T> {
     }
 }
 
-impl<T: Application> PopupHandler<WaylandContext<T>> for Popup<T> {
+impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
     fn configure(
         &mut self,
         cx: &mut WaylandContext<T>,

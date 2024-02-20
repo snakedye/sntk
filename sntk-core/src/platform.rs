@@ -5,7 +5,7 @@ use renderer::scene::rect::{Point, Size};
 use crate::widget::{Alignment, Widget};
 
 #[derive(Clone, Copy)]
-pub enum WindowType<'a, T> {
+pub enum WindowType<'a, T: ?Sized> {
     Popup(&'a dyn PopupHandle<T>),
     Toplevel(&'a dyn ToplevelHandle<T>),
     Subsurface(&'a dyn SubsurfaceHandle<T>),

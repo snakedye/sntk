@@ -4,7 +4,7 @@ use sntk::{
     widget::{DivStyle, Label, Unit::*, WidgetBuilder},
 };
 use sntk_core::widget::Widget;
-use vanilla::window::{manager::WindowBuilder, toplevel::TopLevelBuilder};
+use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
 fn window() -> impl Widget<()> {
     DivStyle::default()
@@ -25,7 +25,7 @@ fn main() {
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
             .min_size((100, 100))
-            .as_dyn(),
+            .into_any(),
     );
 
     event_loop.run(None, &mut client, |_| {}).unwrap();

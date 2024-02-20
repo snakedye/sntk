@@ -44,9 +44,7 @@ where
 
 impl<T, W> Widget<T> for Debug<W>
 where
-    T: Application,
     W: Widget<T>,
-    T::Message: std::fmt::Debug,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let t_flags = self.0.event(event, cx, data);

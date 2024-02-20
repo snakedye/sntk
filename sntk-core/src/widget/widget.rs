@@ -1,14 +1,9 @@
+use std::any::Any;
+
 use super::*;
 
-/// Represents an application
-pub trait Application {
-    type Message;
-    /// The application's theme.
-    type Theme;
-}
-
 /// Represents a GUI widget
-pub trait Widget<T: Application> {
+pub trait Widget<T> {
     /// Handles events and returns flags representing changes in the widget.
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags;
 
@@ -31,15 +26,30 @@ pub trait Widget<T: Application> {
     fn paint(&self, rect: &Rect, scene: &mut Scene);
 }
 
-impl Application for () {
-    type Message = ();
-    type Theme = ();
+pub trait AnyWidget {
+    /// Handles events and returns flags representing changes in the widget.
+    fn any_event(&mut self, event: &Event, cx: &mut Context<dyn Any>, data: &mut dyn Any) -> ChangeFlags;
+
+    /// Updates the widget based on external flags and application context.
+    fn any_update(&mut self, cx: &mut Context<dyn Any>, data: &dyn Any) -> ChangeFlags;
+
+    /// Manages the lifecycle events of the widget.
+    fn any_lifecycle(
+        &mut self,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<dyn Any>,
+        data: &dyn Any,
+    ) -> ChangeFlags;
+
+    /// Performs layout for the widget based on given box constraints.
+    fn any_layout(&mut self, bc: &BoxConstraints, cx: &mut Context<dyn Any>) -> Size;
+
+    /// Paints the widget on the rendering scene.
+    fn any_paint(&self, rect: &Rect, scene: &mut Scene);
 }
 
-impl<T> Widget<T> for Box<dyn Widget<T>>
-where
-    T: Application,
-{
+impl<T> Widget<T> for Box<dyn Widget<T>> {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         self.as_mut().event(event, cx, data)
     }
@@ -63,10 +73,7 @@ where
     }
 }
 
-impl<T> widget::Widget<T> for ()
-where
-    T: widget::Application,
-{
+impl<T> widget::Widget<T> for () {
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::empty()
     }
