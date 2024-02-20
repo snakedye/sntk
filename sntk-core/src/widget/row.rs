@@ -23,7 +23,7 @@ impl<A, B> Row<A, B> {
         }
     }
     /// Adds a new row.
-    pub fn push<C>(self, bottom: C) -> Row<Self, C> {
+    pub fn row<C>(self, bottom: C) -> Row<Self, C> {
         Row {
             len: self.len + 1,
             top: Pod::new(self),

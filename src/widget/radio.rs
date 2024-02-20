@@ -1,3 +1,4 @@
+use renderer::shader::rectangle::Fill;
 use sntk_core::{style::Theme, Lens, Memoize, MouseButton, Pointer};
 
 use super::*;
@@ -5,6 +6,18 @@ use super::*;
 pub struct Radio<L> {
     lens: Memoize<L, bool>,
     style: DivStyle,
+}
+
+impl<L> Radio<L> {
+    pub fn new<T>(lens: L) -> Pod<Self>
+    where
+        L: Lens<T, bool>,
+    {
+        Pod::new(Radio {
+            lens: Memoize::new(lens),
+            style: DivStyle::default(),
+        })
+    }
 }
 
 pub struct RadioStyle(pub DivStyle);
@@ -26,11 +39,11 @@ where
             self.lens
                 .with_mut(data, |t| {
                     *t = !*t;
-                    ChangeFlags::STYLE | ChangeFlags::PAINT
+                    ChangeFlags::STYLE | ChangeFlags::PAINT | ChangeFlags::UPDATE
                 })
-                .unwrap_or(ChangeFlags::empty())
+                .unwrap_or(ChangeFlags::READ)
         } else {
-            ChangeFlags::empty()
+            ChangeFlags::READ
         }
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
@@ -46,6 +59,7 @@ where
         data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::Style = event {
+            self.lens.with(data, |_| ());
             let class = self.lens.cache().then_some("selected").unwrap_or_default();
             if let Some(style) = cx.theme().theme(&idents.push_class(class).push_id("Radio")) {
                 self.style = style.0;
@@ -58,6 +72,7 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        Widget::<()>::paint(&self.style.finish(()), rect, scene)
+        scene.insert(*rect, Fill::default().into());
+        Widget::<()>::paint(&self.style.finish(()), rect, &mut scene.fork().group())
     }
 }

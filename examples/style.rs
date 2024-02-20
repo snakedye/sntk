@@ -3,7 +3,7 @@ use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{DivStyle, Label, WidgetBuilder, Window},
+    widget::{Class, DivStyle, Element, Label, Separator, WidgetBuilder, Window},
 };
 use sntk_core::widget::{Application, Widget};
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
@@ -67,28 +67,36 @@ fn content() -> impl Widget<Demo> {
 }
 
 fn popup() -> impl Widget<Demo> {
-    Label::new(|_: &_| "Hello Popup!")
-        .class("title1")
-        .min_size()
-        .div(DivStyle::default())
-        .element("window")
-        .class("frame")
+    Element::new(
+        Label::new(|_: &_| "Hello Popup!")
+            .class("title1")
+            .min_size()
+            .div(DivStyle::default()),
+        "popover",
+    )
+    .unwrap()
+    .class("frame")
+}
+
+fn separator() -> impl Widget<Demo> {
+    Class::new(Separator::line(), "")
 }
 
 fn header() -> impl Widget<Demo> {
-    Label::new(|_: &_| "Style Window")
-        .padding([10.; 4])
-        .max_size()
-        .with_height(sntk::widget::Unit::Absolute(50.))
-        .div(DivStyle::default())
-        .element("headerbar")
-        .row(
-            WidgetBuilder::<Demo>::max_size(WidgetBuilder::<Demo>::element(
-                Fill::default(),
-                "separator",
-            ))
+    Element::new(
+        Label::new(|_: &_| "Style Window")
+            .padding([10.; 4])
+            .max_size()
+            .with_height(sntk::widget::Unit::Absolute(50.))
+            .div(DivStyle::default()),
+        "headerbar",
+    )
+    .unwrap()
+    .row(
+        separator()
+            .max_size()
             .with_height(sntk::widget::Unit::Absolute(1.)),
-        )
+    )
 }
 
 fn window() -> impl Widget<Demo> {

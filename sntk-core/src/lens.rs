@@ -109,6 +109,8 @@ pub trait LensMut<T, U: ?Sized> {
     fn with_mut<F: FnOnce(&mut U)>(&self, data: &mut T, f: F);
 }
 
+impl<T, U, L> Lens<T, U> for L where L: LensRef<T, U> + LensMut<T, U> {}
+
 impl<Func, T, U> LensRef<T, U> for Func
 where
     Func: Fn(&T) -> U,
@@ -184,9 +186,9 @@ impl<L, U> Memoize<L, U> {
         let mut out = None;
 
         self.lens.with_mut(t, |data| {
-            self.data.set(Some(*data)); // Get the final hash value.
-
             out = Some(f(data)); // Call the provided closure with the focused part ('U').
+
+            self.data.set(Some(*data)); // Get the final hash value.
         });
 
         out

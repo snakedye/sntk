@@ -186,19 +186,16 @@ impl<'a> Shader<Canvas<'a>> for Border {
         self.color.0.is_opaque()
     }
     fn paint(&self, canvas: &mut Canvas<'a>, rect: scene::rect::Rect) {
-        if let Some(path) = path(
-            canvas.get_path_builder(),
-            rect.pad(self.width / 2.),
-            self.radii,
-        ) {
+        if let Some(path) = path(canvas.get_path_builder(), rect, self.radii) {
             let mut stroke = Stroke::default();
-            stroke.line_cap = tiny_skia::LineCap::Round;
+            stroke.line_cap = tiny_skia::LineCap::Square;
             stroke.width = self.width;
             canvas.stroke_path(
                 path,
                 &stroke,
                 tiny_skia::Shader::SolidColor(self.color.unwrap()),
-                tiny_skia::Transform::identity(),
+                tiny_skia::Transform::identity(), // .post_translate(self.width, self.width)
+                                                  // .pre_scale(1. - self.width / rect.w, 1. - self.width / rect.h),
             );
         }
     }

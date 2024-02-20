@@ -7,6 +7,7 @@ mod layer;
 mod onclick;
 mod progress;
 mod radio;
+mod separator;
 mod size;
 mod text;
 mod window;
@@ -14,15 +15,15 @@ mod window;
 pub use sntk_core::widget::*;
 
 pub use {
-    button::*, class::Class, debug::*, div::*, element::Element, layer::Layer, progress::Progress,
-    radio::*, size::*, text::*, window::Window,
+    button::*, class::Class, debug::*, div::*, element::Element, layer::Layer, progress::*,
+    radio::*, separator::*, size::*, text::*, window::Window,
 };
 
 pub use Unit::*;
 
 use renderer::scene::rect::{Rect, Size, Vec2D};
 
-use sntk_core::context::Context;
+use sntk_core::{context::Context, style::Themeable};
 use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
 
 /// Represents a value that can be either a percentage or an absolute value.
@@ -129,13 +130,12 @@ pub trait WidgetBuilder<T>: Sized {
         Class::new(self, class.to_owned())
     }
 
-    /// Creates a [`Button`] from the current widget.
-    fn element(self, element: &str) -> Element<Self> {
-        Element::new(self, element.to_owned())
-    }
+    // /// Creates a [`Button`] from the current widget.
+    // fn element(self, element: &str) -> Element<Self> where Self: Themeable {
+    //     Element::new(self, element.to_owned())
+    // }
 
-    /// Sets a custom element for styling purposes.
-    // Should be wrapped by a Pod. See refactor.
+    /// Creates a [`Button`] from the current widget.
     fn button(self) -> Pod<Button<Self>> {
         Button::new(self)
     }

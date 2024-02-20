@@ -1,14 +1,14 @@
 use crate::{id::Id, rect::Rect};
 
 #[derive(Debug, Clone, Copy)]
-pub struct Element<T> {
+pub struct Item<T> {
     parent: Id,
     shader: T,
     rect: Rect,
     pub(crate) group: bool,
 }
 
-impl<T> PartialEq for Element<T>
+impl<T> PartialEq for Item<T>
 where
     T: PartialEq,
 {
@@ -17,13 +17,13 @@ where
     }
 }
 
-impl<T> AsRef<T> for Element<T> {
+impl<T> AsRef<T> for Item<T> {
     fn as_ref(&self) -> &T {
         &self.shader
     }
 }
 
-impl<T> Element<T> {
+impl<T> Item<T> {
     pub(crate) fn new(parent: Id, rect: Rect, shader: T) -> Self {
         Self {
             parent,
@@ -41,14 +41,14 @@ impl<T> Element<T> {
     pub fn parent(&self) -> Id {
         self.parent
     }
-    pub(crate) fn map<U>(self, f: impl FnOnce(T) -> U) -> Element<U> {
-        Element::new(self.parent, self.rect, f(self.shader))
+    pub(crate) fn map<U>(self, f: impl FnOnce(T) -> U) -> Item<U> {
+        Item::new(self.parent, self.rect, f(self.shader))
     }
 }
 
 #[derive(Debug, Clone)]
 pub struct Alloc<T> {
-    alloc: Vec<Element<T>>,
+    alloc: Vec<Item<T>>,
 }
 
 impl<T> Alloc<T> {
@@ -69,28 +69,28 @@ impl<T> Alloc<T> {
         self.alloc.is_empty()
     }
     /// Push a new [`Element`] at the end of the list.
-    pub fn push(&mut self, element: Element<T>) -> Id {
+    pub fn push(&mut self, element: Item<T>) -> Id {
         self.alloc.push(element);
         Id::new(self.alloc.len() - 1)
     }
     /// Replace an [`Element`] with another.
-    pub fn insert(&mut self, id: Id, element: Element<T>) {
+    pub fn insert(&mut self, id: Id, element: Item<T>) {
         self.alloc[id.raw()] = element;
     }
     /// Get an [`Element`].
-    pub fn get(&self, id: Id) -> Option<&Element<T>> {
+    pub fn get(&self, id: Id) -> Option<&Item<T>> {
         self.alloc.get(id.raw())
     }
     /// Get a mutable reference to an [`Element`].
-    pub fn get_mut(&mut self, id: Id) -> Option<&mut Element<T>> {
+    pub fn get_mut(&mut self, id: Id) -> Option<&mut Item<T>> {
         self.alloc.get_mut(id.raw())
     }
     /// An [`Iterator`] over all [`Element`] of the [`Alloc`].
-    pub fn iter(&self) -> impl Iterator<Item = &Element<T>> {
+    pub fn iter(&self) -> impl Iterator<Item = &Item<T>> {
         self.alloc.iter()
     }
     /// An [`Iterator`] over an [`Element`] an its children.
-    pub fn branch_iter(&self, root: Id) -> impl Iterator<Item = &Element<T>> {
+    pub fn branch_iter(&self, root: Id) -> impl Iterator<Item = &Item<T>> {
         let mut i = 0;
         self.alloc[root.raw()..].iter().take_while(move |e| {
             i += 1;
@@ -124,7 +124,7 @@ mod tests {
     fn custom_canvas() {
         let boxed: Box<dyn Shader<&()>> = Box::new(TestShader);
 
-        let element = Element::new(Id::ROOT, Rect::UNBOUNDED, boxed);
+        let element = Item::new(Id::ROOT, Rect::UNBOUNDED, boxed);
 
         // assert_eq!(
         //     false,

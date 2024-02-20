@@ -47,7 +47,7 @@ fn pointer_to_class(pointer: &Pointer) -> &'static str {
 impl<W> Themeable for Button<W> {
     type Style<'a> = ButtonStyle;
     fn id(&self) -> &'static str {
-        self.widget.id()
+        "Button"
     }
     fn is_node(&self) -> bool {
         true
@@ -97,8 +97,8 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
+        let id = self.id();
         let class = pointer_to_class(&self.pointer);
-        let id = self.widget.id();
         if let LifeCycle::Style = event {
             if let Some(style) = cx.theme().theme(&idents.push_class(class).push_id(id)) {
                 self.style(style);

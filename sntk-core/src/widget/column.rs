@@ -24,7 +24,7 @@ impl<A, B> Column<A, B> {
         }
     }
     /// Adds a new column.
-    pub fn push<C>(self, right: C) -> Column<Self, C> {
+    pub fn column<C>(self, right: C) -> Column<Self, C> {
         Column {
             len: self.len + 1,
             left: Pod::new(self),

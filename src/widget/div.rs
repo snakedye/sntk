@@ -99,22 +99,27 @@ where
         )
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        let border_rect = rect.pad(self.style.border_width / 2.);
+        let background_rect = rect.pad(self.style.border_width);
         let border = rectangle::Border::default()
             .color(self.style.border)
             .width(self.style.border_width)
             .radii(
                 self.style
                     .radii
-                    .map(|r| r.to_absolute(rect.w.min(rect.h)) + self.style.border_width),
+                    .map(|r| r.to_absolute(border_rect.w.min(border_rect.h))),
             );
         let background = rectangle::Fill::default()
             .color(self.style.background)
-            .radii(self.style.radii.map(|r| r.to_absolute(rect.w.min(rect.h))));
-        scene.insert(*rect, border.into());
+            .radii(
+                self.style
+                    .radii
+                    .map(|r| r.to_absolute(background_rect.w.min(background_rect.h))),
+            );
+        scene.insert(border_rect, border.into());
         scene.map(|mut builder| {
-            let rect = rect.pad(self.style.border_width);
-            builder.insert(rect, background.into());
-            self.widget.paint(&rect, &mut builder.fork())
+            builder.insert(background_rect, background.into());
+            self.widget.paint(&background_rect, &mut builder.fork())
         });
     }
 }

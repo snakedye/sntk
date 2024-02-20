@@ -21,9 +21,19 @@ pub struct Element<W> {
     element: String,
 }
 
-impl<W> Element<W> {
-    pub fn new(widget: W, element: String) -> Self {
-        Self { widget, element }
+#[derive(Debug)]
+pub struct ElementWrapError;
+
+impl<W: Themeable> Element<W> {
+    pub fn new<S: Into<String>>(widget: W, element: S) -> Result<Self, ElementWrapError> {
+        if widget.is_node() {
+            Err(ElementWrapError)
+        } else {
+            Ok(Self {
+                widget,
+                element: element.into(),
+            })
+        }
     }
 }
 

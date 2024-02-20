@@ -22,8 +22,11 @@ pub struct Class<W> {
 }
 
 impl<W> Class<W> {
-    pub fn new(widget: W, class: String) -> Self {
-        Self { widget, class }
+    pub fn new<S: Into<String>>(widget: W, class: S) -> Self {
+        Self {
+            widget,
+            class: class.into(),
+        }
     }
     pub(crate) fn set_class(&mut self, class: &str) {
         self.class.replace_range(0.., class)

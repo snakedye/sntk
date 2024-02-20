@@ -10,7 +10,7 @@ use sntk_core::{
     widget::PaddingStyle,
 };
 
-use crate::widget::{ButtonStyle, DivStyle, RadioStyle, Unit};
+use crate::widget::{ButtonStyle, DivStyle, ProgressStyle, RadioStyle, SeparatorStyle, Unit};
 
 mod palette {
     const BLUE_1: &'static str = "#99c1f1";
@@ -71,6 +71,10 @@ mod light {
     pub const CARD_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const CARD_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
 
+    pub const POPOVER_BG_COLOR: &'static str = "#ffffff";
+    pub const POPOVER_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+    pub const POPOVER_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
+
     pub const VIEW_BG_COLOR: &'static str = "#ffffff";
     pub const VIEW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
 }
@@ -109,33 +113,39 @@ impl DefaultStyleSheet {
         idents
             .identities()
             .next()
-            .map(|identity| match identity.element() {
-                "headerbar" => {
-                    if is_tiled(idents) {
-                        [Unit::Absolute(0.); 4]
+            .map(|identity| match identity.id() {
+                "Button" | "Tab" => {
+                    if identity.classes().matches(&["pill", "circular"]) {
+                        [Unit::Percent(50.); 4]
                     } else {
-                        [
-                            Unit::Absolute(10.),
-                            Unit::Absolute(10.),
-                            Unit::Absolute(0.),
-                            Unit::Absolute(0.),
-                        ]
+                        [Unit::Percent(10.); 4]
                     }
                 }
-                // The window is actually the whole frame an includes the headerbar.
-                "window" | "popover" | "dialog" => {
-                    if is_tiled(idents) {
-                        [Unit::Absolute(0.); 4]
-                    } else {
-                        [Unit::Absolute(10.); 4]
-                    }
-                }
-                "button" | "tab" => match identity.classes().next().unwrap_or_default() {
-                    "pill" | "circular" => [Unit::Percent(50.); 4],
-                    _ => [Unit::Percent(10.); 4],
-                },
+                "Radio" => [Unit::Percent(50.); 4],
                 // Not final
-                _ => [Unit::Percent(10.); 4],
+                _ => match identity.element() {
+                    "headerbar" => {
+                        if is_tiled(idents) {
+                            [Unit::Absolute(0.); 4]
+                        } else {
+                            [
+                                Unit::Absolute(10.),
+                                Unit::Absolute(10.),
+                                Unit::Absolute(0.),
+                                Unit::Absolute(0.),
+                            ]
+                        }
+                    }
+                    // The window is actually the whole frame an includes the headerbar.
+                    "window" | "popover" | "dialog" => {
+                        if is_tiled(idents) {
+                            [Unit::Absolute(0.); 4]
+                        } else {
+                            [Unit::Absolute(10.); 4]
+                        }
+                    }
+                    _ => Default::default(),
+                },
             })
     }
     fn border(&self, idents: &Identifiers) -> Option<Color> {
@@ -172,14 +182,21 @@ impl DefaultStyleSheet {
                     Self::Light => {
                         match identity.element() {
                             "window" => Some(light::WINDOW_FG_COLOR.into()),
+                            "popover" => Some(light::POPOVER_FG_COLOR.into()),
+                            "headerbar" => Some(light::HEADERBAR_FG_COLOR.into()),
+                            "card" => Some(light::CARD_FG_COLOR.into()),
+                            "view" => Some(light::VIEW_FG_COLOR.into()),
                             // Doesn't take into account the hover state yet.
                             _ => identity
                                 .classes()
                                 .filter_map(|class| match class {
                                     "warning" => Some(light::WARNING_FG_COLOR.into()),
-                                    "accent" | "destructive-action" | "success" | "error" => {
-                                        Some(light::ACCENT_FG_COLOR.into())
+                                    "accent" => Some(light::ACCENT_FG_COLOR.into()),
+                                    "destructive-action" => {
+                                        Some(light::DESTRUCTIVE_FG_COLOR.into())
                                     }
+                                    "success" => Some(light::SUCCESS_FG_COLOR.into()),
+                                    "error" => Some(light::ERROR_FG_COLOR.into()),
                                     _ => None,
                                 })
                                 .next()
@@ -208,14 +225,11 @@ impl DefaultStyleSheet {
                     "success" => Some(light::SUCCESS_BG_COLOR),
                     "warning" => Some(light::WARNING_BG_COLOR),
                     "error" => Some(light::ERROR_BG_COLOR),
-                    "background" => Some(light::WINDOW_BG_COLOR),
-                    "view" => Some(light::VIEW_BG_COLOR),
-                    "osd" => Some("#cc000000"),
                     _ => None,
                 })
                 .next()
-                .or(Some("#14000000"))
                 .map(Color::from)
+                .or(Some((0, 0, 0, 0.12).into()))
         } else if identity.classes().contains("flat") {
             Some(Color::default())
         } else {
@@ -232,8 +246,8 @@ impl DefaultStyleSheet {
                     "view" => Some(light::VIEW_BG_COLOR),
                     "card" => Some(light::CARD_BG_COLOR),
                     "window" => Some(light::WINDOW_BG_COLOR),
-                    "popover" | "dialog" => Some("#cc000000"),
-                    "shade" | "separator" => Some("#12000000"),
+                    "popover" => Some(light::POPOVER_BG_COLOR),
+                    // "shade" | "separator" => Some("#12000000"),
                     _ => None,
                 },
             })
@@ -271,6 +285,21 @@ impl Theme<DivStyle> for DefaultStyleSheet {
             div.border_width = 1.;
             div.border = border_color;
         }
+        if let Some(identity) = idents.identities().next() {
+            let border_width = match identity.element() {
+                "window" => identity
+                    .classes()
+                    .contains("frame")
+                    .then_some(2.)
+                    .unwrap_or_default(),
+                _ => identity
+                    .classes()
+                    .contains("frame")
+                    .then_some(1.)
+                    .unwrap_or_default(),
+            };
+            div.border_width = border_width;
+        }
         if let Some(radii) = self.radii(idents) {
             div.radii = radii;
         }
@@ -305,19 +334,58 @@ impl Theme<PaddingStyle> for DefaultStyleSheet {
     }
 }
 
-impl<'a> Theme<RadioStyle> for DefaultStyleSheet {
+impl Theme<SeparatorStyle> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<SeparatorStyle> {
+        idents.identities().next().map(|_| SeparatorStyle {
+            thickness: 1,
+            color: "#12000000".into(),
+        })
+    }
+}
+
+impl Theme<ProgressStyle> for DefaultStyleSheet {
+    fn theme(&self, idents: &Identifiers) -> Option<ProgressStyle> {
+        idents.identities().next().map(|identity| {
+            let color = match identity.classes().next().unwrap_or_default() {
+                "accent" => light::ACCENT_COLOR,
+                "warning" => light::WARNING_COLOR,
+                "error" => light::ERROR_COLOR,
+                "success" => light::SUCCESS_COLOR,
+                _ => light::ACCENT_BG_COLOR,
+            };
+            let radii = if identity.classes().contains("osd") {
+                [Unit::default(); 4]
+            } else {
+                [Unit::Percent(50.); 4]
+            };
+            match self {
+                Self::Light => ProgressStyle {
+                    throught: Color::from(color),
+                    background: Color::from((0, 0, 0, 0.12)),
+                    radii,
+                },
+            }
+        })
+    }
+}
+
+impl Theme<RadioStyle> for DefaultStyleSheet {
     fn theme(&self, idents: &Identifiers) -> Option<RadioStyle> {
         idents
             .identities()
             .next()
             .map(|identity| {
-                let style = DivStyle::default().border((0, 0, 0, 0.12)).border_width(1.);
+                let radii = self.radii(idents).unwrap();
+                let style = DivStyle::default().radii(radii);
                 match self {
                     Self::Light => {
                         if identity.classes().contains("selected") {
-                            style.background(light::ACCENT_COLOR)
+                            style
+                                .border(light::ACCENT_COLOR)
+                                .background(light::ACCENT_FG_COLOR)
+                                .border_width(6.)
                         } else {
-                            style.background(light::ACCENT_FG_COLOR)
+                            style.border((0, 0, 0, 0.12)).border_width(2.)
                         }
                     }
                 }

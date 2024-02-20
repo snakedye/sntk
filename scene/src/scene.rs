@@ -1,7 +1,7 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::{
-    alloc::{Alloc, Element},
+    alloc::{Alloc, Item},
     id::Id,
     rect::Rect,
     shader::Shader,
@@ -46,7 +46,7 @@ impl<T> Scene<T> {
         }
     }
 
-    fn insert(&mut self, mut id: Id, element: Element<T>) -> (Id, Option<Damage>)
+    fn insert(&mut self, mut id: Id, element: Item<T>) -> (Id, Option<Damage>)
     where
         T: PartialEq,
     {
@@ -263,7 +263,10 @@ impl<'a, T> SceneBuilder<'a, T> {
         T: PartialEq,
     {
         let id = self.current_id();
-        let element = Element::new(self.parent, rect.ceil(), texture);
+        let mut element = Item::new(self.parent, rect.ceil(), texture);
+        if let Some(parent) = self.scene.alloc.get(self.parent) {
+            element.group = parent.group;
+        }
         let (id, damage) = self.scene.insert(id, element);
         if let Some(damage) = damage.filter(|_| !self.scene.is_dirty(id)) {
             self.scene.damage.push(damage);
