@@ -9,6 +9,7 @@ mod progress;
 mod radio;
 mod separator;
 mod size;
+mod slider;
 mod text;
 mod window;
 
@@ -16,7 +17,7 @@ pub use sntk_core::widget::*;
 
 pub use {
     button::*, class::Class, debug::*, div::*, element::Element, layer::Layer, progress::*,
-    radio::*, separator::*, size::*, text::*, window::Window,
+    radio::*, separator::*, size::*, text::*, window::Window, slider::*
 };
 
 pub use Unit::*;

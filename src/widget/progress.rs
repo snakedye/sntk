@@ -1,14 +1,14 @@
 use renderer::shader::{rectangle::Fill, Color};
-use sntk_core::{style::Themeable, LensRef, Memoize};
+use sntk_core::{style::Themeable, LensMut, LensRef, Memoize};
 
 use super::*;
 
 pub struct Progress<L> {
-    lens: Memoize<Clamp<L>, f32>,
+    pub(super) lens: Memoize<Clamp<L>, f32>,
     style: ProgressStyle,
 }
 
-struct Clamp<L>(L);
+pub(super) struct Clamp<L>(L);
 
 impl<L, T> LensRef<T, f32> for Clamp<L>
 where
@@ -16,6 +16,15 @@ where
 {
     fn with<F: FnOnce(&f32)>(&self, data: &T, f: F) {
         self.0.with(data, |float| f(&float.clamp(0., 1.)))
+    }
+}
+
+impl<L, T> LensMut<T, f32> for Clamp<L>
+where
+    L: LensMut<T, f32>,
+{
+    fn with_mut<F: FnOnce(&mut f32)>(&self, data: &mut T, f: F) {
+        self.0.with_mut(data, |float| f(float))
     }
 }
 
