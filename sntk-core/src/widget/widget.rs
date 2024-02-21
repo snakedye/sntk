@@ -28,7 +28,12 @@ pub trait Widget<T> {
 
 pub trait AnyWidget {
     /// Handles events and returns flags representing changes in the widget.
-    fn any_event(&mut self, event: &Event, cx: &mut Context<dyn Any>, data: &mut dyn Any) -> ChangeFlags;
+    fn any_event(
+        &mut self,
+        event: &Event,
+        cx: &mut Context<dyn Any>,
+        data: &mut dyn Any,
+    ) -> ChangeFlags;
 
     /// Updates the widget based on external flags and application context.
     fn any_update(&mut self, cx: &mut Context<dyn Any>, data: &dyn Any) -> ChangeFlags;

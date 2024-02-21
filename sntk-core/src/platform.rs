@@ -5,7 +5,7 @@ use renderer::scene::rect::{Point, Size};
 use crate::widget::{Alignment, Widget};
 
 #[derive(Clone, Copy)]
-pub enum WindowType<'a, T: ?Sized> {
+pub enum ShellType<'a, T: ?Sized> {
     Popup(&'a dyn PopupHandle<T>),
     Toplevel(&'a dyn ToplevelHandle<T>),
     Subsurface(&'a dyn SubsurfaceHandle<T>),
@@ -72,6 +72,9 @@ pub trait SubsurfaceHandle<T>: PlatformHandle<T> {
 pub trait PlatformHandle<T> {
     /// Close the window.
     fn close(&self);
+
+    /// Hide the content of the window.
+    fn hide(&self);
     /// Maximize the window.
     /// Create a new window with the specified parameters and widget.
     ///
@@ -82,7 +85,7 @@ pub trait PlatformHandle<T> {
     fn spawn_window(&self, params: &dyn Any, widget: Box<dyn Widget<T>>);
 }
 
-impl<T> PlatformHandle<T> for WindowType<'_, T> {
+impl<T> PlatformHandle<T> for ShellType<'_, T> {
     fn close(&self) {
         match self {
             Self::Popup(t) => t.close(),
@@ -95,6 +98,14 @@ impl<T> PlatformHandle<T> for WindowType<'_, T> {
             Self::Popup(t) => t.spawn_window(params, widget),
             Self::Toplevel(t) => t.spawn_window(params, widget),
             Self::Subsurface(t) => t.spawn_window(params, widget),
+        }
+    }
+
+    fn hide(&self) {
+        match self {
+            Self::Popup(t) => t.hide(),
+            Self::Toplevel(t) => t.hide(),
+            Self::Subsurface(t) => t.hide(),
         }
     }
 }

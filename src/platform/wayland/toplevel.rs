@@ -28,7 +28,6 @@ use super::context::WaylandContext;
 /// Top-level window representation.
 pub struct TopLevel<T> {
     size: Size<u32>,
-    wl_buffer: ObjectId,
     widget: Box<dyn Widget<T>>,
     pub(super) scene: Scene<Shader>,
 }
@@ -42,6 +41,11 @@ struct SntkToplevelHandle<'a, T> {
 impl<T> PlatformHandle<T> for SntkToplevelHandle<'_, T> {
     fn close(&self) {
         self.toplevel.callback_queue.request_close()
+    }
+    fn hide(&self) {
+        self.toplevel
+            .callback_queue
+            .request(vanilla::shell::Command::Unmap)
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
         super::spawn_window(
@@ -101,7 +105,6 @@ impl<T> TopLevel<T> {
             .insert(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
-            wl_buffer: ObjectId::null(),
             widget,
             scene,
         }
@@ -179,7 +182,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Toplevel(&handle),
+            sntk_core::platform::ShellType::Toplevel(&handle),
             &mut cx.fonts,
         );
 
@@ -316,7 +319,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Toplevel(&handle),
+            sntk_core::platform::ShellType::Toplevel(&handle),
             &mut cx.fonts,
         );
 
@@ -378,15 +381,15 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             &toplevel.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
-            Ok((_, wl_buf, buf)) => {
+            Ok((_, wl_buffer, buf)) => {
                 let pixmap =
                     PixmapMut::from_bytes(buf, w + 2 * WINDOW_PADDING, h + 2 * WINDOW_PADDING)
                         .unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                if self.wl_buffer != wl_buf.id() {
-                    self.wl_buffer = wl_buf.id();
+                if toplevel.surface_state.wl_buffer.borrow().as_ref() == Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
+                    toplevel.surface_state.attach(Some(wl_buffer), 0, 0);
                 } else {
                     self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
@@ -399,7 +402,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 toplevel
                     .xdg_window
                     .set_window_geometry(WINDOW_PADDING, WINDOW_PADDING, w, h);
-                toplevel.wl_surface().attach(Some(wl_buf), 0, 0);
+                toplevel.surface_state.attach(Some(wl_buffer), 0, 0);
                 toplevel.wl_surface().commit();
             }
             Err(err) => match err {
@@ -429,7 +432,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Toplevel(&handle),
+            sntk_core::platform::ShellType::Toplevel(&handle),
             &mut cx.fonts,
         );
 

@@ -32,7 +32,6 @@ type SurfaceState = Rc<RefCell<sntk_core::platform::Subsurface>>;
 
 /// A window popup.
 pub struct Subsurface<T> {
-    wl_buffer: ObjectId,
     callback_queue: CallbackQueueWeak,
     widget: Box<dyn Widget<T>>,
     size: Size<u32>,
@@ -51,6 +50,11 @@ pub struct SubsurfaceParams {
 impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
     fn close(&self) {
         self.subsurface.callback_queue.request_close()
+    }
+    fn hide(&self) {
+        self.subsurface
+            .callback_queue
+            .request(vanilla::shell::Command::Unmap)
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
         super::spawn_window(
@@ -82,7 +86,6 @@ impl<T> Subsurface<T> {
             scene,
             callback_queue,
             size: Size::default(),
-            wl_buffer: ObjectId::null(),
         }
     }
 }
@@ -151,7 +154,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Subsurface(&handle),
+            sntk_core::platform::ShellType::Subsurface(&handle),
             &mut cx.fonts,
         );
 
@@ -204,13 +207,13 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             &subsurface.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
-            Ok((_, wl_buf, buf)) => {
+            Ok((_, wl_buffer, buf)) => {
                 let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                if self.wl_buffer != wl_buf.id() {
-                    self.wl_buffer = wl_buf.id();
+                if subsurface.surface_state.wl_buffer.borrow().as_ref() == Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
+                    subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 } else {
                     self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
@@ -222,7 +225,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                         .damage(rect.x, rect.y, rect.w, rect.h);
                 }
 
-                subsurface.wl_surface().attach(Some(wl_buf), 0, 0);
+                subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 subsurface.wl_surface().commit();
             }
             Err(err) => match err {
@@ -290,7 +293,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Subsurface(&handle),
+            sntk_core::platform::ShellType::Subsurface(&handle),
             &mut cx.fonts,
         );
 
@@ -317,7 +320,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Subsurface(&handle),
+            sntk_core::platform::ShellType::Subsurface(&handle),
             &mut cx.fonts,
         );
 

@@ -22,7 +22,6 @@ use super::context::WaylandContext;
 /// A window popup.
 pub struct Popup<T> {
     size: Size<u32>,
-    wl_buffer: ObjectId,
     widget: Box<dyn Widget<T>>,
     pub(super) scene: Scene<Shader>,
 }
@@ -35,6 +34,11 @@ struct SntkPopupHandle<'a, T> {
 impl<T> PlatformHandle<T> for SntkPopupHandle<'_, T> {
     fn close(&self) {
         self.popup.callback_queue.request_close()
+    }
+    fn hide(&self) {
+        self.popup
+            .callback_queue
+            .request(vanilla::shell::Command::Unmap)
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
         super::spawn_window(
@@ -59,7 +63,6 @@ impl<T> Popup<T> {
             .insert(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
-            wl_buffer: ObjectId::null(),
             widget,
             scene,
         }
@@ -134,7 +137,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Popup(&handle),
+            sntk_core::platform::ShellType::Popup(&handle),
             &mut cx.fonts,
         );
 
@@ -224,7 +227,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Popup(&handle),
+            sntk_core::platform::ShellType::Popup(&handle),
             &mut cx.fonts,
         );
 
@@ -265,13 +268,13 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             &popup.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
-            Ok((_, wl_buf, buf)) => {
+            Ok((_, wl_buffer, buf)) => {
                 let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                if self.wl_buffer != wl_buf.id() {
-                    self.wl_buffer = wl_buf.id();
+                if popup.surface_state.wl_buffer.borrow().as_ref() == Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
+                    popup.surface_state.attach(Some(wl_buffer), 0, 0);
                 } else {
                     self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
@@ -281,7 +284,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                     popup.wl_surface().damage(rect.x, rect.y, rect.w, rect.h);
                 }
 
-                popup.wl_surface().attach(Some(wl_buf), 0, 0);
+                popup.surface_state.attach(Some(wl_buffer), 0, 0);
                 popup.wl_surface().commit();
             }
             Err(err) => match err {
@@ -308,7 +311,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         };
 
         let mut context = Context::new(
-            sntk_core::platform::WindowType::Popup(&handle),
+            sntk_core::platform::ShellType::Popup(&handle),
             &mut cx.fonts,
         );
 
