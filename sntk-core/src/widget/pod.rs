@@ -5,7 +5,14 @@ use super::*;
 pub struct Pod<W> {
     widget: W,
     size: Size,
+    focus: PointerFocus,
     flags: ChangeFlags,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+enum PointerFocus {
+    In,
+    Out,
 }
 
 impl<W: Themeable> Themeable for Pod<W> {
@@ -27,6 +34,7 @@ impl<W> Pod<W> {
         Self {
             widget,
             size: Size::default(),
+            focus: PointerFocus::Out,
             flags: ChangeFlags::empty(),
         }
     }
@@ -39,12 +47,18 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         if let Event::Pointer(point, _) = event {
             if Rect::new(0., 0., self.size.w, self.size.h).contains(point) {
-                self.flags = self.widget.event(event, cx, data) | ChangeFlags::POINTER_FOCUS;
-            } else if self.flags.contains(ChangeFlags::POINTER_FOCUS) {
-                // The event sent should signal a leave.
-                self.flags =
-                    self.widget
-                        .event(&Event::Pointer(*point, crate::Pointer::Leave), cx, data);
+                self.focus = PointerFocus::In;
+                self.flags = self.widget.event(event, cx, data);
+            } else if let PointerFocus::In = self.focus {
+                if self.flags.contains(ChangeFlags::POINTER_FOCUS) {
+                    self.flags = self.widget.event(event, cx, data);
+                } else {
+                    self.focus = PointerFocus::Out;
+                    // The event sent should signal a leave.
+                    self.flags =
+                        self.widget
+                            .event(&Event::Pointer(*point, crate::Pointer::Leave), cx, data);
+                }
             } else {
                 self.flags = self.flags & (ChangeFlags::POINTER_FOCUS | ChangeFlags::READ)
             }

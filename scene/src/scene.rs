@@ -103,7 +103,6 @@ impl<T> Scene<T> {
     }
     /// Create a [`SceneBuilder`].
     pub fn builder(&mut self) -> SceneBuilder<T> {
-        self.damage.clear();
         SceneBuilder {
             index: Boc::Owned(0),
             parent: Id::ROOT,

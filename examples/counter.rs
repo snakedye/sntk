@@ -1,7 +1,9 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{DivStyle, Element, Label, Progress, Radio, Unit::Absolute, WidgetBuilder},
+    widget::{
+        DivStyle, Element, Label, Progress, Radio, Slider, Toggle, Unit::Absolute, WidgetBuilder,
+    },
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
@@ -24,6 +26,8 @@ where
 
 pub struct RadioCountLens(i32);
 
+pub struct SliderCountLens;
+
 impl LensRef<Count, bool> for RadioCountLens {
     fn with<F: FnOnce(&bool)>(&self, data: &Count, f: F) {
         f(&(data.0 == self.0))
@@ -42,6 +46,20 @@ impl LensMut<Count, bool> for RadioCountLens {
     }
 }
 
+impl LensRef<Count, f32> for SliderCountLens {
+    fn with<F: FnOnce(&f32)>(&self, data: &Count, f: F) {
+        f(&(data.0 as f32 / 10.))
+    }
+}
+
+impl LensMut<Count, f32> for SliderCountLens {
+    fn with_mut<F: FnOnce(&mut f32)>(&self, data: &mut Count, f: F) {
+        let mut float = data.0 as f32 / 20.;
+        f(&mut float);
+        data.0 = (float * 10.).round() as i32;
+    }
+}
+
 fn button() -> impl Widget<Count> {
     Label::new(|_: &_| "Click Me!")
         .padding([10.; 4])
@@ -54,6 +72,10 @@ fn button() -> impl Widget<Count> {
             c.0 -= 1;
         })
         .min_size()
+}
+
+fn toggle() -> impl Widget<Count> {
+    Toggle::new(RadioCountLens(10)).class("accent")
 }
 
 fn radio(value: i32) -> impl Widget<Count> {
@@ -69,6 +91,7 @@ fn radio_list() -> impl Widget<Count> {
         .column(radio(2))
         .column(radio(4))
         .column(radio(6))
+        .column(radio(8))
         .min_size()
 }
 
@@ -79,13 +102,20 @@ fn window() -> impl Widget<Count> {
                 .padding([10.; 4])
                 .min_size()
                 .row(
-                    Progress::new(|c: &Count| (c.0 as f32).abs() / 20.)
+                    Slider::new(SliderCountLens)
                         .class("")
                         .max_size()
                         .with_height(Absolute(10.))
                         .padding([10.; 4]),
                 )
                 .row(radio_list())
+                .row(
+                    toggle()
+                        .fixed_size()
+                        .with_width(Absolute(60.))
+                        .with_height(Absolute(30.))
+                        .min_size(),
+                )
                 .row(button()),
         ),
         "window",

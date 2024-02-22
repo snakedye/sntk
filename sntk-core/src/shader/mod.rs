@@ -10,7 +10,20 @@ pub enum Shader {
     Quad(rectangle::Fill),
     QuadFrame(rectangle::Border),
     Text(TextBuffer),
+    Fn(Function),
     Clear,
+}
+
+#[derive(PartialEq, Clone, Debug)]
+pub struct Function(fn(&mut Canvas, renderer::scene::rect::Rect));
+
+impl<'a> SceneShader<Canvas<'a>> for Function {
+    fn is_opaque(&self) -> bool {
+        false
+    }
+    fn paint(&self, canvas: &mut Canvas<'a>, rect: renderer::scene::rect::Rect) {
+        (self.0)(canvas, rect)
+    }
 }
 
 impl From<rectangle::Fill> for Shader {
@@ -37,12 +50,19 @@ impl From<ClearShader> for Shader {
     }
 }
 
+impl From<fn(&mut Canvas, renderer::scene::rect::Rect)> for Shader {
+    fn from(value: fn(&mut Canvas, renderer::scene::rect::Rect)) -> Self {
+        Self::Fn(Function(value))
+    }
+}
+
 impl Shader {
     pub fn as_shader<'a>(&self) -> &dyn SceneShader<Canvas<'a>> {
         match self {
             Self::Quad(shader) => shader,
             Self::QuadFrame(shader) => shader,
             Self::Text(shader) => shader,
+            Self::Fn(shader) => shader,
             Self::Clear => &ClearShader,
         }
     }

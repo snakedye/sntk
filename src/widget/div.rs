@@ -1,6 +1,9 @@
 use super::*;
-use renderer::shader::{rectangle, Color};
-use sntk_core::style::Themeable;
+use renderer::{
+    shader::{rectangle, Color},
+    Canvas,
+};
+use sntk_core::{shader::Shader, style::Themeable};
 
 /// A container element.
 pub struct Div<W> {

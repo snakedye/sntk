@@ -20,15 +20,15 @@ pub struct SliderStyle {
 }
 
 impl<L> Slider<L> {
-    pub fn new<T>(lens: L) -> Self
+    pub fn new<T>(lens: L) -> Pod<Self>
     where
         L: Lens<T, f32>,
     {
-        Self {
+        Pod::new(Self {
             progress: Progress::new(lens),
             grabbed: false,
-            size: Cell::default()
-        }
+            size: Cell::default(),
+        })
     }
 }
 
@@ -42,7 +42,7 @@ impl<L> Themeable for Slider<L> {
         self.progress.style(ProgressStyle {
             throught: style.throught,
             background: style.background,
-            radii: style.radii
+            radii: style.radii,
         });
     }
 }
@@ -53,28 +53,48 @@ where
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let flags = match event {
-            Event::Pointer(_, Pointer::Press { serial, button: MouseButton::Left }) => {
+            Event::Pointer(
+                _,
+                Pointer::Press {
+                    serial,
+                    button: MouseButton::Left,
+                },
+            ) => {
                 self.grabbed = true;
                 ChangeFlags::POINTER_FOCUS
             }
             Event::Pointer(Point { x, y }, Pointer::Move) => {
-                let Size { w, h } = self.size.get();
+                if self.grabbed {
+                    let Size { w, h } = self.size.get();
 
-                if w > h {
-                    self.progress.lens.with_mut(data, |f| *f = (*x/w).clamp(0., 1.))
-                        .map(|_| ChangeFlags::UPDATE)
-                        .unwrap_or(ChangeFlags::empty())
+                    if w > h {
+                        self.progress
+                            .lens
+                            .with_mut(data, |f| *f = (*x / w).clamp(0., 1.))
+                            .map(|_| ChangeFlags::UPDATE | ChangeFlags::POINTER_FOCUS)
+                            .unwrap_or(ChangeFlags::empty())
+                    } else {
+                        self.progress
+                            .lens
+                            .with_mut(data, |f| *f = (*y / h).clamp(0., 1.))
+                            .map(|_| ChangeFlags::UPDATE | ChangeFlags::POINTER_FOCUS)
+                            .unwrap_or(ChangeFlags::empty())
+                    }
                 } else {
-                    self.progress.lens.with_mut(data, |f| *f = (*y/h).clamp(0., 1.))
-                        .map(|_| ChangeFlags::UPDATE)
-                        .unwrap_or(ChangeFlags::empty())
+                    ChangeFlags::empty()
                 }
             }
-            Event::Pointer(point, Pointer::Release { serial, button: MouseButton::Left }) => {
+            Event::Pointer(
+                point,
+                Pointer::Release {
+                    serial,
+                    button: MouseButton::Left,
+                },
+            ) => {
                 self.grabbed = false;
                 ChangeFlags::empty()
             }
-            _ => ChangeFlags::empty()
+            _ => ChangeFlags::empty(),
         };
         self.progress.event(event, cx, data) | flags
     }

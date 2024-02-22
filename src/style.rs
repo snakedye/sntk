@@ -10,7 +10,10 @@ use sntk_core::{
     widget::PaddingStyle,
 };
 
-use crate::widget::{ButtonStyle, DivStyle, ProgressStyle, RadioStyle, SeparatorStyle, Unit};
+use crate::widget::{
+    ButtonStyle, DivStyle, ProgressStyle, RadioStyle, SeparatorStyle, SliderStyle, ToggleStyle,
+    Unit,
+};
 
 mod palette {
     const BLUE_1: &'static str = "#99c1f1";
@@ -364,6 +367,51 @@ impl Theme<ProgressStyle> for DefaultStyleSheet {
                     background: Color::from((0, 0, 0, 0.12)),
                     radii,
                 },
+            }
+        })
+    }
+}
+
+impl Theme<SliderStyle> for DefaultStyleSheet {
+    fn get_style(&self, idents: &Identifiers) -> Option<SliderStyle> {
+        let progress: Option<ProgressStyle> = self.get_style(idents);
+
+        progress.map(|progress| SliderStyle {
+            throught: progress.throught,
+            background: progress.background,
+            radii: progress.radii,
+            handle: Color::default(),
+        })
+    }
+}
+
+impl Theme<ToggleStyle> for DefaultStyleSheet {
+    fn get_style(&self, idents: &Identifiers) -> Option<ToggleStyle> {
+        idents.identities().next().map(|identity| match self {
+            Self::Light => {
+                let background: Color;
+                let handle = "#ffffff";
+                let radii = [Unit::Percent(50.); 4];
+                if identity.classes().contains("activated") {
+                    match identity.classes().nth(1).unwrap_or_default() {
+                        "warning" => background = light::WARNING_BG_COLOR.into(),
+                        "error" => background = light::ERROR_BG_COLOR.into(),
+                        "success" => background = light::SUCCESS_BG_COLOR.into(),
+                        "destructive" => background = light::DESTRUCTIVE_BG_COLOR.into(),
+                        "accent" | _ => background = light::ACCENT_BG_COLOR.into(),
+                    }
+                } else {
+                    background = (0, 0, 0, 0.08).into()
+                }
+                ToggleStyle {
+                    padding: [2; 4],
+                    background: DivStyle::default().background(background).radii(radii),
+                    handle: DivStyle::default()
+                        .background(handle)
+                        .border((0, 0, 0, 0.2))
+                        .border_width(2.)
+                        .radii(radii),
+                }
             }
         })
     }

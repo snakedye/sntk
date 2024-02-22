@@ -11,13 +11,14 @@ mod separator;
 mod size;
 mod slider;
 mod text;
+mod toggle;
 mod window;
 
 pub use sntk_core::widget::*;
 
 pub use {
     button::*, class::Class, debug::*, div::*, element::Element, layer::Layer, progress::*,
-    radio::*, separator::*, size::*, text::*, window::Window, slider::*
+    radio::*, separator::*, size::*, slider::*, text::*, toggle::*, window::Window,
 };
 
 pub use Unit::*;

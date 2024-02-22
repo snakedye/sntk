@@ -25,6 +25,20 @@ impl<L> Radio<L> {
 
 pub struct RadioStyle(pub DivStyle);
 
+impl<L> Themeable for Radio<L> {
+    type Style<'a> = RadioStyle;
+
+    fn id(&self) -> &'static str {
+        "Radio"
+    }
+    fn is_node(&self) -> bool {
+        true
+    }
+    fn style<'a>(&mut self, style: Self::Style<'a>) {
+        self.style = style.0;
+    }
+}
+
 impl<T, L> Widget<T> for Radio<L>
 where
     L: Lens<T, bool>,
@@ -66,9 +80,9 @@ where
             let class = self.lens.cache().then_some("selected").unwrap_or_default();
             if let Some(style) = data
                 .get_theme()
-                .get_style(&idents.push_class(class).push_id("Radio"))
+                .get_style(&idents.push_class(class).push_id(self.id()))
             {
-                self.style = style.0;
+                self.style(style);
                 return ChangeFlags::PAINT;
             }
         }
