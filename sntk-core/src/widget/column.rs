@@ -1,8 +1,11 @@
+use crate::style::identity::Ident;
+
 use super::*;
 
 /// Represents a vertical column layout with left and right content.
 /// Column layout for arranging widgets horizontally.
 pub struct Column<A, B> {
+    wrap: bool,
     /// Total number of elements in the column.
     len: usize,
     /// Content on the left side of the column.
@@ -20,12 +23,15 @@ impl<A, B> Column<A, B> {
             len: 2,
             left: Pod::new(left),
             right: Pod::new(right),
+            wrap: false,
             x_offset: 0.,
         }
     }
     /// Adds a new column.
-    pub fn column<C>(self, right: C) -> Column<Self, C> {
+    pub fn column<C>(mut self, right: C) -> Column<Self, C> {
+        self.wrap = true;
         Column {
+            wrap: false,
             len: self.len + 1,
             left: Pod::new(self),
             right: Pod::new(right),
@@ -56,7 +62,19 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.left.lifecycle(event, idents, cx, data) | self.right.lifecycle(event, idents, cx, data)
+        if self.len == 2 {
+            self.left
+                .lifecycle(event, &idents.push_class("left"), cx, data)
+                | self.right.lifecycle(event, idents, cx, data)
+        } else if self.wrap == false {
+            self.left.lifecycle(event, &idents, cx, data)
+                | self
+                    .right
+                    .lifecycle(event, &idents.push_class("right"), cx, data)
+        } else {
+            self.left.lifecycle(event, idents, cx, data)
+                | self.right.lifecycle(event, idents, cx, data)
+        }
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let ref_width = bc.max.w / self.len as f32;

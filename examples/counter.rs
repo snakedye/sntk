@@ -129,7 +129,7 @@ fn main() {
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
-            .min_size((100, 100))
+            .min_size((400, 400))
             .into_any(),
     );
 

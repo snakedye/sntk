@@ -113,7 +113,8 @@ impl<T, U, L> Lens<T, U> for L where L: LensRef<T, U> + LensMut<T, U> {}
 
 impl<Func, T, U> LensRef<T, U> for Func
 where
-    Func: Fn(&T) -> U,
+    for<'a> U: 'a,
+    for<'a> Func: Fn(&'a T) -> U,
 {
     fn with<F: FnOnce(&U)>(&self, data: &T, f: F) {
         f(&(self)(data))

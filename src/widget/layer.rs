@@ -1,5 +1,3 @@
-use std::{cell::RefCell, rc::Rc};
-
 use vanilla::event::SubsurfaceConfigure;
 
 use crate::platform;
@@ -8,15 +6,15 @@ use super::*;
 
 /// Represents a layer in the windowing system, allowing the creation of subsurfaces
 /// using a builder function.
-pub struct Layer<F> {
+pub struct Layer<W> {
     /// The optional builder function used to create subsurfaces.
-    pub builder: Option<F>,
+    pub widget: Option<W>,
 
     /// The state of the surface associated with the layer.
     pub callback_queue: vanilla::shell::CallbackQueueHandle,
 }
 
-impl<F> Layer<F> {
+impl<W> Layer<W> {
     /// Creates a new layer with the provided builder function.
     ///
     /// # Parameters
@@ -27,13 +25,13 @@ impl<F> Layer<F> {
     /// # Returns
     ///
     /// A new `Layer` with the specified builder function and default subsurface state.
-    pub fn new<T>(builder: F) -> Self
+    pub fn new<T>(widget: W) -> Self
     where
-        F: FnOnce(&T) -> Box<dyn Widget<T>>,
+        W: Widget<T>,
     {
         Self {
-            // Store the provided builder function for creating subsurfaces.
-            builder: Some(builder),
+            // Store the widget displayed on the subsurface.
+            widget: Some(widget),
 
             // Initialize the state with the default subsurface state wrapped in an `Rc<RefCell>`.
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
@@ -41,19 +39,18 @@ impl<F> Layer<F> {
     }
 }
 
-impl<T, F> Widget<T> for Layer<F>
+impl<T, W> Widget<T> for Layer<W>
 where
-    F: FnOnce(&T) -> Box<dyn Widget<T>>,
+    W: Widget<T> + 'static,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        if let Some(f) = self.builder.take() {
-            let widget = f(data);
+        if let Some(widget) = self.widget.take() {
             cx.platform().spawn_window(
                 &platform::wayland::subsurface::SubsurfaceParams {
                     callback_queue: self.callback_queue.downgrade(),
                     zorder: vanilla::shell::subsurface::ZOrder::Above,
                 },
-                widget,
+                Box::new(widget),
             );
             return ChangeFlags::ANIMATE;
         } else if let Event::Animate { delay } = event {

@@ -2,6 +2,7 @@ use super::*;
 
 /// Represents a horizontal row layout with top and bottom content.
 pub struct Row<A, B> {
+    wrap: bool,
     /// Total number of elements in the row.
     len: usize,
     /// Content at the top of the row.
@@ -19,13 +20,16 @@ impl<A, B> Row<A, B> {
             len: 2,
             top: Pod::new(top),
             bottom: Pod::new(bottom),
+            wrap: false,
             y_offset: 0.,
         }
     }
     /// Adds a new row.
-    pub fn row<C>(self, bottom: C) -> Row<Self, C> {
+    pub fn row<C>(mut self, bottom: C) -> Row<Self, C> {
+        self.wrap = true;
         Row {
             len: self.len + 1,
+            wrap: false,
             top: Pod::new(self),
             bottom: Pod::new(bottom),
             y_offset: 0.,
@@ -55,7 +59,19 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.top.lifecycle(event, idents, cx, data) | self.bottom.lifecycle(event, idents, cx, data)
+        if self.len == 2 {
+            self.top
+                .lifecycle(event, &idents.push_class("top"), cx, data)
+                | self.bottom.lifecycle(event, idents, cx, data)
+        } else if self.wrap == false {
+            self.top.lifecycle(event, &idents, cx, data)
+                | self
+                    .bottom
+                    .lifecycle(event, &idents.push_class("bottom"), cx, data)
+        } else {
+            self.top.lifecycle(event, idents, cx, data)
+                | self.bottom.lifecycle(event, idents, cx, data)
+        }
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let ref_height = bc.max.h / self.len as f32;

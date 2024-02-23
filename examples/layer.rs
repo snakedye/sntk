@@ -11,7 +11,7 @@ fn window() -> impl Widget<()> {
         .border("#ff0080FF")
         .border_width(2.)
         .finish(
-            Layer::new(subsurface_builder)
+            Layer::new(label())
                 .max_size()
                 .with_height(Absolute(50.))
                 .with_width(Absolute(300.))
@@ -19,8 +19,8 @@ fn window() -> impl Widget<()> {
         )
 }
 
-fn subsurface_builder(_: &()) -> Box<dyn Widget<()>> {
-    Box::new(Label::new(|_: &()| "this text is in a subsurface!").min_size())
+fn label() -> impl Widget<()> {
+    Label::new(|_: &()| "this text is in a subsurface!").min_size()
 }
 
 fn main() {
