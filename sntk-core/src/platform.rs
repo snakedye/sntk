@@ -66,6 +66,7 @@ pub trait PopupHandle<T>: PlatformHandle<T> {}
 
 pub trait SubsurfaceHandle<T>: PlatformHandle<T> {
     fn configure(&self, configure: Subsurface);
+    fn sync(&self);
 }
 
 /// Platform-specific window handle.

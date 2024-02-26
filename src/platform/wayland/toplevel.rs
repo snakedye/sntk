@@ -228,9 +228,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
-            toplevel
-                .callback_queue
-                .request_frame(toplevel.wl_surface().clone())
+            toplevel.callback_queue.request_frame()
         }
     }
     fn pointer(
@@ -337,9 +335,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             self.paint(cx, toplevel)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            toplevel
-                .callback_queue
-                .request_frame(toplevel.wl_surface().clone())
+            toplevel.callback_queue.request_frame()
         }
     }
     fn paint(
@@ -411,9 +407,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                     self.paint(cx, toplevel);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    toplevel
-                        .callback_queue
-                        .request_paint(toplevel.wl_surface().clone()); // Request a new frame event.
+                    toplevel.callback_queue.request_paint(); // Request a new frame event.
                 }
                 _ => {}
             },
@@ -447,9 +441,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             self.paint(cx, toplevel)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            toplevel
-                .callback_queue
-                .request_frame(toplevel.wl_surface().clone())
+            toplevel.callback_queue.request_frame()
         }
     }
 }

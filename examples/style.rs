@@ -3,7 +3,7 @@ use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{Class, DivStyle, Element, Label, Separator, WidgetBuilder, Window},
+    widget::{Class, DivStyle, Element, Label, List, Separator, WidgetBuilder, Window},
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
@@ -54,22 +54,16 @@ fn content() -> impl Widget<Demo> {
                 .padding([0., 0., 0., 10.]),
         )
         .row(
-            Label::new(|_: &_| "goodbye my lover!")
-                .padding([10.; 4])
-                .button()
-                .class("warning")
-                .class("raised")
-                .padding([10., 0., 0., 0.])
-                .column(
-                    Label::new(|_: &_| "i will go!")
-                        .class("")
-                        .padding([10.; 4])
-                        .button()
-                        .class("raised")
-                        .class("error")
-                        .on_left_click(|cx, _, _| cx.platform().close())
-                        .padding([10., 0., 0., 10.]),
-                ),
+            column_items().row(
+                Label::new(|_: &_| "i will go!")
+                    .class("")
+                    .padding([10.; 4])
+                    .button()
+                    .class("raised")
+                    .class("error")
+                    .on_left_click(|cx, _, _| cx.platform().close())
+                    .padding([10., 0., 0., 10.]),
+            ),
         )
         .min_size()
 }
@@ -88,6 +82,22 @@ fn popup() -> impl Widget<Demo> {
 
 fn separator() -> impl Widget<Demo> {
     Class::new(Separator::line(), "")
+}
+
+fn list_item(text: &'static str) -> impl Widget<Demo> {
+    Label::new(move |_: &_| text)
+        .padding([10.; 4])
+        .button()
+        .class("list")
+}
+
+fn column_items() -> impl Widget<Demo> {
+    List::new(
+        list_item("1st Item")
+            .column(list_item("2nd Item"))
+            .column(list_item("3rd Item")),
+    )
+    .padding([10.; 4])
 }
 
 fn header() -> impl Widget<Demo> {

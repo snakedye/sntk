@@ -4,7 +4,7 @@ use renderer::{
 };
 use sntk_core::{
     style::{
-        identity::{Ident, Identifiers},
+        identity::{ClassIter, Ident, Identifiers},
         Theme, ThemeProvider,
     },
     widget::PaddingStyle,
@@ -111,6 +111,13 @@ fn is_tiled(idents: &Identifiers) -> bool {
         .any(|identity| identity.classes().contains("tiled"))
 }
 
+fn and_match(iter: ClassIter, classes: &[&str]) -> bool {
+    classes
+        .iter()
+        .map(|c| iter.contains(c))
+        .fold(true, |a, b| a && b)
+}
+
 impl DefaultStyleSheet {
     fn radii(&self, idents: &Identifiers) -> Option<[Unit; 4]> {
         idents
@@ -120,8 +127,31 @@ impl DefaultStyleSheet {
                 "Button" | "Tab" => {
                     if identity.classes().matches(&["pill", "circular"]) {
                         [Unit::Percent(50.); 4]
+                    } else if identity.classes().matches(&["list", "card"]) {
+                        [
+                            identity
+                                .classes()
+                                .matches(&["top", "left"])
+                                .then_some(Unit::Absolute(10.))
+                                .unwrap_or_default(),
+                            identity
+                                .classes()
+                                .matches(&["top", "right"])
+                                .then_some(Unit::Absolute(10.))
+                                .unwrap_or_default(),
+                            identity
+                                .classes()
+                                .matches(&["bottom", "right"])
+                                .then_some(Unit::Absolute(10.))
+                                .unwrap_or_default(),
+                            identity
+                                .classes()
+                                .matches(&["bottom", "left"])
+                                .then_some(Unit::Absolute(10.))
+                                .unwrap_or_default(),
+                        ]
                     } else {
-                        [Unit::Percent(10.); 4]
+                        [Unit::Absolute(10.); 4]
                     }
                 }
                 "Radio" => [Unit::Percent(50.); 4],
@@ -147,7 +177,28 @@ impl DefaultStyleSheet {
                             [Unit::Absolute(10.); 4]
                         }
                     }
-                    _ => Default::default(),
+                    _ => [
+                        identity
+                            .classes()
+                            .matches(&["top", "left"])
+                            .then_some(Unit::Absolute(10.))
+                            .unwrap_or_default(),
+                        identity
+                            .classes()
+                            .matches(&["top", "right"])
+                            .then_some(Unit::Absolute(10.))
+                            .unwrap_or_default(),
+                        identity
+                            .classes()
+                            .matches(&["bottom", "right"])
+                            .then_some(Unit::Absolute(10.))
+                            .unwrap_or_default(),
+                        identity
+                            .classes()
+                            .matches(&["bottom", "left"])
+                            .then_some(Unit::Absolute(10.))
+                            .unwrap_or_default(),
+                    ],
                 },
             })
     }
@@ -232,6 +283,7 @@ impl DefaultStyleSheet {
                 })
                 .next()
                 .map(Color::from)
+                .or(self.background(idents))
                 .or(Some((0, 0, 0, 0.12).into()))
         } else if identity.classes().contains("flat") {
             Some(Color::default())

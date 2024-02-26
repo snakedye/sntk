@@ -13,6 +13,7 @@ pub struct SeparatorStyle {
     pub color: Color,
 }
 
+#[derive(Debug, Clone, Copy)]
 enum Orientation {
     Line,
     Bar,
@@ -51,7 +52,7 @@ impl<T> Widget<T> for Separator {
 
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         match self.orientation {
-            Orientation::Bar => Size::new(self.style.thickness as f32, bc.max.w),
+            Orientation::Bar => Size::new(self.style.thickness as f32, bc.max.h),
             Orientation::Line => Size::new(bc.max.w, self.style.thickness as f32),
         }
     }

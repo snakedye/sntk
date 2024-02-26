@@ -171,9 +171,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
-            popup
-                .callback_queue
-                .request_frame(popup.wl_surface().clone())
+            popup.callback_queue.request_frame()
         }
     }
     fn pointer(
@@ -292,9 +290,9 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                     cx.pool.remove(&popup.surface_state.surface_id());
                     self.paint(cx, popup);
                 }
-                vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => popup
-                    .callback_queue
-                    .request_paint(popup.wl_surface().clone()),
+                vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
+                    popup.callback_queue.request_paint()
+                }
                 _ => {}
             },
         }
@@ -326,9 +324,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             self.paint(cx, popup)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            popup
-                .callback_queue
-                .request_frame(popup.wl_surface().clone())
+            popup.callback_queue.request_frame()
         }
     }
 }

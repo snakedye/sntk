@@ -6,6 +6,7 @@ use std::{
 
 use fxhash::FxHasher64;
 
+#[derive(Debug)]
 /// A generic utility struct that keeps track of changes based on a hash value.
 pub struct MemoizeHash<F> {
     hash: Cell<u64>,

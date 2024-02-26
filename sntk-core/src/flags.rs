@@ -69,3 +69,9 @@ bitflags::bitflags! {
         const TILED = Self::TILED_BOTTOM.bits() | Self::TILED_TOP.bits() | Self::TILED_RIGHT.bits() | Self::TILED_LEFT.bits();
     }
 }
+
+impl Default for ChangeFlags {
+    fn default() -> Self {
+        ChangeFlags::empty()
+    }
+}

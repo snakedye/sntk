@@ -7,7 +7,7 @@ use sntk_core::{
     shader::Shader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
-    ChangeFlags, MouseButton, Pointer,
+    ChangeFlags, MouseButton, Pointer, WindowState,
 };
 
 use scene::{
@@ -24,6 +24,7 @@ use vanilla::{
         reexports::client::{backend::ObjectId, Proxy},
         seat::pointer::PointerEventKind,
     },
+    surface::SurfaceId,
 };
 
 use super::WaylandContext;
@@ -71,6 +72,12 @@ impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
 impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T> {
     fn configure(&self, configure: sntk_core::platform::Subsurface) {
         todo!()
+    }
+    fn sync(&self) {
+        self.subsurface
+            .callback_queue
+            .map(SurfaceId::new(&self.subsurface.parent_surface))
+            .request_frame();
     }
 }
 
@@ -158,27 +165,32 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             &mut cx.fonts,
         );
 
-        let lifecycle = if self.scene.alloc().len() == 1 {
-            sntk_core::LifeCycle::WidgetAdded
-        } else {
-            sntk_core::LifeCycle::Style
-        };
-
-        let flags = self.lifecycle(
-            lifecycle,
+        let mut flags = self.event(
+            sntk_core::Event::Configure(WindowState::empty()),
             ChangeFlags::LAYOUT | ChangeFlags::PAINT,
             &mut context,
             &mut cx.data,
         );
+
+        if self.scene.alloc().len() == 1 {
+            flags |= self.lifecycle(
+                sntk_core::LifeCycle::WidgetAdded,
+                ChangeFlags::empty(),
+                &mut context,
+                &mut cx.data,
+            );
+        };
+
+        if configure.new_size.is_none() {
+            return;
+        }
 
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, subsurface)
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
-            subsurface
-                .callback_queue
-                .request_frame(subsurface.wl_surface().clone())
+            subsurface.callback_queue.request_frame()
         }
     }
     fn paint(
@@ -196,7 +208,9 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         self.widget.paint(&root, &mut scene.fork());
 
-        if !scene.is_dirty() || self.size == Size::default() {
+        if (!scene.is_dirty() && subsurface.surface_state.wl_buffer.borrow().is_some())
+            || self.size == Size::default()
+        {
             return;
         }
 
@@ -234,9 +248,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                     self.paint(cx, subsurface);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    subsurface
-                        .callback_queue
-                        .request_paint(subsurface.wl_surface().clone()); // Request a new frame event.
+                    subsurface.callback_queue.request_paint(); // Request a new frame event.
                 }
                 _ => {}
             },
@@ -307,6 +319,9 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, subsurface)
         }
+        if flags.contains(ChangeFlags::ANIMATE) {
+            subsurface.callback_queue.request_frame()
+        }
     }
     fn frame(
         &mut self,
@@ -335,9 +350,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             self.paint(cx, subsurface)
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            subsurface
-                .callback_queue
-                .request_frame(subsurface.wl_surface().clone())
+            subsurface.callback_queue.request_frame()
         }
     }
 }

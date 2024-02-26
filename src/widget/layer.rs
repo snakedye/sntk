@@ -1,3 +1,7 @@
+use std::{cell::Cell, rc::Rc};
+
+use std::sync::mpsc;
+
 use vanilla::event::SubsurfaceConfigure;
 
 use crate::platform;
@@ -8,10 +12,20 @@ use super::*;
 /// using a builder function.
 pub struct Layer<W> {
     /// The optional builder function used to create subsurfaces.
-    pub widget: Option<W>,
+    widget: Option<LayerInner<W>>,
+
+    remote: mpsc::Sender<ChangeFlags>,
+    local: mpsc::Receiver<ChangeFlags>,
 
     /// The state of the surface associated with the layer.
-    pub callback_queue: vanilla::shell::CallbackQueueHandle,
+    pub(super) callback_queue: vanilla::shell::CallbackQueueHandle,
+}
+
+struct LayerInner<W> {
+    widget: W,
+
+    remote: mpsc::Sender<ChangeFlags>,
+    local: mpsc::Receiver<ChangeFlags>,
 }
 
 impl<W> Layer<W> {
@@ -25,13 +39,19 @@ impl<W> Layer<W> {
     /// # Returns
     ///
     /// A new `Layer` with the specified builder function and default subsurface state.
-    pub fn new<T>(widget: W) -> Self
-    where
-        W: Widget<T>,
-    {
+    pub fn new(widget: W) -> Self {
+        let (send_remote, rcv_remote) = mpsc::channel();
+        let (send_local, rcv_local) = mpsc::channel();
         Self {
             // Store the widget displayed on the subsurface.
-            widget: Some(widget),
+            widget: Some(LayerInner {
+                widget,
+                remote: send_local,
+                local: rcv_remote,
+            }),
+
+            remote: send_remote,
+            local: rcv_local,
 
             // Initialize the state with the default subsurface state wrapped in an `Rc<RefCell>`.
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
@@ -39,27 +59,19 @@ impl<W> Layer<W> {
     }
 }
 
-impl<T, W> Widget<T> for Layer<W>
+impl<T, W> Widget<T> for LayerInner<W>
 where
-    W: Widget<T> + 'static,
+    W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        if let Some(widget) = self.widget.take() {
-            cx.platform().spawn_window(
-                &platform::wayland::subsurface::SubsurfaceParams {
-                    callback_queue: self.callback_queue.downgrade(),
-                    zorder: vanilla::shell::subsurface::ZOrder::Above,
-                },
-                Box::new(widget),
-            );
-            return ChangeFlags::ANIMATE;
-        } else if let Event::Animate { delay } = event {
-            return ChangeFlags::PAINT;
-        }
-        ChangeFlags::empty()
+        let flags = self.widget.event(event, cx, data);
+        flags | self.local.try_recv().unwrap_or_default()
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
-        ChangeFlags::empty()
+        cx.subsurface().unwrap().sync();
+        let flags = self.widget.update(cx, data);
+        self.remote.send(flags).unwrap();
+        flags | self.local.try_recv().unwrap_or_default()
     }
     fn lifecycle(
         &mut self,
@@ -68,7 +80,55 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        ChangeFlags::empty()
+        self.widget.lifecycle(event, idents, cx, data) | self.local.try_recv().unwrap_or_default()
+    }
+    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        self.widget.layout(bc, cx)
+    }
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.widget.paint(rect, scene)
+    }
+}
+
+impl<T, W> Widget<T> for Layer<W>
+where
+    W: Widget<T> + 'static,
+{
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+        let flags = self.local.try_recv();
+        if let Event::Animate { delay } = event {
+            return ChangeFlags::PAINT | flags.unwrap_or(ChangeFlags::READ);
+        }
+        ChangeFlags::READ | flags.unwrap_or_default()
+    }
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.callback_queue
+            .get()
+            .inspect(|callback_queue| callback_queue.request_frame());
+        let flags = self.local.try_recv();
+        self.remote.send(ChangeFlags::UPDATE).unwrap();
+        ChangeFlags::READ | flags.unwrap_or_default()
+    }
+    fn lifecycle(
+        &mut self,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<T>,
+        data: &T,
+    ) -> ChangeFlags {
+        if let LifeCycle::WidgetAdded = event {
+            if let Some(widget) = self.widget.take() {
+                cx.platform().spawn_window(
+                    &platform::wayland::subsurface::SubsurfaceParams {
+                        callback_queue: self.callback_queue.downgrade(),
+                        zorder: vanilla::shell::subsurface::ZOrder::Above,
+                    },
+                    Box::new(widget),
+                );
+                return ChangeFlags::ANIMATE | ChangeFlags::READ;
+            }
+        }
+        ChangeFlags::READ | self.local.try_recv().unwrap_or_default()
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         bc.max

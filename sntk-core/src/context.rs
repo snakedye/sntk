@@ -1,6 +1,6 @@
 use renderer::FontCache;
 
-use crate::platform::{PlatformHandle, ShellType, ToplevelHandle};
+use crate::platform::{PlatformHandle, ShellType, SubsurfaceHandle, ToplevelHandle};
 
 /// Context passed down the widget tree.
 pub struct Context<'a, T: ?Sized> {
@@ -29,6 +29,13 @@ impl<'a, T> Context<'a, T> {
     pub fn toplevel(&self) -> Option<&dyn ToplevelHandle<T>> {
         match self.shell {
             ShellType::Toplevel(toplevel) => Some(toplevel),
+            _ => None,
+        }
+    }
+
+    pub fn subsurface(&self) -> Option<&dyn SubsurfaceHandle<T>> {
+        match self.shell {
+            ShellType::Subsurface(subsurface) => Some(subsurface),
             _ => None,
         }
     }

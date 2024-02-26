@@ -5,7 +5,7 @@ use sntk::{
 use sntk_core::widget::Widget;
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
-fn window() -> impl Widget<()> {
+fn window() -> impl Widget<u32> {
     DivStyle::default()
         .background("#ffF65275")
         .border("#ff0080FF")
@@ -15,16 +15,35 @@ fn window() -> impl Widget<()> {
                 .max_size()
                 .with_height(Absolute(50.))
                 .with_width(Absolute(300.))
-                .min_size(),
+                .min_size()
+                .row(Layer::new(minus_button()).column(Layer::new(plus_button()))),
         )
 }
 
-fn label() -> impl Widget<()> {
-    Label::new(|_: &()| "this text is in a subsurface!").min_size()
+fn label() -> impl Widget<u32> {
+    Label::new(|count: &_| format!("This is the count: {}", count)).min_size()
+}
+
+fn plus_button() -> impl Widget<u32> {
+    DivStyle::default()
+        .background((0, 0, 0, 0.1))
+        .finish(Label::new(|_: &_| "+").padding([10.; 4]).min_size())
+        .on_left_click(|_, _, count| {
+            *count += 1;
+        })
+}
+
+fn minus_button() -> impl Widget<u32> {
+    DivStyle::default()
+        .background((0, 0, 0, 0.1))
+        .finish(Label::new(|_: &_| "-").padding([10.; 4]).min_size())
+        .on_left_click(|_, _, count| {
+            *count -= 1;
+        })
 }
 
 fn main() {
-    let (mut event_loop, mut client) = init_client(());
+    let (mut event_loop, mut client) = init_client(10);
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))

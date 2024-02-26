@@ -44,16 +44,17 @@ where
 
 impl<T, W> Widget<T> for Debug<W>
 where
+    T: std::fmt::Debug,
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let t_flags = self.0.event(event, cx, data);
-        println!("log::event: {:?} -> {:?}", event, t_flags);
+        println!("event: {:?} -> {:?}", event, t_flags);
         t_flags
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         let t_flags = self.0.update(cx, data);
-        // println!("log::update: {:?} -> {:?}", flags, t_flags);
+        println!("update: {:?} -> {:?}", data, t_flags);
         t_flags
     }
     fn lifecycle(
@@ -64,16 +65,15 @@ where
         data: &T,
     ) -> ChangeFlags {
         let t_flags = self.0.lifecycle(event, idents, cx, data);
-        println!("log::lifecycle: {:?}, {:?} -> {:?}", event, idents, t_flags);
         t_flags
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let size = self.0.layout(bc, cx);
-        println!("log::layout: {:?} -> {:?}", bc, size);
+        println!("layout: {:?} -> {:?}", bc, size);
         size
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        println!("log::paint: {:?}", rect);
+        println!("paint: {:?}", rect);
         self.0.paint(rect, scene)
     }
 }

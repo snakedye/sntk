@@ -4,12 +4,15 @@ mod debug;
 mod div;
 mod element;
 mod layer;
+mod list;
 mod onclick;
 mod progress;
 mod radio;
 mod separator;
 mod size;
 mod slider;
+mod stack;
+mod switcher;
 mod text;
 mod toggle;
 mod window;
@@ -17,8 +20,9 @@ mod window;
 pub use sntk_core::widget::*;
 
 pub use {
-    button::*, class::Class, debug::*, div::*, element::Element, layer::Layer, progress::*,
-    radio::*, separator::*, size::*, slider::*, text::*, toggle::*, window::Window,
+    button::*, class::Class, debug::*, div::*, element::Element, layer::Layer, list::*,
+    progress::*, radio::*, separator::*, size::*, slider::*, stack::Stack, switcher::Switcher,
+    text::*, toggle::*, window::Window,
 };
 
 pub use Unit::*;
@@ -155,6 +159,11 @@ pub trait WidgetBuilder<T>: Sized {
     /// Wrap the widget in a [`Pod`].
     fn wrap(self) -> Pod<Self> {
         Pod::new(self)
+    }
+
+    /// [`Stack`] two widgets on top of each others.
+    fn stack<W>(self, above: W) -> Stack<Self, W> {
+        Stack::new(self, above)
     }
 
     /// Logs calls to the widget for debugging purposes.
