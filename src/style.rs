@@ -4,7 +4,7 @@ use renderer::{
 };
 use sntk_core::{
     style::{
-        identity::{ClassIter, Ident, Identifiers},
+        identity::{ClassIter, Ident, Identifiers, Identity},
         Theme, ThemeProvider,
     },
     widget::PaddingStyle,
@@ -118,6 +118,31 @@ fn and_match(iter: ClassIter, classes: &[&str]) -> bool {
         .fold(true, |a, b| a && b)
 }
 
+fn corners(identity: &Identity) -> [Unit; 4] {
+    [
+        identity
+            .classes()
+            .matches(&["top", "left"])
+            .then_some(Unit::Absolute(10.))
+            .unwrap_or_default(),
+        identity
+            .classes()
+            .matches(&["top", "right"])
+            .then_some(Unit::Absolute(10.))
+            .unwrap_or_default(),
+        identity
+            .classes()
+            .matches(&["bottom", "right"])
+            .then_some(Unit::Absolute(10.))
+            .unwrap_or_default(),
+        identity
+            .classes()
+            .matches(&["bottom", "left"])
+            .then_some(Unit::Absolute(10.))
+            .unwrap_or_default(),
+    ]
+}
+
 impl DefaultStyleSheet {
     fn radii(&self, idents: &Identifiers) -> Option<[Unit; 4]> {
         idents
@@ -128,102 +153,71 @@ impl DefaultStyleSheet {
                     if identity.classes().matches(&["pill", "circular"]) {
                         [Unit::Percent(50.); 4]
                     } else if identity.classes().matches(&["list", "card"]) {
-                        [
-                            identity
-                                .classes()
-                                .matches(&["top", "left"])
-                                .then_some(Unit::Absolute(10.))
-                                .unwrap_or_default(),
-                            identity
-                                .classes()
-                                .matches(&["top", "right"])
-                                .then_some(Unit::Absolute(10.))
-                                .unwrap_or_default(),
-                            identity
-                                .classes()
-                                .matches(&["bottom", "right"])
-                                .then_some(Unit::Absolute(10.))
-                                .unwrap_or_default(),
-                            identity
-                                .classes()
-                                .matches(&["bottom", "left"])
-                                .then_some(Unit::Absolute(10.))
-                                .unwrap_or_default(),
-                        ]
+                        corners(&identity)
                     } else {
                         [Unit::Absolute(10.); 4]
                     }
                 }
                 "Radio" => [Unit::Percent(50.); 4],
                 // Not final
-                _ => match identity.element() {
-                    "headerbar" => {
-                        if is_tiled(idents) {
-                            [Unit::Absolute(0.); 4]
-                        } else {
-                            [
-                                Unit::Absolute(10.),
-                                Unit::Absolute(10.),
-                                Unit::Absolute(0.),
-                                Unit::Absolute(0.),
-                            ]
-                        }
-                    }
-                    // The window is actually the whole frame an includes the headerbar.
-                    "window" | "popover" | "dialog" => {
-                        if is_tiled(idents) {
-                            [Unit::Absolute(0.); 4]
-                        } else {
-                            [Unit::Absolute(10.); 4]
-                        }
-                    }
-                    _ => [
-                        identity
-                            .classes()
-                            .matches(&["top", "left"])
-                            .then_some(Unit::Absolute(10.))
-                            .unwrap_or_default(),
-                        identity
-                            .classes()
-                            .matches(&["top", "right"])
-                            .then_some(Unit::Absolute(10.))
-                            .unwrap_or_default(),
-                        identity
-                            .classes()
-                            .matches(&["bottom", "right"])
-                            .then_some(Unit::Absolute(10.))
-                            .unwrap_or_default(),
-                        identity
-                            .classes()
-                            .matches(&["bottom", "left"])
-                            .then_some(Unit::Absolute(10.))
-                            .unwrap_or_default(),
-                    ],
-                },
+                _ => {
+                    identity
+                        .classes()
+                        .filter_map(|class| match class {
+                            "headerbar" => Some({
+                                if is_tiled(idents) {
+                                    [Unit::Absolute(0.); 4]
+                                } else {
+                                    [
+                                        Unit::Absolute(10.),
+                                        Unit::Absolute(10.),
+                                        Unit::Absolute(0.),
+                                        Unit::Absolute(0.),
+                                    ]
+                                }
+                            }),
+                            // The window is actually the whole frame an includes the headerbar.
+                            "window" | "popover" | "dialog" => Some({
+                                if is_tiled(idents) {
+                                    [Unit::Absolute(0.); 4]
+                                } else {
+                                    [Unit::Absolute(10.); 4]
+                                }
+                            }),
+                            _ => None,
+                        })
+                        .next()
+                        .unwrap_or_else(|| corners(&identity))
+                }
             })
     }
     fn border(&self, idents: &Identifiers) -> Option<Color> {
-        idents
-            .identities()
-            .next()
-            .and_then(|identity| {
-                identity
-                    .classes()
-                    .contains("frame")
-                    .then(|| self.foreground(idents))
-                    .flatten()
-            })
-            .map(|color| {
-                let mut color = color.unwrap();
-                color.set_alpha(0.4);
-                color.into()
-            })
+        idents.identities().next().and_then(|identity| {
+            if !identity.classes().contains("frame") {
+                return None;
+            }
+            identity
+                .classes()
+                .filter_map(|class| match class {
+                    "card" => Some(light::CARD_SHADE_COLOR.into()),
+                    "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
+                    "window" => Some(light::HEADERBAR_SHADE_COLOR.into()),
+                    "popover" => Some(light::POPOVER_SHADE_COLOR.into()),
+                    _ => None,
+                })
+                .next()
+        })
+        // .map(|color| {
+        //     let mut color = color.unwrap();
+        //     color.set_alpha(0.4);
+        //     color.into()
+        // })
     }
     fn padding(&self, idents: &Identifiers) -> Option<[u32; 4]> {
         idents
             .identities()
-            .filter_map(|identity| match identity.element() {
-                "button" => Some([10; 4]),
+            .filter_map(|identity| match identity.id() {
+                "Button" => Some([10; 4]),
                 _ => None,
             })
             .next()
@@ -231,37 +225,28 @@ impl DefaultStyleSheet {
     fn foreground(&self, idents: &Identifiers) -> Option<Color> {
         idents
             .identities()
-            .filter_map(|identity| {
-                match self {
-                    Self::Light => {
-                        match identity.element() {
-                            "window" => Some(light::WINDOW_FG_COLOR.into()),
-                            "popover" => Some(light::POPOVER_FG_COLOR.into()),
-                            "headerbar" => Some(light::HEADERBAR_FG_COLOR.into()),
-                            "card" => Some(light::CARD_FG_COLOR.into()),
-                            "view" => Some(light::VIEW_FG_COLOR.into()),
-                            // Doesn't take into account the hover state yet.
-                            _ => identity
-                                .classes()
-                                .filter_map(|class| match class {
-                                    "warning" => Some(light::WARNING_FG_COLOR.into()),
-                                    "accent" => Some(light::ACCENT_FG_COLOR.into()),
-                                    "destructive-action" => {
-                                        Some(light::DESTRUCTIVE_FG_COLOR.into())
-                                    }
-                                    "success" => Some(light::SUCCESS_FG_COLOR.into()),
-                                    "error" => Some(light::ERROR_FG_COLOR.into()),
-                                    _ => None,
-                                })
-                                .next()
-                                .filter(|_| {
-                                    identity
-                                        .classes()
-                                        .matches(&["hover", "onclick", "release", "raised"])
-                                }),
-                        }
-                    }
-                }
+            .filter_map(|identity| match self {
+                Self::Light => identity
+                    .classes()
+                    .filter_map(|class| match class {
+                        "window" => Some(light::WINDOW_FG_COLOR.into()),
+                        "popover" => Some(light::POPOVER_FG_COLOR.into()),
+                        "headerbar" => Some(light::HEADERBAR_FG_COLOR.into()),
+                        "card" => Some(light::CARD_FG_COLOR.into()),
+                        "view" => Some(light::VIEW_FG_COLOR.into()),
+                        "warning" => Some(light::WARNING_FG_COLOR.into()),
+                        "accent" => Some(light::ACCENT_FG_COLOR.into()),
+                        "destructive-action" => Some(light::DESTRUCTIVE_FG_COLOR.into()),
+                        "success" => Some(light::SUCCESS_FG_COLOR.into()),
+                        "error" => Some(light::ERROR_FG_COLOR.into()),
+                        _ => None,
+                    })
+                    .next()
+                    .filter(|_| {
+                        identity
+                            .classes()
+                            .matches(&["hover", "onclick", "release", "raised"])
+                    }),
             })
             .next()
     }
@@ -296,15 +281,18 @@ impl DefaultStyleSheet {
         identities
             .next()
             .and_then(|identity| match self {
-                Self::Light => match identity.element() {
-                    "headerbar" => Some(light::HEADERBAR_BG_COLOR),
-                    "view" => Some(light::VIEW_BG_COLOR),
-                    "card" => Some(light::CARD_BG_COLOR),
-                    "window" => Some(light::WINDOW_BG_COLOR),
-                    "popover" => Some(light::POPOVER_BG_COLOR),
-                    // "shade" | "separator" => Some("#12000000"),
-                    _ => None,
-                },
+                Self::Light => identity
+                    .classes()
+                    .filter_map(|class| match class {
+                        "headerbar" => Some(light::HEADERBAR_BG_COLOR),
+                        "view" => Some(light::VIEW_BG_COLOR),
+                        "card" => Some(light::CARD_BG_COLOR),
+                        "window" => Some(light::WINDOW_BG_COLOR),
+                        "popover" => Some(light::POPOVER_BG_COLOR),
+                        // "shade" | "separator" => Some("#12000000"),
+                        _ => None,
+                    })
+                    .next(),
             })
             .filter(|c| !c.is_empty())
             .map(Color::from)
@@ -337,23 +325,16 @@ impl Theme<DivStyle> for DefaultStyleSheet {
             div.background = background;
         }
         if let Some(border_color) = self.border(idents) {
-            div.border_width = 1.;
             div.border = border_color;
         }
         if let Some(identity) = idents.identities().next() {
-            let border_width = match identity.element() {
-                "window" => identity
-                    .classes()
-                    .contains("frame")
-                    .then_some(2.)
-                    .unwrap_or_default(),
-                _ => identity
-                    .classes()
-                    .contains("frame")
-                    .then_some(1.)
-                    .unwrap_or_default(),
-            };
-            div.border_width = border_width;
+            if identity.classes().contains("frame") {
+                if identity.classes().contains("window") {
+                    div.border_width = 2.;
+                } else {
+                    div.border_width = 1.;
+                }
+            }
         }
         if let Some(radii) = self.radii(idents) {
             div.radii = radii;

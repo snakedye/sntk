@@ -24,15 +24,14 @@ impl<W> Headerbar<W> {
 }
 
 impl<W> Window<W> {
-    pub fn new<A>(header: A, window: W) -> Window<Class<Element<Div<Row<Headerbar<A>, W>>>>> {
+    pub fn new<A>(header: A, window: W) -> Window<Class<Class<Div<Row<Headerbar<A>, W>>>>> {
         Window {
             tiled: false,
             widget: Class::new(
-                Element::new(
+                Class::new(
                     DivStyle::default().finish(Row::new(Headerbar::new(header), window)),
                     "window",
-                )
-                .unwrap(),
+                ),
                 "frame",
             ),
         }

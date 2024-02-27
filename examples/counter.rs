@@ -1,9 +1,7 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{
-        DivStyle, Element, Label, Progress, Radio, Slider, Toggle, Unit::Absolute, WidgetBuilder,
-    },
+    widget::{DivStyle, Label, Progress, Radio, Slider, Toggle, Unit::Absolute, WidgetBuilder},
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
@@ -96,8 +94,8 @@ fn radio_list() -> impl Widget<Count> {
 }
 
 fn window() -> impl Widget<Count> {
-    Element::new(
-        DivStyle::default().finish(
+    DivStyle::default()
+        .finish(
             Label::new(|c: &Count| c.0.to_string())
                 .padding([10.; 4])
                 .min_size()
@@ -117,11 +115,9 @@ fn window() -> impl Widget<Count> {
                         .min_size(),
                 )
                 .row(button()),
-        ),
-        "window",
-    )
-    .unwrap()
-    .class("frame")
+        )
+        .class("window")
+        .class("frame")
 }
 
 fn main() {

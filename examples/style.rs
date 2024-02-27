@@ -1,9 +1,8 @@
-use renderer::shader::rectangle::Fill;
 use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{Class, DivStyle, Element, Label, List, Separator, WidgetBuilder, Window},
+    widget::{Class, DivStyle, Label, List, Separator, Unit::Absolute, WidgetBuilder, Window},
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
@@ -31,7 +30,7 @@ fn content() -> impl Widget<Demo> {
         .class("pill")
         .on_left_click(|cx, serial, _| {
             let mut builder = sntk_core::platform::Popup::default();
-            // builder.grab = Some(serial);
+            builder.grab = Some(serial);
             builder.size = Some(Size::new(200, 200));
             builder.anchor = Vec2D::new(
                 sntk_core::widget::Alignment::Center,
@@ -53,6 +52,8 @@ fn content() -> impl Widget<Demo> {
                 })
                 .padding([0., 0., 0., 10.]),
         )
+        .max_size()
+        .with_height(Absolute(100.))
         .row(
             column_items().row(
                 Label::new(|_: &_| "i will go!")
@@ -62,22 +63,19 @@ fn content() -> impl Widget<Demo> {
                     .class("raised")
                     .class("error")
                     .on_left_click(|cx, _, _| cx.platform().close())
-                    .padding([10., 0., 0., 10.]),
+                    .min_size(),
             ),
         )
         .min_size()
 }
 
 fn popup() -> impl Widget<Demo> {
-    Element::new(
-        Label::new(|_: &_| "Hello Popup!")
-            .class("title1")
-            .min_size()
-            .div(DivStyle::default()),
-        "popover",
-    )
-    .unwrap()
-    .class("frame")
+    Label::new(|_: &_| "Hello Popup!")
+        .class("title1")
+        .min_size()
+        .div(DivStyle::default())
+        .class("popover")
+        .class("frame")
 }
 
 fn separator() -> impl Widget<Demo> {
@@ -86,7 +84,8 @@ fn separator() -> impl Widget<Demo> {
 
 fn list_item(text: &'static str) -> impl Widget<Demo> {
     Label::new(move |_: &_| text)
-        .padding([10.; 4])
+        .max_size()
+        .with_height(Absolute(50.))
         .button()
         .class("list")
 }
@@ -101,20 +100,17 @@ fn column_items() -> impl Widget<Demo> {
 }
 
 fn header() -> impl Widget<Demo> {
-    Element::new(
-        Label::new(|_: &_| "Style Window")
-            .padding([10.; 4])
-            .max_size()
-            .with_height(sntk::widget::Unit::Absolute(50.))
-            .div(DivStyle::default()),
-        "headerbar",
-    )
-    .unwrap()
-    .row(
-        separator()
-            .max_size()
-            .with_height(sntk::widget::Unit::Absolute(1.)),
-    )
+    Label::new(|_: &_| "Style Window")
+        .padding([10.; 4])
+        .max_size()
+        .with_height(sntk::widget::Unit::Absolute(50.))
+        .div(DivStyle::default())
+        .class("headerbar")
+        .row(
+            separator()
+                .max_size()
+                .with_height(sntk::widget::Unit::Absolute(1.)),
+        )
 }
 
 fn window() -> impl Widget<Demo> {

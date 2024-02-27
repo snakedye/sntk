@@ -25,14 +25,10 @@ pub struct Element<W> {
 pub struct ElementWrapError;
 
 impl<W: Themeable> Element<W> {
-    pub fn new<S: Into<String>>(widget: W, element: S) -> Result<Self, ElementWrapError> {
-        if widget.is_node() {
-            Err(ElementWrapError)
-        } else {
-            Ok(Self {
-                widget,
-                element: element.into(),
-            })
+    pub fn new<S: Into<String>>(widget: W, element: S) -> Self {
+        Self {
+            widget,
+            element: element.into(),
         }
     }
 }

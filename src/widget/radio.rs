@@ -77,7 +77,11 @@ where
     ) -> ChangeFlags {
         if let LifeCycle::Style = event {
             self.lens.with(data, |_| ());
-            let class = self.lens.cache().then_some("selected").unwrap_or_default();
+            let class = self
+                .lens
+                .cache()
+                .then_some("selected")
+                .unwrap_or("unselected");
             if let Some(style) = data
                 .get_theme()
                 .get_style(&idents.push_class(class).push_id(self.id()))
