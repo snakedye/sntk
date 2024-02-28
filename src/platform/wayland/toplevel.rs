@@ -399,7 +399,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                     .xdg_window
                     .set_window_geometry(WINDOW_PADDING, WINDOW_PADDING, w, h);
                 toplevel.surface_state.attach(Some(wl_buffer), 0, 0);
-                toplevel.wl_surface().commit();
+                toplevel.toplevel_state.callback_queue.request_commit();
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
@@ -443,5 +443,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
         }
+        toplevel.callback_queue.request_commit()
     }
 }

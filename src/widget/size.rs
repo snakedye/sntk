@@ -51,6 +51,12 @@ impl<W> MinSize<W> {
         }
     }
 
+    /// Sets the alignment of the widget within the box.
+    pub fn align(mut self, alignment: Alignment) -> Self {
+        self.alignment = alignment;
+        self
+    }
+
     /// Sets the minimum width for the widget.
     pub fn with_width(mut self, width: Unit) -> Self {
         self.size.w = Some(width);
@@ -129,6 +135,12 @@ impl<W> MaxSize<W> {
         }
     }
 
+    /// Sets the alignment of the widget within the box.
+    pub fn align(mut self, alignment: Alignment) -> Self {
+        self.alignment = alignment;
+        self
+    }
+
     /// Sets the maximum width for the widget.
     pub fn with_width(mut self, width: Unit) -> Self {
         self.size.w = Some(width);
@@ -182,13 +194,17 @@ where
                 .map(|u| u.to_absolute(bc.max.h))
                 .unwrap_or(bc.max.h),
         );
-        let max_size = self.widget.layout(&bc.with_max(size.w, size.h), cx);
+        let bc = bc.with_max(size.w, size.h);
+        let widget_size = self.widget.layout(&bc, cx);
         self.offset = match self.alignment {
             Alignment::Start => Vec2D::new(0., 0.),
-            Alignment::Center => Vec2D::new((size.w - max_size.w) / 2., (size.h - max_size.h) / 2.),
-            Alignment::End => Vec2D::new(size.w - max_size.w, size.h - max_size.h),
+            Alignment::Center => Vec2D::new(
+                (bc.max.w - widget_size.w) / 2.,
+                (bc.max.h - widget_size.h) / 2.,
+            ),
+            Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
         };
-        max(max_size, size)
+        widget_size
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget
@@ -205,6 +221,12 @@ impl<W> FixedSize<W> {
             alignment: Default::default(),
             size: Default::default(),
         }
+    }
+
+    /// Sets the alignment of the widget within the box.
+    pub fn align(mut self, alignment: Alignment) -> Self {
+        self.alignment = alignment;
+        self
     }
 
     /// Sets the fixed width for the widget.

@@ -8,6 +8,7 @@ mod list;
 mod onclick;
 mod progress;
 mod radio;
+mod revealer;
 mod separator;
 mod size;
 mod slider;
@@ -21,8 +22,8 @@ pub use sntk_core::widget::*;
 
 pub use {
     button::*, class::Class, debug::*, div::*, layer::Layer, list::*, progress::*, radio::*,
-    separator::*, size::*, slider::*, stack::Stack, switcher::Switcher, text::*, toggle::*,
-    window::Window,
+    revealer::*, separator::*, size::*, slider::*, stack::Stack, switcher::Switcher, text::*,
+    toggle::*, window::Window,
 };
 
 pub use Unit::*;

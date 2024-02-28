@@ -89,7 +89,11 @@ impl<T> Widget<T> for HandleRenderer<'_> {
 
 impl ToggleAnimation {
     fn forward(&mut self, step: u32) -> f32 {
-        self.step += step as i32;
+        if self.step <= 1 {
+            self.step += 1;
+        } else {
+            self.step += step as i32
+        }
         (self.step as f32 / self.duration as f32).clamp(0., 1.)
     }
     fn eval(&self) -> f32 {
@@ -136,9 +140,7 @@ where
             }
             Event::Animate { delay } => {
                 if self.animation.forward(0) < 1. {
-                    if *delay < self.animation.duration {
-                        self.animation.forward(*delay);
-                    }
+                    self.animation.forward(*delay);
                     return ChangeFlags::PAINT | ChangeFlags::ANIMATE;
                 }
             }

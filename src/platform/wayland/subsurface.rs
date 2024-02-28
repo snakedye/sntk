@@ -150,7 +150,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         configure: vanilla::event::SubsurfaceConfigure,
     ) {
         if let Some((x, y)) = configure.position {
-            subsurface.set_position(x, y);
+            subsurface.wl_subsurface.set_position(x, y);
         }
 
         self.size = configure.new_size.unwrap_or(self.size.into()).into();
@@ -208,9 +208,13 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         self.widget.paint(&root, &mut scene.fork());
 
-        if (!scene.is_dirty() && subsurface.surface_state.wl_buffer.borrow().is_some())
-            || self.size == Size::default()
-        {
+        if !scene.is_dirty() && subsurface.surface_state.wl_buffer.borrow().is_some() {
+            return;
+        }
+
+        if w * h == 0 {
+            subsurface.surface_state.attach(None, 0, 0);
+            subsurface.wl_surface().commit();
             return;
         }
 

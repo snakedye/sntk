@@ -58,7 +58,7 @@ impl BoxConstraints {
         h = h.max(0.);
         BoxConstraints {
             min: Size::new(w.min(self.min.w), h.min(self.min.h)),
-            max: Size::new(w, h),
+            max: Size::new(w.min(self.max.w), h.min(self.max.h)),
         }
     }
     /// Creates a new box constraints with the given minimum dimensions.
