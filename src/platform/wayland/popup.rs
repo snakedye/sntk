@@ -11,7 +11,7 @@ use sntk_core::{
 use vanilla::{
     shell::popup::PopupHandler,
     smithay_client_toolkit::{
-        reexports::client::{backend::ObjectId, Proxy},
+        reexports::client::{Proxy},
         seat::pointer::PointerEventKind,
         shell::xdg::popup::ConfigureKind,
     },
@@ -213,7 +213,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                 };
                 pointer = Pointer::Release { serial, button }
             }
-            PointerEventKind::Leave { serial } => pointer = Pointer::Leave,
+            PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
             _ => {
                 pointer = Pointer::Move;
             }

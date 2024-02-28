@@ -37,7 +37,7 @@ where
     fn id(&self) -> &'static str {
         self.0.id()
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.0.style(style)
     }
 }
@@ -64,8 +64,8 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        let t_flags = self.0.lifecycle(event, idents, cx, data);
-        t_flags
+        
+        self.0.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let size = self.0.layout(bc, cx);

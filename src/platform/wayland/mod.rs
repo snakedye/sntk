@@ -1,12 +1,11 @@
 use scene::rect::Size;
 use sntk_core::{
-    platform::PlatformHandle,
     widget::{Alignment, Widget},
 };
 use vanilla::{
     shell::{
         popup::PopupBuilder,
-        subsurface::{SubsurfaceBuilder, ZOrder},
+        subsurface::{SubsurfaceBuilder},
     },
     shell::{toplevel::TopLevelBuilder, Anchor},
     smithay_client_toolkit::reexports::{

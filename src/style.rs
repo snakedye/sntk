@@ -4,7 +4,7 @@ use renderer::{
 };
 use sntk_core::{
     style::{
-        identity::{ClassIter, Ident, Identifiers, Identity},
+        identity::{ClassIter, Identifiers, Identity},
         Theme, ThemeProvider,
     },
     widget::PaddingStyle,
@@ -16,69 +16,69 @@ use crate::widget::{
 };
 
 mod palette {
-    const BLUE_1: &'static str = "#99c1f1";
-    const BLUE_2: &'static str = "#62a0ea";
-    const BLUE_3: &'static str = "#3584e4";
-    const BLUE_4: &'static str = "#1c71d8";
-    const BLUE_5: &'static str = "#1a5fb4";
+    const BLUE_1: &str = "#99c1f1";
+    const BLUE_2: &str = "#62a0ea";
+    const BLUE_3: &str = "#3584e4";
+    const BLUE_4: &str = "#1c71d8";
+    const BLUE_5: &str = "#1a5fb4";
 
-    const GREEN_1: &'static str = "#8ff0a4";
-    const GREEN_2: &'static str = "#57e389";
-    const GREEN_3: &'static str = "#33d17a";
-    const GREEN_4: &'static str = "#2ec27e";
-    const GREEN_5: &'static str = "#26a269";
+    const GREEN_1: &str = "#8ff0a4";
+    const GREEN_2: &str = "#57e389";
+    const GREEN_3: &str = "#33d17a";
+    const GREEN_4: &str = "#2ec27e";
+    const GREEN_5: &str = "#26a269";
 
-    const YELLOW_1: &'static str = "#f9f06b";
-    const YELLOW_2: &'static str = "#f8e45c";
-    const YELLOW_3: &'static str = "#f6d32d";
-    const YELLOW_4: &'static str = "#f5c211";
-    const YELLOW_5: &'static str = "#e5a50a";
+    const YELLOW_1: &str = "#f9f06b";
+    const YELLOW_2: &str = "#f8e45c";
+    const YELLOW_3: &str = "#f6d32d";
+    const YELLOW_4: &str = "#f5c211";
+    const YELLOW_5: &str = "#e5a50a";
 
-    const ORANGE_1: &'static str = "#ffbe6f";
-    const ORANGE_2: &'static str = "#ffa348";
-    const ORANGE_3: &'static str = "#ff7800";
-    const ORANGE_4: &'static str = "#e66100";
-    const ORANGE_5: &'static str = "#c64600";
+    const ORANGE_1: &str = "#ffbe6f";
+    const ORANGE_2: &str = "#ffa348";
+    const ORANGE_3: &str = "#ff7800";
+    const ORANGE_4: &str = "#e66100";
+    const ORANGE_5: &str = "#c64600";
 }
 
 mod light {
-    pub const ACCENT_COLOR: &'static str = "#1c71d8";
-    pub const ACCENT_BG_COLOR: &'static str = "#3584e4";
-    pub const ACCENT_FG_COLOR: &'static str = "#ffffff";
+    pub const ACCENT_COLOR: &str = "#1c71d8";
+    pub const ACCENT_BG_COLOR: &str = "#3584e4";
+    pub const ACCENT_FG_COLOR: &str = "#ffffff";
 
-    pub const DESTRUCTIVE_COLOR: &'static str = "#c01c28";
-    pub const DESTRUCTIVE_BG_COLOR: &'static str = "#e01b24";
-    pub const DESTRUCTIVE_FG_COLOR: &'static str = "#ffffff";
+    pub const DESTRUCTIVE_COLOR: &str = "#c01c28";
+    pub const DESTRUCTIVE_BG_COLOR: &str = "#e01b24";
+    pub const DESTRUCTIVE_FG_COLOR: &str = "#ffffff";
 
-    pub const SUCCESS_COLOR: &'static str = "#1b8553";
-    pub const SUCCESS_BG_COLOR: &'static str = "#2ec27e";
-    pub const SUCCESS_FG_COLOR: &'static str = "#ffffff";
+    pub const SUCCESS_COLOR: &str = "#1b8553";
+    pub const SUCCESS_BG_COLOR: &str = "#2ec27e";
+    pub const SUCCESS_FG_COLOR: &str = "#ffffff";
 
-    pub const WARNING_COLOR: &'static str = "#9c6e03";
-    pub const WARNING_BG_COLOR: &'static str = "#e5a50a";
+    pub const WARNING_COLOR: &str = "#9c6e03";
+    pub const WARNING_BG_COLOR: &str = "#e5a50a";
     pub const WARNING_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
 
-    pub const ERROR_COLOR: &'static str = "#c01c28";
-    pub const ERROR_BG_COLOR: &'static str = "#e01b24";
-    pub const ERROR_FG_COLOR: &'static str = "#ffffff";
+    pub const ERROR_COLOR: &str = "#c01c28";
+    pub const ERROR_BG_COLOR: &str = "#e01b24";
+    pub const ERROR_FG_COLOR: &str = "#ffffff";
 
-    pub const WINDOW_BG_COLOR: &'static str = "#fafafa";
+    pub const WINDOW_BG_COLOR: &str = "#fafafa";
     pub const WINDOW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
 
-    pub const HEADERBAR_BG_COLOR: &'static str = "#ffffff";
-    pub const HEADERBAR_BACKDROP_COLOR: &'static str = "#fafafa";
+    pub const HEADERBAR_BG_COLOR: &str = "#ffffff";
+    pub const HEADERBAR_BACKDROP_COLOR: &str = "#fafafa";
     pub const HEADERBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
-    pub const CARD_BG_COLOR: &'static str = "#ffffff";
+    pub const CARD_BG_COLOR: &str = "#ffffff";
     pub const CARD_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const CARD_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
 
-    pub const POPOVER_BG_COLOR: &'static str = "#ffffff";
+    pub const POPOVER_BG_COLOR: &str = "#ffffff";
     pub const POPOVER_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const POPOVER_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
 
-    pub const VIEW_BG_COLOR: &'static str = "#ffffff";
+    pub const VIEW_BG_COLOR: &str = "#ffffff";
     pub const VIEW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
 }
 
@@ -115,7 +115,7 @@ fn and_match(iter: ClassIter, classes: &[&str]) -> bool {
     classes
         .iter()
         .map(|c| iter.contains(c))
-        .fold(true, |a, b| a && b)
+        .all(|b| b)
 }
 
 fn corners(identity: &Identity) -> [Unit; 4] {
@@ -300,7 +300,7 @@ impl DefaultStyleSheet {
 }
 
 impl Theme<()> for DefaultStyleSheet {
-    fn get_style(&self, idents: &Identifiers) -> Option<()> {
+    fn get_style(&self, _idents: &Identifiers) -> Option<()> {
         None
     }
 }
@@ -314,7 +314,7 @@ impl Theme<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
         if let Some(radii) = self.radii(idents) {
             fill.radii = radii.map(|r| r.to_absolute(0.));
         }
-        return Some(fill);
+        Some(fill)
     }
 }
 
@@ -366,7 +366,7 @@ impl Theme<PaddingStyle> for DefaultStyleSheet {
             .identities()
             .next()
             .and_then(|_| self.padding(idents))
-            .map(|padding| PaddingStyle(padding))
+            .map(PaddingStyle)
     }
 }
 
@@ -471,7 +471,7 @@ impl Theme<RadioStyle> for DefaultStyleSheet {
                     }
                 }
             })
-            .map(|style| RadioStyle(style))
+            .map(RadioStyle)
     }
 }
 

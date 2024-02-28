@@ -1,7 +1,7 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{DivStyle, Label, Progress, Radio, Slider, Toggle, Unit::Absolute, WidgetBuilder},
+    widget::{DivStyle, Label, Radio, Slider, Toggle, Unit::Absolute, WidgetBuilder},
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},

@@ -8,14 +8,14 @@ pub struct Stack<A, B> {
 impl<A, B> Stack<A, B> {
     pub fn new(below: A, above: B) -> Self {
         Self {
-            below: below,
-            above: above,
+            below,
+            above,
         }
     }
     pub fn stack<C>(self, above: C) -> Stack<Self, C> {
         Stack {
             below: self,
-            above: above,
+            above,
         }
     }
 }

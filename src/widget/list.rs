@@ -6,7 +6,7 @@ pub struct List<W> {
 
 impl<W> List<W> {
     pub fn new(widget: W) -> Self {
-        Self { widget: widget }
+        Self { widget }
     }
 }
 

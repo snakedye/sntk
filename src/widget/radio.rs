@@ -34,7 +34,7 @@ impl<L> Themeable for Radio<L> {
     fn is_node(&self) -> bool {
         true
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.style = style.0;
     }
 }
@@ -44,11 +44,11 @@ where
     L: Lens<T, bool>,
     T: ThemeProvider<RadioStyle>,
 {
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+    fn event(&mut self, event: &Event, _cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         if let Event::Pointer(
             _,
             Pointer::Press {
-                serial,
+                serial: _,
                 button: MouseButton::Left,
             },
         ) = event
@@ -63,7 +63,7 @@ where
             ChangeFlags::READ
         }
     }
-    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
             .with(data, |_| ChangeFlags::STYLE | ChangeFlags::PAINT)
             .unwrap_or(ChangeFlags::empty())
@@ -72,16 +72,14 @@ where
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
-        cx: &mut Context<T>,
+        _cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::Style = event {
             self.lens.with(data, |_| ());
-            let class = self
+            let class = if self
                 .lens
-                .cache()
-                .then_some("selected")
-                .unwrap_or("unselected");
+                .cache() { "selected" } else { "unselected" };
             if let Some(style) = data
                 .get_theme()
                 .get_style(&idents.push_class(class).push_id(self.id()))
@@ -92,7 +90,7 @@ where
         }
         ChangeFlags::empty()
     }
-    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+    fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

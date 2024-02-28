@@ -72,7 +72,7 @@ impl<F> Themeable for Label<F> {
         "Text"
     }
 
-    fn style<'a>(&mut self, attrs: Self::Style<'a>) {
+    fn style(&mut self, attrs: Self::Style<'_>) {
         if self.attrs.as_attrs() != attrs {
             self.attrs = AttrsOwned::new(attrs);
             self.buf.borrow_mut().set_redraw(true)
@@ -97,9 +97,7 @@ where
                 renderer::cosmic_text::Shaping::Basic,
             );
         });
-        buf.redraw()
-            .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ)
-            .unwrap_or(ChangeFlags::empty())
+        if buf.redraw() { ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ } else { ChangeFlags::empty() }
     }
     fn lifecycle(
         &mut self,
@@ -123,9 +121,7 @@ where
                 renderer::cosmic_text::Wrap::Word,
             )
         }
-        buf.redraw()
-            .then_some(ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ)
-            .unwrap_or(ChangeFlags::READ)
+        if buf.redraw() { ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ } else { ChangeFlags::READ }
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let mut buf = self.buf.borrow_mut();

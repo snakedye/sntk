@@ -12,7 +12,7 @@ use vanilla::{
     shell::toplevel::TopLevelHandler,
     smithay_client_toolkit::{
         reexports::{
-            client::{backend::ObjectId, Proxy},
+            client::{Proxy},
             csd_frame::WindowState as XdgWindowState,
             protocols::xdg::shell::client::xdg_toplevel::ResizeEdge,
         },
@@ -90,8 +90,8 @@ impl<T> sntk_core::platform::ToplevelHandle<T> for SntkToplevelHandle<'_, T> {
         self.toplevel.xdg_window.xdg_toplevel().show_window_menu(
             &self.toplevel.globals.seat.seats().next().unwrap(),
             serial,
-            point.x as i32,
-            point.y as i32,
+            point.x,
+            point.y,
         );
     }
 }
@@ -304,7 +304,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 };
                 pointer = Pointer::Release { serial, button }
             }
-            PointerEventKind::Leave { serial } => pointer = Pointer::Leave,
+            PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
             _ => {
                 pointer = Pointer::Move;
             }

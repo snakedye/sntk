@@ -75,7 +75,7 @@ impl<F> Themeable for Progress<F> {
     fn id(&self) -> &'static str {
         "Progress"
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.style = style
     }
 }
@@ -93,10 +93,10 @@ impl<T, F> Widget<T> for Progress<F>
 where
     F: LensRef<T, f32>,
 {
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+    fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::READ
     }
-    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
             .with(data, |_| {
                 ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ
@@ -105,15 +105,15 @@ where
     }
     fn lifecycle(
         &mut self,
-        event: &LifeCycle,
-        idents: &Identifiers,
-        cx: &mut Context<T>,
-        data: &T,
+        _event: &LifeCycle,
+        _idents: &Identifiers,
+        _cx: &mut Context<T>,
+        _data: &T,
     ) -> ChangeFlags {
         ChangeFlags::READ
     }
-    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
-        return bc.max;
+    fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
+        bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         scene.insert(*rect, Fill::default().into());

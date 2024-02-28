@@ -1,6 +1,5 @@
-use renderer::shader::{rectangle::Fill, Color};
+use renderer::shader::{rectangle::Fill};
 use sntk_core::{
-    shader::Shader,
     style::{Theme, ThemeProvider},
     Lens, Memoize,
 };
@@ -50,22 +49,22 @@ impl<L> Toggle<L> {
 }
 
 impl<T> Widget<T> for HandleRenderer<'_> {
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+    fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         todo!()
     }
-    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
         todo!()
     }
     fn lifecycle(
         &mut self,
-        event: &LifeCycle,
-        idents: &Identifiers,
-        cx: &mut Context<T>,
-        data: &T,
+        _event: &LifeCycle,
+        _idents: &Identifiers,
+        _cx: &mut Context<T>,
+        _data: &T,
     ) -> ChangeFlags {
         todo!()
     }
-    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+    fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max
     }
     fn paint(&self, bounds: &Rect, scene: &mut Scene) {
@@ -110,7 +109,7 @@ impl<L> Themeable for Toggle<L> {
     fn is_node(&self) -> bool {
         true
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.style = style;
     }
 }
@@ -120,12 +119,12 @@ where
     L: Lens<T, bool>,
     T: ThemeProvider<ToggleStyle>,
 {
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+    fn event(&mut self, event: &Event, _cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
             Event::Pointer(
                 _,
                 sntk_core::Pointer::Press {
-                    serial,
+                    serial: _,
                     button: sntk_core::MouseButton::Left,
                 },
             ) => {
@@ -148,7 +147,7 @@ where
         }
         ChangeFlags::READ
     }
-    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
             .with(data, |_| {})
             .map(|_| ChangeFlags::STYLE)
@@ -158,7 +157,7 @@ where
         &mut self,
         event: &LifeCycle,
         idents: &Identifiers,
-        cx: &mut Context<T>,
+        _cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::Style = event {
@@ -174,7 +173,7 @@ where
         }
         ChangeFlags::empty()
     }
-    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+    fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

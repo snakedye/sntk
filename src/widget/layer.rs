@@ -1,4 +1,4 @@
-use std::{cell::Cell, rc::Rc};
+
 
 use std::sync::mpsc;
 
@@ -94,14 +94,14 @@ impl<T, W> Widget<T> for Layer<W>
 where
     W: Widget<T> + 'static,
 {
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+    fn event(&mut self, event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         let flags = self.local.try_recv();
-        if let Event::Animate { delay } = event {
+        if let Event::Animate { delay: _ } = event {
             return ChangeFlags::PAINT | flags.unwrap_or(ChangeFlags::READ);
         }
         ChangeFlags::READ | flags.unwrap_or_default()
     }
-    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
         self.callback_queue
             .get()
             .inspect(|callback_queue| callback_queue.request_frame());
@@ -112,9 +112,9 @@ where
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
-        idents: &Identifiers,
+        _idents: &Identifiers,
         cx: &mut Context<T>,
-        data: &T,
+        _data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::WidgetAdded = event {
             if let Some(widget) = self.widget.take() {
@@ -130,10 +130,10 @@ where
         }
         ChangeFlags::READ | self.local.try_recv().unwrap_or_default()
     }
-    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+    fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max
     }
-    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+    fn paint(&self, rect: &Rect, _scene: &mut Scene) {
         if let Some(callback_queue) = self.callback_queue.get() {
             callback_queue.request(vanilla::shell::Command::Subsurface(
                 vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {

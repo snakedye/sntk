@@ -1,6 +1,6 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
-    widget::{DivStyle, Label, Switcher, Unit::*, WidgetBuilder},
+    widget::{DivStyle, Label, Switcher, WidgetBuilder},
 };
 use sntk_core::{widget::Widget, LensRef};
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};

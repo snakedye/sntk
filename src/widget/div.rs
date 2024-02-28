@@ -1,9 +1,8 @@
 use super::*;
 use renderer::{
     shader::{rectangle, Color},
-    Canvas,
 };
-use sntk_core::{shader::Shader, style::Themeable};
+use sntk_core::{style::Themeable};
 
 /// A container element.
 pub struct Div<W> {
@@ -57,7 +56,7 @@ impl<W> Themeable for Div<W> {
     fn id(&self) -> &'static str {
         "Div"
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.style = style;
     }
 }

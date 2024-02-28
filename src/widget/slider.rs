@@ -38,7 +38,7 @@ impl<L> Themeable for Slider<L> {
     fn id(&self) -> &'static str {
         "Slider"
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.progress.style(ProgressStyle {
             throught: style.throught,
             background: style.background,
@@ -56,7 +56,7 @@ where
             Event::Pointer(
                 _,
                 Pointer::Press {
-                    serial,
+                    serial: _,
                     button: MouseButton::Left,
                 },
             ) => {
@@ -85,9 +85,9 @@ where
                 }
             }
             Event::Pointer(
-                point,
+                _point,
                 Pointer::Release {
-                    serial,
+                    serial: _,
                     button: MouseButton::Left,
                 },
             ) => {

@@ -41,7 +41,7 @@ impl<W: Themeable> Themeable for Element<W> {
     fn is_node(&self) -> bool {
         true
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {}
+    fn style(&mut self, _style: Self::Style<'_>) {}
 }
 
 impl<T, W> Widget<T> for Element<W>

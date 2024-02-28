@@ -135,7 +135,7 @@ where
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
-            .with(&data, |state| {
+            .with(data, |_state| {
                 self.animation = Some(Animation::new(DURATION));
                 ChangeFlags::ANIMATE | ChangeFlags::PAINT | ChangeFlags::LAYOUT
             })
@@ -167,15 +167,13 @@ where
                     RevealerState::Hidden => Size::new(bc.max.w, bc.max.h * (1. - step)),
                 },
             }
-        } else {
-            if let RevealerState::Hidden = self.lens.cache() {
-                match self.orientation {
-                    Orientation::Horizontal => Size::new(0., bc.max.h),
-                    Orientation::Vertical => Size::new(bc.max.w, 0.),
-                }
-            } else {
-                self.widget.layout(bc, cx)
+        } else if let RevealerState::Hidden = self.lens.cache() {
+            match self.orientation {
+                Orientation::Horizontal => Size::new(0., bc.max.h),
+                Orientation::Vertical => Size::new(bc.max.w, 0.),
             }
+        } else {
+            self.widget.layout(bc, cx)
         }
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

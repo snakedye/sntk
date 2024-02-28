@@ -21,7 +21,7 @@ use vanilla::{
         CallbackQueueWeak,
     },
     smithay_client_toolkit::{
-        reexports::client::{backend::ObjectId, Proxy},
+        reexports::client::{Proxy},
         seat::pointer::PointerEventKind,
     },
     surface::SurfaceId,
@@ -70,7 +70,7 @@ impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
 }
 
 impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T> {
-    fn configure(&self, configure: sntk_core::platform::Subsurface) {
+    fn configure(&self, _configure: sntk_core::platform::Subsurface) {
         todo!()
     }
     fn sync(&self) {
@@ -297,7 +297,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 };
                 pointer = Pointer::Release { serial, button }
             }
-            PointerEventKind::Leave { serial } => pointer = Pointer::Leave,
+            PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
             _ => {
                 pointer = Pointer::Move;
             }

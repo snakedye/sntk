@@ -37,20 +37,20 @@ impl Separator {
 impl Themeable for Separator {
     type Style<'a> = SeparatorStyle;
 
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.style = style;
     }
 }
 
 impl<T> Widget<T> for Separator {
-    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+    fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::empty()
     }
-    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
         ChangeFlags::empty()
     }
 
-    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+    fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         match self.orientation {
             Orientation::Bar => Size::new(self.style.thickness as f32, bc.max.h),
             Orientation::Line => Size::new(bc.max.w, self.style.thickness as f32),
@@ -58,10 +58,10 @@ impl<T> Widget<T> for Separator {
     }
     fn lifecycle(
         &mut self,
-        event: &LifeCycle,
-        idents: &Identifiers,
-        cx: &mut Context<T>,
-        data: &T,
+        _event: &LifeCycle,
+        _idents: &Identifiers,
+        _cx: &mut Context<T>,
+        _data: &T,
     ) -> ChangeFlags {
         ChangeFlags::empty()
     }

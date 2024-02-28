@@ -52,7 +52,7 @@ impl<W> Themeable for Button<W> {
     fn is_node(&self) -> bool {
         true
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.widget.style(style.0)
     }
 }
