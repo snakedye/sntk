@@ -77,6 +77,7 @@ fn main() {
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
             .min_size((100, 100))
+            .title("Switcher")
             .into_any(),
     );
 

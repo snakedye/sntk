@@ -1,7 +1,10 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{DivStyle, Label, Revealer, RevealerState, Toggle, Unit::*, WidgetBuilder},
+    widget::{
+        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle, Unit::*,
+        WidgetBuilder, Window,
+    },
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
@@ -10,6 +13,7 @@ use sntk_core::{
 };
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
+#[derive(Debug)]
 struct AppState(RevealerState);
 
 impl<T> ThemeProvider<T> for AppState
@@ -42,19 +46,16 @@ impl LensMut<AppState, bool> for ToggleLens {
     }
 }
 
-fn window() -> impl Widget<AppState> {
-    DivStyle::default()
-        .background("#ffF65275")
-        .border("#ff0080FF")
-        .border_width(2.)
-        .radii([Absolute(10.); 4])
-        .finish(revealer().row(toggle().min_size()))
+fn content() -> impl Widget<AppState> {
+    revealer().row(toggle().min_size())
 }
 
 fn revealer() -> impl Widget<AppState> {
     Revealer::new(
         |state: &AppState| state.0,
-        Label::new(|state: &AppState| format!("{:?}", state.0)).min_size(),
+        Label::new(|state: &AppState| format!("{:?}", state.0))
+            .min_size()
+            .with_height(Absolute(50.)),
     )
     .vertical()
     .div(DivStyle::default().background("#EBDD60"))
@@ -70,12 +71,33 @@ fn toggle() -> impl Widget<AppState> {
         .with_height(Absolute(30.))
 }
 
+fn separator() -> impl Widget<AppState> {
+    Class::new(Separator::line(), "")
+}
+
+fn header() -> impl Widget<AppState> {
+    Headerbar::new(
+        Label::new(|_: &_| "Revealer Window")
+            .padding([10.; 4])
+            .fixed_size()
+            .with_height(sntk::widget::Unit::Absolute(50.))
+            .div(DivStyle::default())
+            .class("headerbar")
+            .row(separator()),
+    )
+}
+
+fn window() -> impl Widget<AppState> {
+    Window::new(header().row(content()))
+}
+
 fn main() {
-    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Revealed));
+    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Hidden));
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
-            .min_size((100, 100))
+            .min_size((400, 400))
+            .title("Revealer")
             .into_any(),
     );
 

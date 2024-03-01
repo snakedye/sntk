@@ -11,6 +11,7 @@ pub enum Shader {
     QuadFrame(rectangle::Border),
     Text(TextBuffer),
     Fn(Function),
+    Empty,
     Clear,
 }
 
@@ -64,6 +65,7 @@ impl Shader {
             Self::Text(shader) => shader,
             Self::Fn(shader) => shader,
             Self::Clear => &ClearShader,
+            Self::Empty => &(),
         }
     }
 }

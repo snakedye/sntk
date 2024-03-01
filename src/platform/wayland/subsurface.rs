@@ -20,10 +20,7 @@ use vanilla::{
         subsurface::{SubsurfaceHandler, ZOrder},
         CallbackQueueWeak,
     },
-    smithay_client_toolkit::{
-        reexports::client::{Proxy},
-        seat::pointer::PointerEventKind,
-    },
+    smithay_client_toolkit::{reexports::client::Proxy, seat::pointer::PointerEventKind},
     surface::SurfaceId,
 };
 
@@ -87,7 +84,7 @@ impl<T> Subsurface<T> {
         let mut scene = Scene::new(Alloc::new());
         scene
             .builder()
-            .insert(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
+            .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             widget,
             scene,
@@ -204,7 +201,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         let root = scene::rect::Rect::new(0., 0., w as f32, h as f32);
 
-        scene.insert(root, renderer::shader::ClearShader.into());
+        scene.push(root, renderer::shader::ClearShader.into());
 
         self.widget.paint(&root, &mut scene.fork());
 

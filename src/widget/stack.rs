@@ -7,16 +7,10 @@ pub struct Stack<A, B> {
 
 impl<A, B> Stack<A, B> {
     pub fn new(below: A, above: B) -> Self {
-        Self {
-            below,
-            above,
-        }
+        Self { below, above }
     }
     pub fn stack<C>(self, above: C) -> Stack<Self, C> {
-        Stack {
-            below: self,
-            above,
-        }
+        Stack { below: self, above }
     }
 }
 

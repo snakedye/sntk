@@ -38,6 +38,17 @@ impl<A, B> Column<A, B> {
             x_offset: 0.,
         }
     }
+    /// Adds a new column.
+    pub fn rev_column<C>(mut self, left: C) -> Column<C, Self> {
+        self.wrap = true;
+        Column {
+            wrap: false,
+            len: self.len + 1,
+            left: Pod::new(left),
+            right: Pod::new(self),
+            x_offset: 0.,
+        }
+    }
 }
 
 impl<T, A, B> Widget<T> for Column<A, B>
@@ -64,13 +75,13 @@ where
     ) -> ChangeFlags {
         if self.len == 2 {
             self.left
-                .lifecycle(event, &idents.push_class("left"), cx, data)
+                .lifecycle(event, &idents.push_element("left"), cx, data)
                 | self.right.lifecycle(event, idents, cx, data)
         } else if self.wrap == false {
             self.left.lifecycle(event, &idents, cx, data)
                 | self
                     .right
-                    .lifecycle(event, &idents.push_class("right"), cx, data)
+                    .lifecycle(event, &idents.push_element("right"), cx, data)
         } else {
             self.left.lifecycle(event, idents, cx, data)
                 | self.right.lifecycle(event, idents, cx, data)

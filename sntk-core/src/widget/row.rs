@@ -35,6 +35,17 @@ impl<A, B> Row<A, B> {
             y_offset: 0.,
         }
     }
+    /// Adds a new row.
+    pub fn rev_row<C>(mut self, top: C) -> Row<C, Self> {
+        self.wrap = true;
+        Row {
+            len: self.len + 1,
+            wrap: false,
+            top: Pod::new(top),
+            bottom: Pod::new(self),
+            y_offset: 0.,
+        }
+    }
 }
 
 impl<T, A, B> Widget<T> for Row<A, B>
@@ -61,13 +72,13 @@ where
     ) -> ChangeFlags {
         if self.len == 2 {
             self.top
-                .lifecycle(event, &idents.push_class("top"), cx, data)
+                .lifecycle(event, &idents.push_element("top"), cx, data)
                 | self.bottom.lifecycle(event, idents, cx, data)
         } else if self.wrap == false {
             self.top.lifecycle(event, &idents, cx, data)
                 | self
                     .bottom
-                    .lifecycle(event, &idents.push_class("bottom"), cx, data)
+                    .lifecycle(event, &idents.push_element("bottom"), cx, data)
         } else {
             self.top.lifecycle(event, idents, cx, data)
                 | self.bottom.lifecycle(event, idents, cx, data)

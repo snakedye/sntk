@@ -149,6 +149,9 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
+        if let LifeCycle::WidgetAdded = event {
+            self.lens.with(data, |state| {});
+        }
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
@@ -159,12 +162,12 @@ where
             step = (step.min(1.) * std::f32::consts::FRAC_PI_2).sin();
             match self.orientation {
                 Orientation::Horizontal => match self.lens.cache() {
-                    RevealerState::Revealed => Size::new(bc.max.w * step, bc.max.h),
-                    RevealerState::Hidden => Size::new(bc.max.w * (1. - step), bc.max.h),
+                    RevealerState::Revealed => Size::new((bc.max.w * step).round(), bc.max.h),
+                    RevealerState::Hidden => Size::new((bc.max.w * (1. - step)).round(), bc.max.h),
                 },
                 Orientation::Vertical => match self.lens.cache() {
-                    RevealerState::Revealed => Size::new(bc.max.w, bc.max.h * step),
-                    RevealerState::Hidden => Size::new(bc.max.w, bc.max.h * (1. - step)),
+                    RevealerState::Revealed => Size::new(bc.max.w, (bc.max.h * step).floor()),
+                    RevealerState::Hidden => Size::new(bc.max.w, (bc.max.h * (1. - step)).floor()),
                 },
             }
         } else if let RevealerState::Hidden = self.lens.cache() {

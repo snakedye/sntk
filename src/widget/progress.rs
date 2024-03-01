@@ -116,12 +116,12 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.insert(*rect, Fill::default().into());
+        scene.push(*rect, Fill::default().into());
         let mut group = scene.fork();
         group
             .group()
-            .insert(*rect, self.style.background(rect).into());
-        group.group().insert(
+            .push(*rect, self.style.background(rect).into());
+        group.group().push(
             throught_rect(self.lens.cache(), rect),
             self.style
                 .throught(&throught_rect(self.lens.cache(), rect))

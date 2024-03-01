@@ -110,13 +110,17 @@ where
                 .map(|u| u.to_absolute(bc.min.h))
                 .unwrap_or(bc.min.h),
         );
-        let min_size = self.widget.layout(&bc.with_min(size.w, size.h), cx);
+        let bc = bc.with_min(size.w, size.h);
+        let widget_size = self.widget.layout(&bc, cx);
         self.offset = match self.alignment {
             Alignment::Start => Vec2D::new(0., 0.),
-            Alignment::Center => Vec2D::new((size.w - min_size.w) / 2., (size.h - min_size.h) / 2.),
-            Alignment::End => Vec2D::new(size.w - min_size.w, size.h - min_size.h),
+            Alignment::Center => Vec2D::new(
+                (bc.max.w - widget_size.w) / 2.,
+                (bc.max.h - widget_size.h) / 2.,
+            ),
+            Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
         };
-        max(min_size, size)
+        max(widget_size, bc.max)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget
@@ -282,17 +286,17 @@ where
                 .map(|u| u.to_absolute(bc.max.h))
                 .unwrap_or(bc.max.h),
         );
-        let fixed_size = self
-            .widget
-            .layout(&BoxConstraints::tight(size.w, size.h), cx);
+        let bc = BoxConstraints::tight(size.w, size.h);
+        let widget_size = self.widget.layout(&bc, cx);
         self.offset = match self.alignment {
             Alignment::Start => Vec2D::new(0., 0.),
-            Alignment::Center => {
-                Vec2D::new((size.w - fixed_size.w) / 2., (size.h - fixed_size.h) / 2.)
-            }
-            Alignment::End => Vec2D::new(size.w - fixed_size.w, size.h - fixed_size.h),
+            Alignment::Center => Vec2D::new(
+                (bc.max.w - widget_size.w) / 2.,
+                (bc.max.h - widget_size.h) / 2.,
+            ),
+            Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
         };
-        max(fixed_size, size)
+        max(widget_size, bc.max)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget

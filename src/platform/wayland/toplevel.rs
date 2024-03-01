@@ -12,8 +12,7 @@ use vanilla::{
     shell::toplevel::TopLevelHandler,
     smithay_client_toolkit::{
         reexports::{
-            client::{Proxy},
-            csd_frame::WindowState as XdgWindowState,
+            client::Proxy, csd_frame::WindowState as XdgWindowState,
             protocols::xdg::shell::client::xdg_toplevel::ResizeEdge,
         },
         seat::pointer::PointerEventKind,
@@ -102,7 +101,7 @@ impl<T> TopLevel<T> {
         let mut scene = Scene::new(Alloc::new());
         scene
             .builder()
-            .insert(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
+            .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
             widget,
@@ -347,7 +346,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let mut scene = self.scene.builder();
 
-        scene.insert(
+        scene.push(
             scene::rect::Rect::new(
                 0.,
                 0.,

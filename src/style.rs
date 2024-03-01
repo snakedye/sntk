@@ -16,29 +16,29 @@ use crate::widget::{
 };
 
 mod palette {
-    const BLUE_1: &str = "#99c1f1";
-    const BLUE_2: &str = "#62a0ea";
-    const BLUE_3: &str = "#3584e4";
-    const BLUE_4: &str = "#1c71d8";
-    const BLUE_5: &str = "#1a5fb4";
+    pub const BLUE_1: &str = "#99c1f1";
+    pub const BLUE_2: &str = "#62a0ea";
+    pub const BLUE_3: &str = "#3584e4";
+    pub const BLUE_4: &str = "#1c71d8";
+    pub const BLUE_5: &str = "#1a5fb4";
 
-    const GREEN_1: &str = "#8ff0a4";
-    const GREEN_2: &str = "#57e389";
-    const GREEN_3: &str = "#33d17a";
-    const GREEN_4: &str = "#2ec27e";
-    const GREEN_5: &str = "#26a269";
+    pub const GREEN_1: &str = "#8ff0a4";
+    pub const GREEN_2: &str = "#57e389";
+    pub const GREEN_3: &str = "#33d17a";
+    pub const GREEN_4: &str = "#2ec27e";
+    pub const GREEN_5: &str = "#26a269";
 
-    const YELLOW_1: &str = "#f9f06b";
-    const YELLOW_2: &str = "#f8e45c";
-    const YELLOW_3: &str = "#f6d32d";
-    const YELLOW_4: &str = "#f5c211";
-    const YELLOW_5: &str = "#e5a50a";
+    pub const YELLOW_1: &str = "#f9f06b";
+    pub const YELLOW_2: &str = "#f8e45c";
+    pub const YELLOW_3: &str = "#f6d32d";
+    pub const YELLOW_4: &str = "#f5c211";
+    pub const YELLOW_5: &str = "#e5a50a";
 
-    const ORANGE_1: &str = "#ffbe6f";
-    const ORANGE_2: &str = "#ffa348";
-    const ORANGE_3: &str = "#ff7800";
-    const ORANGE_4: &str = "#e66100";
-    const ORANGE_5: &str = "#c64600";
+    pub const ORANGE_1: &str = "#ffbe6f";
+    pub const ORANGE_2: &str = "#ffa348";
+    pub const ORANGE_3: &str = "#ff7800";
+    pub const ORANGE_4: &str = "#e66100";
+    pub const ORANGE_5: &str = "#c64600";
 }
 
 mod light {
@@ -112,35 +112,44 @@ fn is_tiled(idents: &Identifiers) -> bool {
 }
 
 fn and_match(iter: ClassIter, classes: &[&str]) -> bool {
-    classes
-        .iter()
-        .map(|c| iter.contains(c))
-        .all(|b| b)
+    classes.iter().map(|c| iter.contains(c)).all(|b| b)
 }
 
 fn corners(identity: &Identity) -> [Unit; 4] {
     [
-        identity
-            .classes()
-            .matches(&["top", "left"])
+        ["top", "left"]
+            .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
-        identity
-            .classes()
-            .matches(&["top", "right"])
+        ["top", "right"]
+            .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
-        identity
-            .classes()
-            .matches(&["bottom", "right"])
+        ["bottom", "right"]
+            .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
-        identity
-            .classes()
-            .matches(&["bottom", "left"])
+        ["bottom", "left"]
+            .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
     ]
+}
+
+fn button_background(identity: &Identity) -> Option<Color> {
+    identity
+        .classes()
+        .flat_map(|class| match class {
+            "accent" => Some(light::ACCENT_BG_COLOR),
+            "destructive-action" => Some(light::DESTRUCTIVE_BG_COLOR),
+            "success" => Some(light::SUCCESS_BG_COLOR),
+            "warning" => Some(light::WARNING_BG_COLOR),
+            "error" => Some(light::ERROR_BG_COLOR),
+            _ => None,
+        })
+        .next()
+        .map(Color::from)
+        .or(Some((0, 0, 0, 0.08).into()))
 }
 
 impl DefaultStyleSheet {
@@ -207,11 +216,6 @@ impl DefaultStyleSheet {
                 })
                 .next()
         })
-        // .map(|color| {
-        //     let mut color = color.unwrap();
-        //     color.set_alpha(0.4);
-        //     color.into()
-        // })
     }
     fn padding(&self, idents: &Identifiers) -> Option<[u32; 4]> {
         idents
@@ -242,39 +246,33 @@ impl DefaultStyleSheet {
                         _ => None,
                     })
                     .next()
-                    .filter(|_| {
-                        identity
-                            .classes()
-                            .matches(&["hover", "onclick", "release", "raised"])
-                    }),
+                    .filter(|_| !identity.classes().contains("flat")),
             })
             .next()
     }
     fn button_background(&self, idents: &Identifiers) -> Option<Color> {
         let identity = idents.identities().next().unwrap();
-        if identity
-            .classes()
-            .matches(&["hover", "onclick", "release", "raised"])
-        {
-            identity
-                .classes()
-                .flat_map(|class| match class {
-                    "accent" => Some(light::ACCENT_BG_COLOR),
-                    "destructive-action" => Some(light::DESTRUCTIVE_BG_COLOR),
-                    "success" => Some(light::SUCCESS_BG_COLOR),
-                    "warning" => Some(light::WARNING_BG_COLOR),
-                    "error" => Some(light::ERROR_BG_COLOR),
-                    _ => None,
-                })
-                .next()
-                .map(Color::from)
-                .or(self.background(idents))
-                .or(Some((0, 0, 0, 0.12).into()))
-        } else if identity.classes().contains("flat") {
-            Some(Color::default())
-        } else {
-            Some("#14000000".into())
-        }
+
+        button_background(&identity)
+            .or(self.background(idents))
+            .map(|color| {
+                if identity.classes().matches(&["hover", "onclick", "release"]) {
+                    let ts_color = color.unwrap();
+                    Color::new(
+                        renderer::tiny_skia::Color::from_rgba(
+                            ts_color.red() * 0.92,
+                            ts_color.green() * 0.92,
+                            ts_color.blue() * 0.92,
+                            (ts_color.alpha() * 1.5).clamp(0., 1.),
+                        )
+                        .unwrap(),
+                    )
+                } else if identity.classes().contains("flat") {
+                    Color::default()
+                } else {
+                    color
+                }
+            })
     }
     fn background(&self, idents: &Identifiers) -> Option<Color> {
         let mut identities = idents.identities();
@@ -284,6 +282,26 @@ impl DefaultStyleSheet {
                 Self::Light => identity
                     .classes()
                     .filter_map(|class| match class {
+                        "blue_1" => Some(palette::BLUE_1),
+                        "blue_2" => Some(palette::BLUE_2),
+                        "blue_3" => Some(palette::BLUE_3),
+                        "blue_4" => Some(palette::BLUE_4),
+                        "blue_5" => Some(palette::BLUE_4),
+                        "green_1" => Some(palette::GREEN_1),
+                        "green_2" => Some(palette::GREEN_2),
+                        "green_3" => Some(palette::GREEN_3),
+                        "green_4" => Some(palette::GREEN_4),
+                        "green_5" => Some(palette::GREEN_4),
+                        "yellow_1" => Some(palette::YELLOW_1),
+                        "yellow_2" => Some(palette::YELLOW_2),
+                        "yellow_3" => Some(palette::YELLOW_3),
+                        "yellow_4" => Some(palette::YELLOW_4),
+                        "yellow_5" => Some(palette::YELLOW_4),
+                        "orange_1" => Some(palette::ORANGE_1),
+                        "orange_2" => Some(palette::ORANGE_2),
+                        "orange_3" => Some(palette::ORANGE_3),
+                        "orange_4" => Some(palette::ORANGE_4),
+                        "orange_5" => Some(palette::ORANGE_4),
                         "headerbar" => Some(light::HEADERBAR_BG_COLOR),
                         "view" => Some(light::VIEW_BG_COLOR),
                         "card" => Some(light::CARD_BG_COLOR),
@@ -374,7 +392,9 @@ impl Theme<SeparatorStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<SeparatorStyle> {
         idents.identities().next().map(|_| SeparatorStyle {
             thickness: 1,
-            color: "#12000000".into(),
+            color: match self {
+                Self::Light => light::CARD_SHADE_COLOR.into(),
+            },
         })
     }
 }
@@ -387,6 +407,7 @@ impl Theme<ProgressStyle> for DefaultStyleSheet {
                 "warning" => light::WARNING_COLOR,
                 "error" => light::ERROR_COLOR,
                 "success" => light::SUCCESS_COLOR,
+                "destructive" => light::DESTRUCTIVE_COLOR,
                 _ => light::ACCENT_BG_COLOR,
             };
             let radii = if identity.classes().contains("osd") {

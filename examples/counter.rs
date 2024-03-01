@@ -126,6 +126,7 @@ fn main() {
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
             .min_size((400, 400))
+            .title("Counter")
             .into_any(),
     );
 

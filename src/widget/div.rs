@@ -1,8 +1,6 @@
 use super::*;
-use renderer::{
-    shader::{rectangle, Color},
-};
-use sntk_core::{style::Themeable};
+use renderer::shader::{rectangle, Color};
+use sntk_core::style::Themeable;
 
 /// A container element.
 pub struct Div<W> {
@@ -117,9 +115,9 @@ where
                     .radii
                     .map(|r| r.to_absolute(background_rect.w.min(background_rect.h))),
             );
-        scene.insert(border_rect, border.into());
+        scene.push(border_rect, border.into());
         scene.map(|mut builder| {
-            builder.insert(background_rect, background.into());
+            builder.push(background_rect, background.into());
             self.widget.paint(&background_rect, &mut builder.fork())
         });
     }

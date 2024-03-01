@@ -11,9 +11,7 @@ use sntk_core::{
 use vanilla::{
     shell::popup::PopupHandler,
     smithay_client_toolkit::{
-        reexports::client::{Proxy},
-        seat::pointer::PointerEventKind,
-        shell::xdg::popup::ConfigureKind,
+        reexports::client::Proxy, seat::pointer::PointerEventKind, shell::xdg::popup::ConfigureKind,
     },
 };
 
@@ -60,7 +58,7 @@ impl<T> Popup<T> {
         let mut scene = Scene::new(Alloc::new());
         scene
             .builder()
-            .insert(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
+            .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
             widget,
@@ -245,7 +243,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         let mut scene = self.scene.builder();
 
-        scene.insert(
+        scene.push(
             scene::rect::Rect::new(0., 0., w as f32, h as f32),
             renderer::shader::ClearShader.into(),
         );

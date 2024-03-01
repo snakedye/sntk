@@ -97,7 +97,11 @@ where
                 renderer::cosmic_text::Shaping::Basic,
             );
         });
-        if buf.redraw() { ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ } else { ChangeFlags::empty() }
+        if buf.redraw() {
+            ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ
+        } else {
+            ChangeFlags::empty()
+        }
     }
     fn lifecycle(
         &mut self,
@@ -121,7 +125,11 @@ where
                 renderer::cosmic_text::Wrap::Word,
             )
         }
-        if buf.redraw() { ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ } else { ChangeFlags::READ }
+        if buf.redraw() {
+            ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ
+        } else {
+            ChangeFlags::READ
+        }
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let mut buf = self.buf.borrow_mut();
@@ -134,7 +142,7 @@ where
             .color_opt
             .map(renderer::shader::Color::from)
             .unwrap_or("#ff000000".into());
-        scene.insert(*rect, TextBuffer::new(&self.buf).with_color(color).into());
+        scene.push(*rect, TextBuffer::new(&self.buf).with_color(color).into());
         self.buf.borrow_mut().set_redraw(false);
     }
 }

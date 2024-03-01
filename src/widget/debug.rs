@@ -64,7 +64,6 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        
         self.0.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

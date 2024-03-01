@@ -66,6 +66,6 @@ impl<T> Widget<T> for Separator {
         ChangeFlags::empty()
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.insert(*rect, Fill::default().color(self.style.color).into());
+        scene.push(*rect, Fill::default().color(self.style.color).into());
     }
 }

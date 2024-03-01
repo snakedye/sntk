@@ -1,12 +1,7 @@
 use scene::rect::Size;
-use sntk_core::{
-    widget::{Alignment, Widget},
-};
+use sntk_core::widget::{Alignment, Widget};
 use vanilla::{
-    shell::{
-        popup::PopupBuilder,
-        subsurface::{SubsurfaceBuilder},
-    },
+    shell::{popup::PopupBuilder, subsurface::SubsurfaceBuilder},
     shell::{toplevel::TopLevelBuilder, Anchor},
     smithay_client_toolkit::reexports::{
         calloop::channel::Sender, client::protocol::wl_surface::WlSurface,

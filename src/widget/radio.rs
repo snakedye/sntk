@@ -77,9 +77,11 @@ where
     ) -> ChangeFlags {
         if let LifeCycle::Style = event {
             self.lens.with(data, |_| ());
-            let class = if self
-                .lens
-                .cache() { "selected" } else { "unselected" };
+            let class = if self.lens.cache() {
+                "selected"
+            } else {
+                "unselected"
+            };
             if let Some(style) = data
                 .get_theme()
                 .get_style(&idents.push_class(class).push_id(self.id()))
@@ -94,7 +96,7 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.insert(*rect, Fill::default().into());
+        scene.push(*rect, Fill::default().into());
         Widget::<()>::paint(&self.style.finish(()), rect, &mut scene.fork().group())
     }
 }

@@ -21,9 +21,23 @@ mod window;
 pub use sntk_core::widget::*;
 
 pub use {
-    button::*, class::Class, debug::*, div::*, layer::Layer, list::*, progress::*, radio::*,
-    revealer::*, separator::*, size::*, slider::*, stack::Stack, switcher::Switcher, text::*,
-    toggle::*, window::Window,
+    button::*,
+    class::Class,
+    debug::*,
+    div::*,
+    layer::Layer,
+    list::*,
+    progress::*,
+    radio::*,
+    revealer::*,
+    separator::*,
+    size::*,
+    slider::*,
+    stack::Stack,
+    switcher::Switcher,
+    text::*,
+    toggle::*,
+    window::{Headerbar, Window},
 };
 
 pub use Unit::*;

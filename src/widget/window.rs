@@ -15,7 +15,7 @@ pub struct Headerbar<W> {
 }
 
 impl<W> Headerbar<W> {
-    fn new(widget: W) -> Headerbar<W> {
+    pub fn new(widget: W) -> Headerbar<W> {
         Headerbar {
             widget,
             offset: Cell::default(),
@@ -24,14 +24,11 @@ impl<W> Headerbar<W> {
 }
 
 impl<W> Window<W> {
-    pub fn new<A>(header: A, window: W) -> Window<Class<Class<Div<Row<Headerbar<A>, W>>>>> {
+    pub fn new(window: W) -> Window<Class<Class<Div<W>>>> {
         Window {
             tiled: false,
             widget: Class::new(
-                Class::new(
-                    DivStyle::default().finish(Row::new(Headerbar::new(header), window)),
-                    "window",
-                ),
+                Class::new(DivStyle::default().finish(window), "window"),
                 "frame",
             ),
         }

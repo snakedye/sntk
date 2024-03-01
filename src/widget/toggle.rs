@@ -1,4 +1,4 @@
-use renderer::shader::{rectangle::Fill};
+use renderer::shader::rectangle::Fill;
 use sntk_core::{
     style::{Theme, ThemeProvider},
     Lens, Memoize,
@@ -162,7 +162,11 @@ where
     ) -> ChangeFlags {
         if let LifeCycle::Style = event {
             self.lens.with(data, |_| ());
-            let class = self.lens.cache().then_some("activated").unwrap_or_default();
+            let class = self
+                .lens
+                .cache()
+                .then_some("activated")
+                .unwrap_or("deactivated");
             if let Some(style) = data
                 .get_theme()
                 .get_style(&idents.push_class(class).push_id(self.id()))
@@ -186,7 +190,7 @@ where
             .style
             .background
             .finish(Padding::new(handle_renderer).padding(self.style.padding.map(|u| u as f32)));
-        scene.insert(*rect, Fill::default().into());
+        scene.push(*rect, sntk_core::shader::Shader::Empty);
         Widget::<()>::paint(&toggle, rect, &mut scene.fork().group())
     }
 }
