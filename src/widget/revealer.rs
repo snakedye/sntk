@@ -1,4 +1,7 @@
-use std::ops::Not;
+use std::{
+    ops::Not,
+    sync::{atomic::AtomicBool, Arc},
+};
 
 use sntk_core::{LensRef, Memoize};
 
@@ -7,10 +10,16 @@ use super::*;
 const DURATION: u32 = 500;
 
 pub struct Revealer<W, L> {
+    running: Arc<AtomicBool>,
     orientation: Orientation,
     widget: Layer<SizeLock<W>>,
     animation: Option<Animation>,
     lens: Memoize<L, RevealerState>,
+}
+
+struct SizeLock<W> {
+    running: Arc<AtomicBool>,
+    widget: W,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -33,10 +42,6 @@ pub struct Animation {
     duration: u32,
 }
 
-struct SizeLock<W> {
-    widget: W,
-}
-
 impl Not for RevealerState {
     type Output = Self;
     fn not(self) -> Self::Output {
@@ -52,8 +57,8 @@ impl Animation {
         Self { step: 0, duration }
     }
     fn forward(&mut self, step: u32) -> f32 {
-        if self.step == 0 {
-            self.step += 1;
+        if self.step < 1 {
+            self.step += step.min(1);
         } else {
             self.step += step
         }
@@ -66,10 +71,14 @@ impl<W, L> Revealer<W, L> {
     where
         L: LensRef<T, RevealerState>,
     {
+        let running = Arc::new(AtomicBool::new(false));
         Self {
             orientation: Default::default(),
-            widget: Layer::new(SizeLock { widget }),
-            // lock,
+            running: running.clone(),
+            widget: Layer::new(SizeLock {
+                widget,
+                running: running,
+            }),
             animation: None,
             lens: Memoize::new(lens),
         }
@@ -91,10 +100,21 @@ where
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+        // println!("running: {}", self.running.load(std::sync::atomic::Ordering::Relaxed));
         self.widget.event(event, cx, data)
+            | self
+                .running
+                .load(std::sync::atomic::Ordering::Relaxed)
+                .then_some(ChangeFlags::ANIMATE)
+                .unwrap_or_default()
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.widget.update(cx, data)
+            | self
+                .running
+                .load(std::sync::atomic::Ordering::Relaxed)
+                .then_some(ChangeFlags::ANIMATE)
+                .unwrap_or_default()
     }
     fn lifecycle(
         &mut self,
@@ -104,6 +124,11 @@ where
         data: &T,
     ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
+            | self
+                .running
+                .load(std::sync::atomic::Ordering::Relaxed)
+                .then_some(ChangeFlags::ANIMATE)
+                .unwrap_or_default()
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx);
@@ -120,14 +145,18 @@ where
     L: LensRef<T, RevealerState> + 'static,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        if let Event::Animate { delay } = event {
-            if let Some(animation) = self.animation.as_mut() {
-                if animation.forward(*delay) < 1. {
-                    return ChangeFlags::ANIMATE
-                        | ChangeFlags::PAINT
-                        | ChangeFlags::LAYOUT
-                        | ChangeFlags::READ;
-                }
+        if let Some(animation) = self.animation.as_mut() {
+            if let Event::Animate { delay } = event {
+                animation.forward(*delay);
+            }
+            if animation.forward(0) < 1. {
+                return ChangeFlags::ANIMATE
+                    | ChangeFlags::PAINT
+                    | ChangeFlags::LAYOUT
+                    | self.widget.event(event, cx, data);
+            } else {
+                self.running
+                    .store(false, std::sync::atomic::Ordering::Relaxed);
             }
         }
 
@@ -137,6 +166,8 @@ where
         self.lens
             .with(data, |_state| {
                 self.animation = Some(Animation::new(DURATION));
+                self.running
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
                 ChangeFlags::ANIMATE | ChangeFlags::PAINT | ChangeFlags::LAYOUT
             })
             .unwrap_or_default()
@@ -159,6 +190,7 @@ where
             if step >= 1. {
                 self.animation = None;
             }
+
             step = (step.min(1.) * std::f32::consts::FRAC_PI_2).sin();
             match self.orientation {
                 Orientation::Horizontal => match self.lens.cache() {

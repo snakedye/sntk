@@ -185,6 +185,23 @@ impl DefaultStyleSheet {
                                     ]
                                 }
                             }),
+                            "sidebar" => Some({
+                                match identity.element() {
+                                    "left" => [
+                                        Unit::Absolute(10.),
+                                        Unit::Absolute(0.),
+                                        Unit::Absolute(0.),
+                                        Unit::Absolute(10.),
+                                    ],
+                                    "right" => [
+                                        Unit::Absolute(0.),
+                                        Unit::Absolute(10.),
+                                        Unit::Absolute(10.),
+                                        Unit::Absolute(0.),
+                                    ],
+                                    _ => Default::default(),
+                                }
+                            }),
                             // The window is actually the whole frame an includes the headerbar.
                             "window" | "popover" | "dialog" => Some({
                                 if is_tiled(idents) {

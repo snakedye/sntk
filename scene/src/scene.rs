@@ -266,7 +266,9 @@ impl<'a, T> SceneBuilder<'a, T> {
             node.group = parent.group;
         }
         let (id, damage) = self.scene.insert(id, node);
-        if let Some(damage) = damage.filter(|_| !self.scene.is_dirty(id)) {
+        if let Some(damage) =
+            damage.filter(|d| !self.scene.is_dirty(id) && d.rect != Rect::default())
+        {
             self.scene.damage.push(damage);
         }
         *self.index += 1;
@@ -329,6 +331,30 @@ mod tests {
 
         assert_eq!(Id::new(2), scene.damage[0].id);
         assert_eq!(Id::new(3), scene.damage[1].id);
+    }
+
+    #[test]
+    fn scene_rect_damage() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let bounds = Rect::new(0., 0., 1000., 1000.);
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..4 {
+            scene_builder.push(Rect::default(), i);
+        }
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..4 {
+            scene_builder.push(bounds, i);
+        }
+
+        let rect = scene.damage().next().unwrap().clone();
+
+        assert_eq!(rect, bounds)
     }
 
     #[test]

@@ -53,9 +53,14 @@ fn content() -> impl Widget<AppState> {
 fn revealer() -> impl Widget<AppState> {
     Revealer::new(
         |state: &AppState| state.0,
-        Label::new(|state: &AppState| format!("{:?}", state.0))
-            .min_size()
-            .with_height(Absolute(50.)),
+        Revealer::new(
+            |state: &AppState| state.0,
+            Label::new(|state: &AppState| format!("{:?}", state.0))
+                .div(DivStyle::default().background("#D0D9EB"))
+                .min_size()
+                .with_height(Absolute(50.)),
+        )
+        .wrap(),
     )
     .vertical()
     .div(DivStyle::default().background("#EBDD60"))
@@ -92,7 +97,7 @@ fn window() -> impl Widget<AppState> {
 }
 
 fn main() {
-    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Hidden));
+    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Revealed));
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))

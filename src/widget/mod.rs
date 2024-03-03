@@ -4,7 +4,6 @@ mod debug;
 mod div;
 mod element;
 mod layer;
-mod list;
 mod onclick;
 mod progress;
 mod radio;
@@ -26,7 +25,6 @@ pub use {
     debug::*,
     div::*,
     layer::Layer,
-    list::*,
     progress::*,
     radio::*,
     revealer::*,

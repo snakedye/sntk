@@ -121,14 +121,15 @@ mod tests {
     }
 
     #[test]
-    fn custom_canvas() {
-        let boxed: Box<dyn Shader<&()>> = Box::new(TestShader);
+    fn branch_iter() {
+        let mut alloc = Alloc::new();
 
-        let node = Node::new(Id::ROOT, Rect::UNBOUNDED, boxed);
+        alloc.push(Node::new(Id::ROOT, Rect::UNBOUNDED, 1));
+        alloc.push(Node::new(Id::ROOT, Rect::UNBOUNDED, 1));
+        alloc.push(Node::new(Id::ROOT, Rect::UNBOUNDED, 1));
 
-        // assert_eq!(
-        //     false,
-        //     node.eq(&Element::new(Id::ROOT, Rect::UNBOUNDED, "yellow"))
-        // );
+        let len = alloc.branch_iter(Id::ROOT).count();
+
+        assert_eq!(len, alloc.len())
     }
 }

@@ -146,6 +146,8 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         configure: vanilla::event::SubsurfaceConfigure,
     ) {
+        subsurface.wl_subsurface.set_desync();
+
         if let Some((x, y)) = configure.position {
             subsurface.wl_subsurface.set_position(x, y);
         }
@@ -169,7 +171,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             &mut cx.data,
         );
 
-        if self.scene.alloc().len() == 1 {
+        if self.scene.alloc().len() == 1 && configure.new_size.is_none() {
             flags |= self.lifecycle(
                 sntk_core::LifeCycle::WidgetAdded,
                 ChangeFlags::empty(),
@@ -201,17 +203,15 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         let root = scene::rect::Rect::new(0., 0., w as f32, h as f32);
 
-        scene.push(root, renderer::shader::ClearShader.into());
+        scene.push(root, Shader::Clear);
 
         self.widget.paint(&root, &mut scene.fork());
-
-        if !scene.is_dirty() && subsurface.surface_state.wl_buffer.borrow().is_some() {
-            return;
-        }
 
         if w * h == 0 {
             subsurface.surface_state.attach(None, 0, 0);
             subsurface.wl_surface().commit();
+            return;
+        } else if !scene.is_dirty() && subsurface.surface_state.wl_buffer.borrow().is_some() {
             return;
         }
 
@@ -226,11 +226,11 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                if subsurface.surface_state.wl_buffer.borrow().as_ref() == Some(wl_buffer) {
+                self.scene.clear(&mut canvas);
+
+                if subsurface.surface_state.wl_buffer.borrow().as_ref() != Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
-                    subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 } else {
-                    self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
                 }
 
@@ -249,6 +249,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                     self.paint(cx, subsurface);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
+                    // subsurface.wl_subsurface.set_desync();
                     subsurface.callback_queue.request_paint(); // Request a new frame event.
                 }
                 _ => {}

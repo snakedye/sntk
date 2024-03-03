@@ -353,7 +353,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 (w + 2 * WINDOW_PADDING) as f32,
                 (h + 2 * WINDOW_PADDING) as f32,
             ),
-            renderer::shader::ClearShader.into(),
+            Shader::Clear,
         );
 
         self.widget.paint(
@@ -382,11 +382,11 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                         .unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                if toplevel.surface_state.wl_buffer.borrow().as_ref() == Some(wl_buffer) {
+                self.scene.clear(&mut canvas);
+
+                if toplevel.surface_state.wl_buffer.borrow().as_ref() != Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
-                    toplevel.surface_state.attach(Some(wl_buffer), 0, 0);
                 } else {
-                    self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
                 }
 

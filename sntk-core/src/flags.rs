@@ -27,7 +27,7 @@ bitflags::bitflags! {
         const POINTER_FOCUS = 0b01000000;
 
         /// A combination of flags indicating an initial state with update, layout, and paint set.
-        const INIT = Self::UPDATE.bits() | Self::LAYOUT.bits() | Self::PAINT.bits();
+        const INIT = Self::UPDATE.bits() | Self::LAYOUT.bits() | Self::PAINT.bits() | Self::STYLE.bits();
 
         /// A combination of flags indicating changes related to widget lifecycle and style.
         const LIFECYCLE = Self::STYLE.bits() | Self::WIDGET_ADDED.bits();

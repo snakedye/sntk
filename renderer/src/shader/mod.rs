@@ -57,6 +57,7 @@ impl From<u32> for Color {
 
 impl From<&'_ str> for Color {
     fn from(hex: &'_ str) -> Self {
+        let hex = hex.trim();
         let mut int = u32::from_str_radix(&hex[1..], 16).unwrap();
         if hex.len() == 7 {
             int |= 0xff000000;

@@ -2,9 +2,7 @@ use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{
-        Class, DivStyle, Headerbar, Label, List, Separator, Unit::Absolute, WidgetBuilder, Window,
-    },
+    widget::{Class, DivStyle, Headerbar, Label, Separator, Unit::Absolute, WidgetBuilder, Window},
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
@@ -92,12 +90,10 @@ fn list_item(text: &'static str) -> impl Widget<Demo> {
 }
 
 fn column_items() -> impl Widget<Demo> {
-    List::new(
-        list_item("1st Item")
-            .column(list_item("2nd Item"))
-            .column(list_item("3rd Item")),
-    )
-    .padding([10.; 4])
+    list_item("1st Item")
+        .column(list_item("2nd Item"))
+        .column(list_item("3rd Item"))
+        .padding([10.; 4])
 }
 
 fn header() -> impl Widget<Demo> {
