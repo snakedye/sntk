@@ -1,4 +1,4 @@
-use std::sync::mpsc;
+use std::sync::{atomic::AtomicBool, mpsc, Arc};
 
 use vanilla::event::SubsurfaceConfigure;
 
@@ -12,9 +12,10 @@ pub struct Layer<W> {
     /// The optional builder function used to create subsurfaces.
     widget: Option<LayerInner<W>>,
 
-    remote: mpsc::Sender<ChangeFlags>,
-    local: mpsc::Receiver<ChangeFlags>,
+    lock: Arc<AtomicBool>,
 
+    // remote: mpsc::Sender<ChangeFlags>,
+    // local: mpsc::Receiver<ChangeFlags>,
     /// The state of the surface associated with the layer.
     pub(super) callback_queue: vanilla::shell::CallbackQueueHandle,
 }
@@ -22,8 +23,9 @@ pub struct Layer<W> {
 struct LayerInner<W> {
     widget: W,
 
-    remote: mpsc::Sender<ChangeFlags>,
-    local: mpsc::Receiver<ChangeFlags>,
+    lock: Arc<AtomicBool>,
+    // remote: mpsc::Sender<ChangeFlags>,
+    // local: mpsc::Receiver<ChangeFlags>,
 }
 
 impl<W> Layer<W> {
@@ -38,18 +40,22 @@ impl<W> Layer<W> {
     ///
     /// A new `Layer` with the specified builder function and default subsurface state.
     pub fn new(widget: W) -> Self {
-        let (send_remote, rcv_remote) = mpsc::channel();
-        let (send_local, rcv_local) = mpsc::channel();
+        let lock = Arc::new(AtomicBool::new(false));
+        // let (send_remote, rcv_remote) = mpsc::channel();
+        // let (send_local, rcv_local) = mpsc::channel();
         Self {
             // Store the widget displayed on the subsurface.
             widget: Some(LayerInner {
                 widget,
-                remote: send_local,
-                local: rcv_remote,
+                lock: lock.clone(),
+                // remote: send_local,
+                // local: rcv_remote,
             }),
 
-            remote: send_remote,
-            local: rcv_local,
+            lock,
+
+            // remote: send_remote,
+            // local: rcv_local,
 
             // Initialize the state with the default subsurface state wrapped in an `Rc<RefCell>`.
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
@@ -62,14 +68,19 @@ where
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        let flags = self.widget.event(event, cx, data);
-        flags | self.local.try_recv().unwrap_or_default()
+        if let Event::Animate { delay } = event {
+            if *delay == 0 {
+                return ChangeFlags::UPDATE | ChangeFlags::READ;
+            }
+        }
+        self.widget.event(event, cx, data)
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
-        cx.subsurface().unwrap().sync();
-        let flags = self.widget.update(cx, data);
-        self.remote.send(flags).unwrap();
-        flags | self.local.try_recv().unwrap_or_default()
+        if !self.lock.swap(false, std::sync::atomic::Ordering::Relaxed) {
+            self.lock.store(true, std::sync::atomic::Ordering::Relaxed);
+            cx.subsurface().unwrap().sync();
+        }
+        self.widget.update(cx, data)
     }
     fn lifecycle(
         &mut self,
@@ -78,7 +89,7 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.widget.lifecycle(event, idents, cx, data) | self.local.try_recv().unwrap_or_default()
+        self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx)
@@ -93,19 +104,27 @@ where
     W: Widget<T> + 'static,
 {
     fn event(&mut self, event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
-        let flags = self.local.try_recv();
-        if let Event::Animate { delay: _ } = event {
-            return ChangeFlags::PAINT | flags.unwrap_or(ChangeFlags::READ);
+        match event {
+            Event::Animate { delay } => {
+                if *delay == 0 {
+                    return ChangeFlags::READ | ChangeFlags::UPDATE;
+                } else {
+                    return ChangeFlags::PAINT | ChangeFlags::READ;
+                }
+            }
+            Event::Configure(_) => return ChangeFlags::PAINT | ChangeFlags::READ,
+            _ => ChangeFlags::READ,
         }
-        ChangeFlags::READ | flags.unwrap_or_default()
     }
     fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
-        self.callback_queue
-            .get()
-            .inspect(|callback_queue| callback_queue.request_frame());
-        let flags = self.local.try_recv();
-        self.remote.send(ChangeFlags::UPDATE).unwrap();
-        ChangeFlags::READ | flags.unwrap_or_default()
+        if !self.lock.swap(false, std::sync::atomic::Ordering::Relaxed) {
+            self.lock.store(true, std::sync::atomic::Ordering::Relaxed);
+            self.callback_queue
+                .get()
+                .inspect(|callback_queue| callback_queue.request_sync());
+        }
+
+        ChangeFlags::READ
     }
     fn lifecycle(
         &mut self,
@@ -126,7 +145,7 @@ where
                 return ChangeFlags::ANIMATE | ChangeFlags::READ;
             }
         }
-        ChangeFlags::READ | self.local.try_recv().unwrap_or_default()
+        ChangeFlags::READ
     }
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max

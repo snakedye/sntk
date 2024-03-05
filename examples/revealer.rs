@@ -51,9 +51,9 @@ fn content() -> impl Widget<AppState> {
 }
 
 fn revealer() -> impl Widget<AppState> {
-    Revealer::new(
+    Revealer::vertical(
         |state: &AppState| state.0,
-        Revealer::new(
+        Revealer::horizontal(
             |state: &AppState| state.0,
             Label::new(|state: &AppState| format!("{:?}", state.0))
                 .div(DivStyle::default().background("#D0D9EB"))
@@ -62,7 +62,6 @@ fn revealer() -> impl Widget<AppState> {
         )
         .wrap(),
     )
-    .vertical()
     .div(DivStyle::default().background("#EBDD60"))
     .max_size()
     .align(sntk::widget::Alignment::Start)

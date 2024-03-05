@@ -70,6 +70,11 @@ mod light {
     pub const HEADERBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
+    pub const SIDEBAR_BG_COLOR: &str = "#f3f3f3";
+    pub const SIDEBAR_BACKDROP_COLOR: &str = "#f6f6f6";
+    pub const SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+    pub const SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
+
     pub const CARD_BG_COLOR: &str = "#ffffff";
     pub const CARD_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const CARD_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
@@ -229,6 +234,7 @@ impl DefaultStyleSheet {
                     "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
                     "window" => Some(light::HEADERBAR_SHADE_COLOR.into()),
                     "popover" => Some(light::POPOVER_SHADE_COLOR.into()),
+                    "sidebar" => Some(light::SIDEBAR_SHADE_COLOR.into()),
                     _ => None,
                 })
                 .next()
@@ -253,6 +259,7 @@ impl DefaultStyleSheet {
                         "window" => Some(light::WINDOW_FG_COLOR.into()),
                         "popover" => Some(light::POPOVER_FG_COLOR.into()),
                         "headerbar" => Some(light::HEADERBAR_FG_COLOR.into()),
+                        "sidebar" => Some(light::SIDEBAR_FG_COLOR.into()),
                         "card" => Some(light::CARD_FG_COLOR.into()),
                         "view" => Some(light::VIEW_FG_COLOR.into()),
                         "warning" => Some(light::WARNING_FG_COLOR.into()),
@@ -293,6 +300,7 @@ impl DefaultStyleSheet {
     }
     fn background(&self, idents: &Identifiers) -> Option<Color> {
         let mut identities = idents.identities();
+
         identities
             .next()
             .and_then(|identity| match self {
@@ -324,6 +332,7 @@ impl DefaultStyleSheet {
                         "card" => Some(light::CARD_BG_COLOR),
                         "window" => Some(light::WINDOW_BG_COLOR),
                         "popover" => Some(light::POPOVER_BG_COLOR),
+                        "sidebar" => Some(light::SIDEBAR_BG_COLOR),
                         // "shade" | "separator" => Some("#12000000"),
                         _ => None,
                     })
@@ -364,7 +373,7 @@ impl Theme<DivStyle> for DefaultStyleSheet {
         }
         if let Some(identity) = idents.identities().next() {
             if identity.classes().contains("frame") {
-                if identity.classes().contains("window") {
+                if identity.classes().matches(&["window", "sidebar"]) {
                     div.border_width = 2.;
                 } else {
                     div.border_width = 1.;

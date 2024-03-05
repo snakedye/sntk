@@ -21,9 +21,6 @@ pub struct Element<W> {
     element: String,
 }
 
-#[derive(Debug)]
-pub struct ElementWrapError;
-
 impl<W: Themeable> Element<W> {
     pub fn new<S: Into<String>>(widget: W, element: S) -> Self {
         Self {

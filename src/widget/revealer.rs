@@ -10,7 +10,6 @@ use super::*;
 const DURATION: u32 = 500;
 
 pub struct Revealer<W, L> {
-    running: Arc<AtomicBool>,
     orientation: Orientation,
     widget: Layer<SizeLock<W>>,
     animation: Option<Animation>,
@@ -18,7 +17,6 @@ pub struct Revealer<W, L> {
 }
 
 struct SizeLock<W> {
-    running: Arc<AtomicBool>,
     widget: W,
 }
 
@@ -67,31 +65,30 @@ impl Animation {
 }
 
 impl<W, L> Revealer<W, L> {
-    pub fn new<T>(lens: L, widget: W) -> Self
+    fn new<T>(orientation: Orientation, lens: L, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
-        let running = Arc::new(AtomicBool::new(false));
         Self {
-            orientation: Default::default(),
-            running: running.clone(),
-            widget: Layer::new(SizeLock {
-                widget,
-                running: running,
-            }),
+            orientation,
+            widget: Layer::new(SizeLock { widget }),
             animation: None,
             lens: Memoize::new(lens),
         }
     }
 
-    pub fn vertical(mut self) -> Self {
-        self.orientation = Orientation::Vertical;
-        self
+    pub fn horizontal<T>(lens: L, widget: W) -> Self
+    where
+        L: LensRef<T, RevealerState>,
+    {
+        Revealer::new(Orientation::Horizontal, lens, widget)
     }
 
-    pub fn horizontal(mut self) -> Self {
-        self.orientation = Orientation::Horizontal;
-        self
+    pub fn vertical<T>(lens: L, widget: W) -> Self
+    where
+        L: LensRef<T, RevealerState>,
+    {
+        Revealer::new(Orientation::Vertical, lens, widget)
     }
 }
 
@@ -100,21 +97,10 @@ where
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        // println!("running: {}", self.running.load(std::sync::atomic::Ordering::Relaxed));
         self.widget.event(event, cx, data)
-            | self
-                .running
-                .load(std::sync::atomic::Ordering::Relaxed)
-                .then_some(ChangeFlags::ANIMATE)
-                .unwrap_or_default()
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.widget.update(cx, data)
-            | self
-                .running
-                .load(std::sync::atomic::Ordering::Relaxed)
-                .then_some(ChangeFlags::ANIMATE)
-                .unwrap_or_default()
     }
     fn lifecycle(
         &mut self,
@@ -124,11 +110,6 @@ where
         data: &T,
     ) -> ChangeFlags {
         self.widget.lifecycle(event, idents, cx, data)
-            | self
-                .running
-                .load(std::sync::atomic::Ordering::Relaxed)
-                .then_some(ChangeFlags::ANIMATE)
-                .unwrap_or_default()
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx);
@@ -154,9 +135,6 @@ where
                     | ChangeFlags::PAINT
                     | ChangeFlags::LAYOUT
                     | self.widget.event(event, cx, data);
-            } else {
-                self.running
-                    .store(false, std::sync::atomic::Ordering::Relaxed);
             }
         }
 
@@ -166,8 +144,6 @@ where
         self.lens
             .with(data, |_state| {
                 self.animation = Some(Animation::new(DURATION));
-                self.running
-                    .store(true, std::sync::atomic::Ordering::Relaxed);
                 ChangeFlags::ANIMATE | ChangeFlags::PAINT | ChangeFlags::LAYOUT
             })
             .unwrap_or_default()

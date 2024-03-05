@@ -24,6 +24,7 @@ pub use {
     class::Class,
     debug::*,
     div::*,
+    element::Element,
     layer::Layer,
     progress::*,
     radio::*,
@@ -145,9 +146,12 @@ pub trait WidgetBuilder<T>: Sized {
     }
 
     // /// Creates a [`Button`] from the current widget.
-    // fn element(self, element: &str) -> Element<Self> where Self: Themeable {
-    //     Element::new(self, element.to_owned())
-    // }
+    fn element(self, element: &str) -> Element<Self>
+    where
+        Self: Themeable,
+    {
+        Element::new(self, element.to_owned())
+    }
 
     /// Creates a [`Button`] from the current widget.
     fn button(self) -> Pod<Button<Self>> {

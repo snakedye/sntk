@@ -70,7 +70,7 @@ pub(crate) fn path(mut pb: PathBuilder, rect: Rect, radii: [f32; 4]) -> Option<P
 
     let mut cursor = Point::new(x, y);
 
-    let [tl, tr, br, bl] = radii;
+    let [tl, tr, br, bl] = radii.map(|r| r.min(rect.w).min(rect.h));
 
     // Positioning the cursor
     cursor.y += tl;

@@ -229,6 +229,8 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
         }
+
+        toplevel.callback_queue.request_commit();
     }
     fn pointer(
         &mut self,
@@ -336,6 +338,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
         }
+        toplevel.toplevel_state.callback_queue.request_commit();
     }
     fn paint(
         &mut self,
@@ -369,12 +372,13 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if !scene.is_dirty() {
             return;
         }
+
         match cx.pool.create_buffer(
             (w + 2 * WINDOW_PADDING) as i32,
             (w + 2 * WINDOW_PADDING) as i32 * 4,
             (h + 2 * WINDOW_PADDING) as i32,
             &toplevel.surface_state.surface_id(),
-            vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
+            vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Argb8888,
         ) {
             Ok((_, wl_buffer, buf)) => {
                 let pixmap =
