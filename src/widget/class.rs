@@ -69,14 +69,14 @@ where
                 .lifecycle(event, &idents.push_class(&self.class), cx, data)
         } else {
             let id = self.widget.id();
-            if let LifeCycle::Style = event {
-                if let Some(style) = data
-                    .get_theme()
-                    .get_style(&idents.push_class(&self.class).push_id(id))
-                {
-                    self.widget.style(style);
-                }
+            // if let LifeCycle::Style = event {
+            if let Some(style) = data
+                .get_theme()
+                .get_style(&idents.push_class(&self.class).push_id(id))
+            {
+                self.widget.style(style);
             }
+            // }
 
             self.widget.lifecycle(
                 event,

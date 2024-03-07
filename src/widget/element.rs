@@ -64,13 +64,11 @@ where
                 .lifecycle(event, &idents.push_element(&self.element), cx, data)
         } else {
             let id = self.widget.id();
-            if let LifeCycle::Style = event {
-                if let Some(style) = data
-                    .get_theme()
-                    .get_style(&idents.push_element(&self.element).push_id(id))
-                {
-                    self.widget.style(style);
-                }
+            if let Some(style) = data
+                .get_theme()
+                .get_style(&idents.push_element(&self.element).push_id(id))
+            {
+                self.widget.style(style);
             }
             self.widget.lifecycle(
                 event,

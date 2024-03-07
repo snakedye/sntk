@@ -75,20 +75,18 @@ where
         _cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        if let LifeCycle::Style = event {
-            self.lens.with(data, |_| ());
-            let class = if self.lens.cache() {
-                "selected"
-            } else {
-                "unselected"
-            };
-            if let Some(style) = data
-                .get_theme()
-                .get_style(&idents.push_class(class).push_id(self.id()))
-            {
-                self.style(style);
-                return ChangeFlags::PAINT;
-            }
+        self.lens.with(data, |_| ());
+        let class = if self.lens.cache() {
+            "selected"
+        } else {
+            "unselected"
+        };
+        if let Some(style) = data
+            .get_theme()
+            .get_style(&idents.push_class(class).push_id(self.id()))
+        {
+            self.style(style);
+            return ChangeFlags::PAINT;
         }
         ChangeFlags::empty()
     }

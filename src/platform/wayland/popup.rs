@@ -141,19 +141,13 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         let size = Size::new(w.max(0) as u32, h.max(0) as u32);
 
-        let mut flags;
+        let flags;
 
         if let ConfigureKind::Initial = configure.kind {
             self.size = size;
             flags = self.lifecycle(
                 sntk_core::LifeCycle::WidgetAdded,
                 ChangeFlags::LAYOUT | ChangeFlags::PAINT,
-                &mut context,
-                &mut cx.data,
-            );
-            flags |= self.lifecycle(
-                sntk_core::LifeCycle::Style,
-                ChangeFlags::empty(),
                 &mut context,
                 &mut cx.data,
             );
@@ -270,7 +264,6 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
 
                 if popup.surface_state.wl_buffer.borrow().as_ref() == Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
-                    popup.surface_state.attach(Some(wl_buffer), 0, 0);
                 } else {
                     self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
@@ -281,7 +274,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                 }
 
                 popup.surface_state.attach(Some(wl_buffer), 0, 0);
-                popup.wl_surface().commit();
+                popup.callback_queue.request_commit();
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
@@ -319,7 +312,8 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         );
 
         if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, popup)
+            self.paint(cx, popup);
+            popup.callback_queue.request_commit();
         }
         if flags.contains(ChangeFlags::ANIMATE) {
             popup.callback_queue.request_frame()

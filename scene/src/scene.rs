@@ -276,6 +276,14 @@ impl<'a, T> SceneBuilder<'a, T> {
     }
 }
 
+impl<T> Deref for SceneBuilder<'_, T> {
+    type Target = Scene<T>;
+
+    fn deref(&self) -> &Self::Target {
+        self.scene
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

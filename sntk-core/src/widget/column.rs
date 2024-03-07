@@ -1,5 +1,3 @@
-use crate::style::identity::Ident;
-
 use super::*;
 
 /// Represents a vertical column layout with left and right content.
@@ -35,17 +33,6 @@ impl<A, B> Column<A, B> {
             len: self.len + 1,
             left: Pod::new(self),
             right: Pod::new(right),
-            x_offset: 0.,
-        }
-    }
-    /// Adds a new column.
-    pub fn rev_column<C>(mut self, left: C) -> Column<C, Self> {
-        self.wrap = true;
-        Column {
-            wrap: false,
-            len: self.len + 1,
-            left: Pod::new(left),
-            right: Pod::new(self),
             x_offset: 0.,
         }
     }

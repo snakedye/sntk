@@ -189,18 +189,12 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let size = Size::new(w, h);
 
-        let mut flags;
+        let flags;
 
         if configure.new_size.0.zip(configure.new_size.1).is_none() {
             self.size = size;
             flags = self.lifecycle(
                 sntk_core::LifeCycle::WidgetAdded,
-                ChangeFlags::LAYOUT | ChangeFlags::PAINT,
-                &mut context,
-                &mut cx.data,
-            );
-            flags |= self.lifecycle(
-                sntk_core::LifeCycle::Style,
                 ChangeFlags::LAYOUT | ChangeFlags::PAINT,
                 &mut context,
                 &mut cx.data,
@@ -223,14 +217,13 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         }
 
         if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, toplevel)
+            self.paint(cx, toplevel);
+            toplevel.callback_queue.request_commit();
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
         }
-
-        toplevel.callback_queue.request_commit();
     }
     fn pointer(
         &mut self,
@@ -333,12 +326,12 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         );
 
         if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, toplevel)
+            self.paint(cx, toplevel);
+            toplevel.callback_queue.request_commit();
         }
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
         }
-        toplevel.toplevel_state.callback_queue.request_commit();
     }
     fn paint(
         &mut self,
@@ -378,7 +371,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             (w + 2 * WINDOW_PADDING) as i32 * 4,
             (h + 2 * WINDOW_PADDING) as i32,
             &toplevel.surface_state.surface_id(),
-            vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Argb8888,
+            vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buffer, buf)) => {
                 let pixmap =
@@ -386,11 +379,10 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                         .unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                self.scene.clear(&mut canvas);
-
                 if toplevel.surface_state.wl_buffer.borrow().as_ref() != Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
                 } else {
+                    self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
                 }
 
@@ -402,7 +394,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                     .xdg_window
                     .set_window_geometry(WINDOW_PADDING, WINDOW_PADDING, w, h);
                 toplevel.surface_state.attach(Some(wl_buffer), 0, 0);
-                toplevel.toplevel_state.callback_queue.request_commit();
+                toplevel.callback_queue.request_commit();
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
@@ -441,11 +433,11 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         );
 
         if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, toplevel)
+            self.paint(cx, toplevel);
+            toplevel.callback_queue.request_commit()
         }
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
         }
-        toplevel.callback_queue.request_commit()
     }
 }

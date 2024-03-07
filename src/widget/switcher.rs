@@ -26,6 +26,7 @@ where
     L: LensRef<T, bool>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+        // Find a way trigger update at the beginning to map the correct surface
         self.lens
             .cache()
             .then(|| self.widget.event(event, cx, data))
@@ -53,6 +54,7 @@ where
         data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::WidgetAdded = event {
+            self.lens.with(data, |_| ());
             self.widget.lifecycle(event, idents, cx, data)
         } else {
             self.lens

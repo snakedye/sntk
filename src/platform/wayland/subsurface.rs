@@ -1,6 +1,9 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, io::Write, rc::Rc};
 
-use renderer::{tiny_skia::PixmapMut, Canvas};
+use renderer::{
+    tiny_skia::{PixmapMut, PixmapRef},
+    Canvas,
+};
 use sntk_core::{
     context::Context,
     platform::PlatformHandle,
@@ -12,6 +15,7 @@ use sntk_core::{
 
 use scene::{
     alloc::Alloc,
+    id::Id,
     rect::{Point, Size},
     Scene,
 };
@@ -115,7 +119,7 @@ impl<T> Subsurface<T> {
         if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
-            self.size = self.widget.layout(&bc, cx).to_int();
+            self.widget.layout(&bc, cx).to_int();
         }
         flags
     }
@@ -133,7 +137,7 @@ impl<T> Subsurface<T> {
         if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
-            self.size = self.widget.layout(&bc, cx).to_int();
+            self.widget.layout(&bc, cx).to_int();
         }
         flags
     }
@@ -178,12 +182,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 &mut context,
                 &mut cx.data,
             );
-            flags |= self.lifecycle(
-                sntk_core::LifeCycle::Style,
-                ChangeFlags::empty(),
-                &mut context,
-                &mut cx.data,
-            );
         };
 
         if configure.new_size.is_none() {
@@ -194,9 +192,10 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             self.paint(cx, subsurface)
         }
         // TO-DO: Properly implement animation
-        // if flags.contains(ChangeFlags::ANIMATE) {
-        //     subsurface.callback_queue.request_frame()
-        // }
+        if flags.contains(ChangeFlags::ANIMATE) {
+            subsurface.callback_queue.request_frame()
+        }
+        subsurface.callback_queue.request_commit();
     }
     fn paint(
         &mut self,
@@ -218,6 +217,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             subsurface.wl_surface().commit();
             return;
         } else if !scene.is_dirty() && subsurface.surface_state.wl_buffer.borrow().is_some() {
+            subsurface.wl_surface().commit();
             return;
         }
 
@@ -226,17 +226,16 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             w as i32 * 4,
             h as i32,
             &subsurface.surface_state.surface_id(),
-            vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Argb8888,
+            vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buffer, buf)) => {
                 let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
 
-                self.scene.clear(&mut canvas);
-
                 if subsurface.surface_state.wl_buffer.borrow().as_ref() != Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
                 } else {
+                    self.scene.clear(&mut canvas);
                     self.scene.paint(&mut canvas);
                 }
 
@@ -255,8 +254,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                     self.paint(cx, subsurface);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    // println!("{:?}", err);
-                    // subsurface.wl_subsurface.set_desync();
                     subsurface.callback_queue.request_paint(); // Request a new frame event.
                 }
                 _ => {}
@@ -340,7 +337,11 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         delay: u32,
     ) {
-        subsurface.wl_subsurface.set_desync();
+        if delay > 0 {
+            subsurface.wl_subsurface.set_desync();
+        } else {
+            subsurface.wl_subsurface.set_sync();
+        }
 
         let handle = SntkSubsurfaceHandle {
             subsurface,
@@ -360,7 +361,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         );
 
         if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, subsurface)
+            self.paint(cx, subsurface);
         }
         if flags.contains(ChangeFlags::ANIMATE) {
             subsurface.callback_queue.request_frame()

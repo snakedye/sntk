@@ -35,17 +35,6 @@ impl<A, B> Row<A, B> {
             y_offset: 0.,
         }
     }
-    /// Adds a new row.
-    pub fn rev_row<C>(mut self, top: C) -> Row<C, Self> {
-        self.wrap = true;
-        Row {
-            len: self.len + 1,
-            wrap: false,
-            top: Pod::new(top),
-            bottom: Pod::new(self),
-            y_offset: 0.,
-        }
-    }
 }
 
 impl<T, A, B> Widget<T> for Row<A, B>

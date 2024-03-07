@@ -98,13 +98,11 @@ where
     ) -> ChangeFlags {
         let id = self.id();
         let class = pointer_to_class(&self.pointer);
-        if let LifeCycle::Style = event {
-            if let Some(style) = data
-                .get_theme()
-                .get_style(&idents.push_class(class).push_id(id))
-            {
-                self.style(style);
-            }
+        if let Some(style) = data
+            .get_theme()
+            .get_style(&idents.push_class(class).push_id(id))
+        {
+            self.style(style);
         }
 
         self.widget.lifecycle(

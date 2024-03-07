@@ -2,8 +2,8 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle, Unit::*,
-        WidgetBuilder, Window,
+        Class, DivStyle, Headerbar, Label, Layer, Revealer, RevealerState, Separator, Toggle,
+        Unit::*, WidgetBuilder, Window,
     },
 };
 use sntk_core::{
@@ -51,18 +51,23 @@ fn content() -> impl Widget<AppState> {
 }
 
 fn revealer() -> impl Widget<AppState> {
+    // Layer::new(
     Revealer::vertical(
         |state: &AppState| state.0,
         Revealer::horizontal(
             |state: &AppState| state.0,
             Label::new(|state: &AppState| format!("{:?}", state.0))
-                .div(DivStyle::default().background("#D0D9EB"))
                 .min_size()
-                .with_height(Absolute(50.)),
+                .div(
+                    DivStyle::default()
+                        .background("#D0D9EB")
+                        .border(" #169873")
+                        .border_width(2.),
+                )
+                .wrap(),
         )
         .wrap(),
     )
-    .div(DivStyle::default().background("#EBDD60"))
     .max_size()
     .align(sntk::widget::Alignment::Start)
     .with_height(Absolute(100.))
@@ -96,7 +101,7 @@ fn window() -> impl Widget<AppState> {
 }
 
 fn main() {
-    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Revealed));
+    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Hidden));
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))

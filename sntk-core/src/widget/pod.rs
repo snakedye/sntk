@@ -80,7 +80,11 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.flags |= self.widget.lifecycle(event, idents, cx, data);
+        if let LifeCycle::WidgetAdded = event {
+            self.flags |= self.widget.lifecycle(event, idents, cx, data);
+        } else if self.flags.contains(ChangeFlags::STYLE) {
+            self.flags |= self.widget.lifecycle(event, idents, cx, data);
+        }
         self.flags
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
