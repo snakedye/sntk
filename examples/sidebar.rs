@@ -46,20 +46,6 @@ impl LensMut<AppState, bool> for ToggleLens {
     }
 }
 
-fn content() -> impl Widget<AppState> {
-    // revealer().row(toggle().min_size())
-}
-
-// fn revealer() -> impl Widget<AppState> {
-//     Revealer::horizontal(
-//         |state: &AppState| state.0,
-//         sidebar()
-//     )
-//     // .fixed_size()
-//     // .align(sntk::widget::Alignment::Start)
-//     // .with_width(Percent(30.))
-// }
-
 fn toggle() -> impl Widget<AppState> {
     Toggle::new(ToggleLens)
         .fixed_size()

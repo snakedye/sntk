@@ -66,7 +66,7 @@ fn button(view: View) -> impl Widget<ViewManager> {
         .padding([5.; 4])
         .min_size()
         .div(DivStyle::default().background((0, 0, 0, 0.1)))
-        .on_left_click(move |_, _, man: &mut ViewManager| {
+        .on_left_click(move |man: &mut ViewManager, _, _| {
             man.0 = view;
         })
 }

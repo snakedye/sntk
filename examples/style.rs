@@ -28,7 +28,7 @@ fn content() -> impl Widget<Demo> {
         .button()
         .class("flat")
         .class("pill")
-        .on_left_click(|cx, serial, _| {
+        .on_left_click(|_, cx, serial| {
             let mut builder = sntk_core::platform::Popup::default();
             builder.grab = Some(serial);
             builder.size = Some(Size::new(200, 200));
@@ -44,7 +44,7 @@ fn content() -> impl Widget<Demo> {
                 .padding([10.; 4])
                 .button()
                 .class("success")
-                .on_left_click(|cx, _, _| {
+                .on_left_click(|_, cx, _| {
                     cx.platform().spawn_window(
                         &sntk_core::platform::Toplevel::default(),
                         Box::new(window()),
@@ -62,7 +62,7 @@ fn content() -> impl Widget<Demo> {
                 .button()
                 // .class("raised")
                 .class("destructive-action")
-                .on_left_click(|cx, _, _| cx.platform().close())
+                .on_left_click(|_, cx, _| cx.platform().close())
                 .min_size(),
         )
         .min_size()
