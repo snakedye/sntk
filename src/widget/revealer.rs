@@ -153,7 +153,7 @@ where
                 | ChangeFlags::LAYOUT
                 | self.widget.event(event, cx, data);
         } else if !self.configured {
-            if let Event::Animate { delay } = event {
+            if let Event::Animate { delay: _ } = event {
                 self.configured = true;
                 return ChangeFlags::PAINT
                     | ChangeFlags::LAYOUT
@@ -180,7 +180,7 @@ where
         data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::WidgetAdded = event {
-            self.lens.with(data, |state| {});
+            self.lens.with(data, |_state| {});
         }
         self.widget.lifecycle(event, idents, cx, data)
     }

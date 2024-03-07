@@ -1,4 +1,4 @@
-use std::sync::{atomic::AtomicBool, mpsc, Arc};
+use std::sync::{atomic::AtomicBool, Arc};
 
 use vanilla::event::SubsurfaceConfigure;
 
@@ -92,12 +92,12 @@ where
         match event {
             Event::Animate { delay } => {
                 if *delay == 0 {
-                    return ChangeFlags::READ | ChangeFlags::UPDATE;
+                    ChangeFlags::READ | ChangeFlags::UPDATE
                 } else {
-                    return ChangeFlags::PAINT | ChangeFlags::READ;
+                    ChangeFlags::PAINT | ChangeFlags::READ
                 }
             }
-            Event::Configure(_) => return ChangeFlags::PAINT | ChangeFlags::READ,
+            Event::Configure(_) => ChangeFlags::PAINT | ChangeFlags::READ,
             _ => ChangeFlags::READ,
         }
     }

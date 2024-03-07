@@ -2,7 +2,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, Headerbar, Label, Layer, Revealer, RevealerState, Separator, Toggle,
+        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle,
         Unit::*, WidgetBuilder, Window,
     },
 };

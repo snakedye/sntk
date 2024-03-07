@@ -74,7 +74,7 @@ where
     }
     fn lifecycle(
         &mut self,
-        event: &LifeCycle,
+        _event: &LifeCycle,
         idents: &Identifiers,
         _cx: &mut Context<T>,
         data: &T,

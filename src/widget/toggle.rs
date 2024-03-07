@@ -162,17 +162,15 @@ where
     }
     fn lifecycle(
         &mut self,
-        event: &LifeCycle,
+        _event: &LifeCycle,
         idents: &Identifiers,
         _cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
         self.lens.with(data, |_| ());
-        let class = self
+        let class = if self
             .lens
-            .cache()
-            .then_some("activated")
-            .unwrap_or("deactivated");
+            .cache() { "activated" } else { "deactivated" };
         if let Some(style) = data
             .get_theme()
             .get_style(&idents.push_class(class).push_id(self.id()))

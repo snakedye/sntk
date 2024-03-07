@@ -1,7 +1,7 @@
-use std::{cell::RefCell, io::Write, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
 use renderer::{
-    tiny_skia::{PixmapMut, PixmapRef},
+    tiny_skia::{PixmapMut},
     Canvas,
 };
 use sntk_core::{
@@ -15,7 +15,6 @@ use sntk_core::{
 
 use scene::{
     alloc::Alloc,
-    id::Id,
     rect::{Point, Size},
     Scene,
 };
