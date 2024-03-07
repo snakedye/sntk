@@ -6,12 +6,16 @@ use sntk_core::{
 
 use super::*;
 
+/// A widget representing a radio button, allowing users to select a single option from a set.
 pub struct Radio<L> {
+    /// Memoized lens to manage and store the boolean state indicating selection.
     lens: Memoize<L, bool>,
+    /// Visual style configuration for rendering the radio button.
     style: DivStyle,
 }
 
 impl<L> Radio<L> {
+    /// Creates a new `Radio` widget with the specified lens.
     pub fn new<T>(lens: L) -> Pod<Self>
     where
         L: Lens<T, bool>,

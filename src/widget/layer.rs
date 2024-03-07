@@ -14,9 +14,6 @@ pub struct Layer<W> {
 
     lock: Arc<AtomicBool>,
 
-    // remote: mpsc::Sender<ChangeFlags>,
-    // local: mpsc::Receiver<ChangeFlags>,
-    /// The state of the surface associated with the layer.
     pub(super) callback_queue: vanilla::shell::CallbackQueueHandle,
 }
 
@@ -24,8 +21,6 @@ struct LayerInner<W> {
     widget: W,
 
     lock: Arc<AtomicBool>,
-    // remote: mpsc::Sender<ChangeFlags>,
-    // local: mpsc::Receiver<ChangeFlags>,
 }
 
 impl<W> Layer<W> {
@@ -41,23 +36,13 @@ impl<W> Layer<W> {
     /// A new `Layer` with the specified builder function and default subsurface state.
     pub fn new(widget: W) -> Self {
         let lock = Arc::new(AtomicBool::new(false));
-        // let (send_remote, rcv_remote) = mpsc::channel();
-        // let (send_local, rcv_local) = mpsc::channel();
         Self {
             // Store the widget displayed on the subsurface.
             widget: Some(LayerInner {
                 widget,
                 lock: lock.clone(),
-                // remote: send_local,
-                // local: rcv_remote,
             }),
-
             lock,
-
-            // remote: send_remote,
-            // local: rcv_local,
-
-            // Initialize the state with the default subsurface state wrapped in an `Rc<RefCell>`.
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
         }
     }

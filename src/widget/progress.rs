@@ -3,8 +3,11 @@ use sntk_core::{style::Themeable, LensMut, LensRef, Memoize};
 
 use super::*;
 
+/// A progress indicator, such as a progress bar.
 pub struct Progress<L> {
+    /// Memoized lens to manage and store the progress value.
     pub(super) lens: Memoize<Clamp<L>, f32>,
+    /// Style configuration for rendering the progress indicator.
     style: ProgressStyle,
 }
 
@@ -28,9 +31,13 @@ where
     }
 }
 
+/// Represents he visual style configuration for a progress indicator, such as a progress bar.
 pub struct ProgressStyle {
+    /// The color representing the filled portion of the progress indicator.
     pub throught: Color,
+    /// The color representing the background of the progress indicator.
     pub background: Color,
+    /// Corner radii for the progress indicator's visual elements.
     pub radii: [Unit; 4],
 }
 

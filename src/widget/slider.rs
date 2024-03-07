@@ -6,20 +6,30 @@ use sntk_core::{Lens, MouseButton, Pointer};
 
 use super::*;
 
+/// A slider which allows users to select a value within a specified range.
 pub struct Slider<L> {
+    /// Indicates whether the slider handle is currently grabbed by the user.
     grabbed: bool,
+    /// The size of the slider widget.
     size: Cell<Size>,
+    /// The progress indicator associated with the slider, indicating the selected value.
     progress: Progress<L>,
 }
 
+/// Represents the visual style configuration for a slider widget.
 pub struct SliderStyle {
+    /// The color representing the filled portion of the slider indicating the selected value.
     pub throught: Color,
+    /// The color representing the background of the slider.
     pub background: Color,
+    /// The color of the slider handle, indicating the user-selected position.
     pub handle: Color,
+    /// Corner radii for the visual elements of the slider.
     pub radii: [Unit; 4],
 }
 
 impl<L> Slider<L> {
+    /// Create a new [`Slider`].
     pub fn new<T>(lens: L) -> Pod<Self>
     where
         L: Lens<T, f32>,

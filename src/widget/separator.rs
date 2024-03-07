@@ -2,34 +2,43 @@ use renderer::shader::{rectangle::Fill, Color};
 
 use super::*;
 
+/// A widget representing a separator, a visual element used to divide or delineate content.
 pub struct Separator {
+    /// The style configuration for rendering the separator.
     style: SeparatorStyle,
+    /// The orientation of the separator, determining its alignment (horizontal or vertical).
     orientation: Orientation,
 }
 
+/// Represents the visual style configuration for a separator widget.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SeparatorStyle {
+    /// The thickness of the separator line.
     pub thickness: u32,
+    /// The color of the separator line.
     pub color: Color,
 }
 
+/// Enum representing the orientation of a separator, determining its alignment.
 #[derive(Debug, Clone, Copy)]
 enum Orientation {
-    Line,
-    Bar,
+    /// Horizontal orientation for a separator.
+    Horizontal,
+    /// Vertical orientation for a separator.
+    Vertical,
 }
 
 impl Separator {
     pub fn line() -> Separator {
         Self {
             style: SeparatorStyle::default(),
-            orientation: Orientation::Line,
+            orientation: Orientation::Horizontal,
         }
     }
     pub fn bar() -> Separator {
         Self {
             style: SeparatorStyle::default(),
-            orientation: Orientation::Bar,
+            orientation: Orientation::Vertical,
         }
     }
 }
@@ -52,8 +61,8 @@ impl<T> Widget<T> for Separator {
 
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         match self.orientation {
-            Orientation::Bar => Size::new(self.style.thickness as f32, bc.max.h),
-            Orientation::Line => Size::new(bc.max.w, self.style.thickness as f32),
+            Orientation::Vertical => Size::new(self.style.thickness as f32, bc.max.h),
+            Orientation::Horizontal => Size::new(bc.max.w, self.style.thickness as f32),
         }
     }
     fn lifecycle(

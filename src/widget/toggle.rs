@@ -1,4 +1,3 @@
-use renderer::shader::rectangle::Fill;
 use sntk_core::{
     style::{Theme, ThemeProvider},
     Lens, Memoize,
@@ -6,21 +5,29 @@ use sntk_core::{
 
 use super::*;
 
+/// A toggle switch, allowing users to change between two states.
 pub struct Toggle<L> {
+    /// Memoized lens to manage and store the boolean state of the toggle switch.
     lens: Memoize<L, bool>,
+    /// The visual style configuration for rendering the toggle switch.
     style: ToggleStyle,
-    animation: ToggleAnimation,
+    /// Animation configuration for transitions in the toggle switch.
+    animation: Animation,
 }
 
+/// The visual style configuration for a toggle switch.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ToggleStyle {
+    /// Style configuration for the background of the toggle switch.
     pub background: DivStyle,
+    /// Padding values for the toggle switch elements.
     pub padding: [u32; 4],
+    /// Style configuration for the handle (the movable part) of the toggle switch.
     pub handle: DivStyle,
 }
 
 #[derive(Debug, Clone, Copy)]
-struct ToggleAnimation {
+struct Animation {
     step: i32,
     duration: u32,
 }
@@ -29,7 +36,7 @@ struct ToggleAnimation {
 struct HandleRenderer<'a> {
     state: bool,
     style: &'a DivStyle,
-    animation: ToggleAnimation,
+    animation: Animation,
 }
 
 impl<L> Toggle<L> {
@@ -40,7 +47,7 @@ impl<L> Toggle<L> {
         Pod::new(Self {
             style: ToggleStyle::default(),
             lens: Memoize::new(lens),
-            animation: ToggleAnimation {
+            animation: Animation {
                 step: -1,
                 duration: 150,
             },
@@ -86,7 +93,7 @@ impl<T> Widget<T> for HandleRenderer<'_> {
     }
 }
 
-impl ToggleAnimation {
+impl Animation {
     fn forward(&mut self, step: u32) -> f32 {
         if self.step <= 1 {
             self.step += 1;

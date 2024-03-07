@@ -3,12 +3,16 @@ use vanilla::shell::Command;
 
 use super::*;
 
+/// A switcher which toggles the visibility or state of its underlying content.
 pub struct Switcher<L, W> {
+    /// Memoized lens to manage and store the boolean state indicating visibility or toggled state.
     lens: Memoize<L, bool>,
+    /// The underlying widget whose visibility or state is controlled by the switcher.
     widget: Layer<W>,
 }
 
 impl<L, W> Switcher<L, W> {
+    /// Creates a new `Switcher` widget with the specified lens and underlying widget.
     pub fn new<T>(lens: L, widget: W) -> Self
     where
         L: LensRef<T, bool>,

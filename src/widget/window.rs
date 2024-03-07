@@ -4,13 +4,19 @@ use sntk_core::{ChangeFlags, WindowState};
 
 use super::*;
 
+/// A window which may have a tiled or non-tiled layout.
 pub struct Window<W> {
+    /// Indicates whether the window is tiled (true) or not (false).
     tiled: bool,
+    /// The underlying widget contained within the window.
     widget: W,
 }
 
+/// A header bar, typically placed at the top of a window.
 pub struct Headerbar<W> {
+    /// The underlying widget contained within the header bar.
     widget: W,
+    /// Cell containing the 2D offset vector used for positioning the header bar.
     offset: Cell<Vec2D>,
 }
 

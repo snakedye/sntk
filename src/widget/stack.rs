@@ -1,7 +1,11 @@
 use super::*;
 
+/// A generic container widget representing a stack, where one widget is positioned
+/// above another, creating a visual stacking effect.
 pub struct Stack<A, B> {
+    /// The widget positioned below in the stack.
     below: A,
+    /// The widget positioned above in the stack.
     above: B,
 }
 
