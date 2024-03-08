@@ -337,9 +337,9 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         delay: u32,
     ) {
         if delay > 0 {
-            subsurface.wl_subsurface.set_desync();
-        } else {
             subsurface.wl_subsurface.set_sync();
+        } else {
+            subsurface.wl_subsurface.set_desync();
         }
 
         let handle = SntkSubsurfaceHandle {
