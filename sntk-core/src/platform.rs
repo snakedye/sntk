@@ -76,6 +76,7 @@ pub trait PlatformHandle<T> {
 
     /// Hide the content of the window.
     fn hide(&self);
+    fn set_cursor(&self, cursor: &str);
     /// Maximize the window.
     /// Create a new window with the specified parameters and widget.
     ///
@@ -107,6 +108,14 @@ impl<T> PlatformHandle<T> for ShellType<'_, T> {
             Self::Popup(t) => t.hide(),
             Self::Toplevel(t) => t.hide(),
             Self::Subsurface(t) => t.hide(),
+        }
+    }
+
+    fn set_cursor(&self, cursor: &str) {
+        match self {
+            Self::Popup(t) => t.set_cursor(cursor),
+            Self::Toplevel(t) => t.set_cursor(cursor),
+            Self::Subsurface(t) => t.set_cursor(cursor),
         }
     }
 }

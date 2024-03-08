@@ -125,7 +125,7 @@ pub trait WidgetBuilder<T>: Sized {
     /// Defines behavior on a left-click event.
     fn on_left_click<F>(self, f: F) -> Pod<onclick::OnClick<F, Self>>
     where
-    F: FnMut(&mut T, &mut Context<T>, u32),
+        F: FnMut(&mut T, &mut Context<T>, u32),
     {
         Pod::new(onclick::OnClick::left_click(self, f))
     }

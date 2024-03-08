@@ -66,7 +66,7 @@ fn button() -> impl Widget<Count> {
         .on_left_click(|c: &mut Count, _, _| {
             c.0 += 1;
         })
-        .on_left_click(|c: &mut Count, _, _| {
+        .on_right_click(|c: &mut Count, _, _| {
             c.0 -= 1;
         })
         .min_size()

@@ -2,8 +2,8 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, Label, Revealer, RevealerState, Separator, Toggle, Unit::*,
-        WidgetBuilder, Window,
+        Class, DivStyle, Label, Revealer, RevealerState, Separator, Toggle, Unit::*, WidgetBuilder,
+        Window,
     },
 };
 use sntk_core::{

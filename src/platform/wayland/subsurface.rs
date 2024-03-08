@@ -1,9 +1,6 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, str::FromStr};
 
-use renderer::{
-    tiny_skia::{PixmapMut},
-    Canvas,
-};
+use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{
     context::Context,
     platform::PlatformHandle,
@@ -23,7 +20,10 @@ use vanilla::{
         subsurface::{SubsurfaceHandler, ZOrder},
         CallbackQueueWeak,
     },
-    smithay_client_toolkit::{reexports::client::Proxy, seat::pointer::PointerEventKind},
+    smithay_client_toolkit::{
+        reexports::client::Proxy,
+        seat::pointer::{CursorIcon, PointerEventKind},
+    },
     surface::SurfaceId,
 };
 
@@ -56,6 +56,15 @@ impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
         self.subsurface
             .callback_queue
             .request(vanilla::shell::Command::Unmap)
+    }
+    fn set_cursor(&self, cursor: &str) {
+        if let Ok(cursor_icon) = CursorIcon::from_str(cursor) {
+            if let Some(cursor) = self.subsurface.globals.cursor.as_ref() {
+                if let Err(err) = cursor.set_cursor(&self.subsurface.globals.conn, cursor_icon) {
+                    eprintln!("{:?}", err)
+                }
+            }
+        }
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
         super::spawn_window(
@@ -274,7 +283,16 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         let pointer: Pointer;
 
+        let handle = SntkSubsurfaceHandle {
+            subsurface,
+            adapter: &cx.adapter,
+        };
+
         match kind {
+            PointerEventKind::Enter { serial } => {
+                pointer = Pointer::Move;
+                handle.set_cursor("default")
+            }
             PointerEventKind::Motion { time: _ } => {
                 pointer = Pointer::Move;
             }
@@ -305,11 +323,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 pointer = Pointer::Move;
             }
         }
-
-        let handle = SntkSubsurfaceHandle {
-            subsurface,
-            adapter: &cx.adapter,
-        };
 
         let mut context = Context::new(
             sntk_core::platform::ShellType::Subsurface(&handle),

@@ -168,9 +168,11 @@ where
         data: &T,
     ) -> ChangeFlags {
         self.lens.with(data, |_| ());
-        let class = if self
-            .lens
-            .cache() { "activated" } else { "deactivated" };
+        let class = if self.lens.cache() {
+            "activated"
+        } else {
+            "deactivated"
+        };
         if let Some(style) = data
             .get_theme()
             .get_style(&idents.push_class(class).push_id(self.id()))

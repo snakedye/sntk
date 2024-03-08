@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use renderer::{scene::rect::Size, tiny_skia::PixmapMut, Canvas};
 use scene::{alloc::Alloc, rect::Point, Scene};
 use sntk_core::{
@@ -15,7 +17,7 @@ use vanilla::{
             client::Proxy, csd_frame::WindowState as XdgWindowState,
             protocols::xdg::shell::client::xdg_toplevel::ResizeEdge,
         },
-        seat::pointer::PointerEventKind,
+        seat::pointer::{CursorIcon, PointerEventKind},
         shell::xdg::XdgSurface,
     },
 };
@@ -45,6 +47,15 @@ impl<T> PlatformHandle<T> for SntkToplevelHandle<'_, T> {
         self.toplevel
             .callback_queue
             .request(vanilla::shell::Command::Unmap)
+    }
+    fn set_cursor(&self, cursor: &str) {
+        if let Ok(cursor_icon) = CursorIcon::from_str(cursor) {
+            if let Some(cursor) = self.toplevel.globals.cursor.as_ref() {
+                if let Err(err) = cursor.set_cursor(&self.toplevel.globals.conn, cursor_icon) {
+                    eprintln!("{:?}", err)
+                }
+            }
+        }
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
         super::spawn_window(
@@ -225,114 +236,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             toplevel.callback_queue.request_frame()
         }
     }
-    fn pointer(
-        &mut self,
-        cx: &mut WaylandContext<T>,
-        toplevel: &vanilla::shell::toplevel::TopLevelHandle,
-        pointer: vanilla::event::Pointer,
-    ) {
-        let x = pointer.position.0 as f32;
-        let y = pointer.position.1 as f32;
-        let w = self.size.w as f32;
-        let h = self.size.h as f32;
-
-        let kind = pointer.kind;
-
-        let pointer: Pointer;
-
-        match kind {
-            PointerEventKind::Motion { time: _ } => {
-                pointer = Pointer::Move;
-            }
-            PointerEventKind::Press {
-                time: _,
-                button,
-                serial,
-            } => {
-                let button = match button % 272 {
-                    0 => MouseButton::Left,
-                    1 => MouseButton::Right,
-                    2 => MouseButton::Middle,
-                    n => MouseButton::Extra(n),
-                };
-                if let MouseButton::Left = button {
-                    let padding = WINDOW_PADDING as f32;
-                    let mut edges = None;
-                    if x < padding {
-                        if y < padding {
-                            edges = Some(ResizeEdge::TopLeft);
-                        } else if y > h + padding {
-                            edges = Some(ResizeEdge::BottomLeft);
-                        } else {
-                            edges = Some(ResizeEdge::Left);
-                        }
-                    } else if x > w {
-                        if y < padding {
-                            edges = Some(ResizeEdge::TopRight);
-                        } else if y > h + padding {
-                            edges = Some(ResizeEdge::BottomRight);
-                        } else {
-                            edges = Some(ResizeEdge::Right);
-                        }
-                    } else if y < padding {
-                        edges = Some(ResizeEdge::Top);
-                    } else if y > h {
-                        edges = Some(ResizeEdge::Bottom);
-                    }
-                    if let Some(edges) = edges {
-                        toplevel.xdg_window.resize(
-                            &toplevel.globals.seat.seats().next().unwrap(),
-                            serial,
-                            edges,
-                        )
-                    }
-                }
-                pointer = Pointer::Press { serial, button }
-            }
-            PointerEventKind::Release { button, serial, .. } => {
-                let button = match button % 272 {
-                    0 => MouseButton::Left,
-                    1 => MouseButton::Right,
-                    2 => MouseButton::Middle,
-                    n => MouseButton::Extra(n),
-                };
-                pointer = Pointer::Release { serial, button }
-            }
-            PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
-            _ => {
-                pointer = Pointer::Move;
-            }
-        }
-
-        let handle = SntkToplevelHandle {
-            toplevel,
-            size: self.size,
-            adapter: &cx.adapter,
-        };
-
-        let mut context = Context::new(
-            sntk_core::platform::ShellType::Toplevel(&handle),
-            &mut cx.fonts,
-        );
-
-        let flags = self.event(
-            sntk_core::Event::Pointer(
-                Point::new(x - WINDOW_PADDING as f32, y - WINDOW_PADDING as f32),
-                pointer,
-            ),
-            ChangeFlags::empty(),
-            &mut context,
-            &mut cx.data,
-        );
-
-        if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, toplevel);
-            toplevel.callback_queue.request_commit();
-        }
-        if flags.contains(ChangeFlags::ANIMATE) {
-            toplevel.callback_queue.request_frame()
-        }
-    }
     fn paint(
         &mut self,
         cx: &mut WaylandContext<T>,
@@ -408,6 +311,119 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             },
         }
     }
+    fn pointer(
+        &mut self,
+        cx: &mut WaylandContext<T>,
+        toplevel: &vanilla::shell::toplevel::TopLevelHandle,
+        pointer: vanilla::event::Pointer,
+    ) {
+        let x = pointer.position.0 as f32;
+        let y = pointer.position.1 as f32;
+        let w = self.size.w as f32;
+        let h = self.size.h as f32;
+
+        let kind = pointer.kind;
+
+        let pointer: Pointer;
+
+        let handle = SntkToplevelHandle {
+            toplevel,
+            size: self.size,
+            adapter: &cx.adapter,
+        };
+
+        match kind {
+            PointerEventKind::Enter { serial } => {
+                pointer = Pointer::Move;
+                handle.set_cursor("default")
+            }
+            PointerEventKind::Motion { time: _ } => {
+                pointer = Pointer::Move;
+            }
+            PointerEventKind::Press {
+                time: _,
+                button,
+                serial,
+            } => {
+                let button = match button % 272 {
+                    0 => MouseButton::Left,
+                    1 => MouseButton::Right,
+                    2 => MouseButton::Middle,
+                    n => MouseButton::Extra(n),
+                };
+                if let MouseButton::Left = button {
+                    let padding = WINDOW_PADDING as f32;
+                    let mut edges = None;
+                    if x < padding {
+                        if y < padding {
+                            edges = Some(ResizeEdge::TopLeft);
+                        } else if y > h + padding {
+                            edges = Some(ResizeEdge::BottomLeft);
+                        } else {
+                            edges = Some(ResizeEdge::Left);
+                        }
+                    } else if x > w {
+                        if y < padding {
+                            edges = Some(ResizeEdge::TopRight);
+                        } else if y > h + padding {
+                            edges = Some(ResizeEdge::BottomRight);
+                        } else {
+                            edges = Some(ResizeEdge::Right);
+                        }
+                    } else if y < padding {
+                        edges = Some(ResizeEdge::Top);
+                    } else if y > h {
+                        edges = Some(ResizeEdge::Bottom);
+                    }
+                    if let Some(edges) = edges {
+                        toplevel.xdg_window.resize(
+                            &toplevel.globals.seat.seats().next().unwrap(),
+                            serial,
+                            edges,
+                        )
+                    }
+                }
+                pointer = Pointer::Press { serial, button }
+            }
+            PointerEventKind::Release { button, serial, .. } => {
+                let button = match button % 272 {
+                    0 => MouseButton::Left,
+                    1 => MouseButton::Right,
+                    2 => MouseButton::Middle,
+                    n => MouseButton::Extra(n),
+                };
+                pointer = Pointer::Release { serial, button }
+            }
+            PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
+            _ => {
+                pointer = Pointer::Move;
+            }
+        }
+
+        let mut context = Context::new(
+            sntk_core::platform::ShellType::Toplevel(&handle),
+            &mut cx.fonts,
+        );
+
+        let flags = self.event(
+            sntk_core::Event::Pointer(
+                Point::new(x - WINDOW_PADDING as f32, y - WINDOW_PADDING as f32),
+                pointer,
+            ),
+            ChangeFlags::empty(),
+            &mut context,
+            &mut cx.data,
+        );
+
+        if flags.contains(ChangeFlags::PAINT) {
+            self.paint(cx, toplevel);
+            toplevel.callback_queue.request_commit();
+        }
+        if flags.contains(ChangeFlags::ANIMATE) {
+            toplevel.callback_queue.request_frame()
+        }
+    }
+
     fn frame(
         &mut self,
         cx: &mut WaylandContext<T>,

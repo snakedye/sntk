@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use renderer::{scene::rect::Size, tiny_skia::PixmapMut, Canvas};
 use scene::{alloc::Alloc, rect::Point, Scene};
 use sntk_core::{
@@ -11,7 +13,9 @@ use sntk_core::{
 use vanilla::{
     shell::popup::PopupHandler,
     smithay_client_toolkit::{
-        reexports::client::Proxy, seat::pointer::PointerEventKind, shell::xdg::popup::ConfigureKind,
+        reexports::client::Proxy,
+        seat::pointer::{CursorIcon, PointerEventKind},
+        shell::xdg::popup::ConfigureKind,
     },
 };
 
@@ -37,6 +41,15 @@ impl<T> PlatformHandle<T> for SntkPopupHandle<'_, T> {
         self.popup
             .callback_queue
             .request(vanilla::shell::Command::Unmap)
+    }
+    fn set_cursor(&self, cursor: &str) {
+        if let Ok(cursor_icon) = CursorIcon::from_str(cursor) {
+            if let Some(cursor) = self.popup.globals.cursor.as_ref() {
+                cursor
+                    .set_cursor(&self.popup.globals.conn, cursor_icon)
+                    .unwrap()
+            }
+        }
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
         super::spawn_window(
@@ -179,7 +192,16 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         let pointer: Pointer;
 
+        let handle = SntkPopupHandle {
+            popup,
+            adapter: &cx.adapter,
+        };
+
         match kind {
+            PointerEventKind::Enter { serial } => {
+                pointer = Pointer::Move;
+                handle.set_cursor("default")
+            }
             PointerEventKind::Motion { time: _ } => {
                 pointer = Pointer::Move;
             }
@@ -210,11 +232,6 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                 pointer = Pointer::Move;
             }
         }
-
-        let handle = SntkPopupHandle {
-            popup,
-            adapter: &cx.adapter,
-        };
 
         let mut context = Context::new(
             sntk_core::platform::ShellType::Popup(&handle),

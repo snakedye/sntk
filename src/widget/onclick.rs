@@ -46,7 +46,7 @@ impl<T, F, W> Widget<T> for OnClick<F, W>
 where
     W: Widget<T>,
     F: FnMut(&mut T, &mut Context<T>, u32),
-    {
+{
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let mut flags = ChangeFlags::empty();
         if let Event::Pointer(_, sntk_core::Pointer::Press { serial, button }) = event {
