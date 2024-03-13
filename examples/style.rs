@@ -78,7 +78,7 @@ fn popup() -> impl Widget<Demo> {
 }
 
 fn separator() -> impl Widget<Demo> {
-    Class::new(Separator::line(), "")
+    Class::new(Separator::line(), "headerbar")
 }
 
 fn list_item(text: &'static str) -> impl Widget<Demo> {
@@ -104,7 +104,7 @@ fn header() -> impl Widget<Demo> {
             .with_height(sntk::widget::Unit::Absolute(50.))
             .div(DivStyle::default())
             .class("headerbar")
-            .row(separator()),
+            .row(separator().max_size().with_height(Absolute(1.))),
     )
 }
 

@@ -151,6 +151,10 @@ impl Identifiers<'_> {
     pub fn identities(&self) -> IdentityIter {
         IdentityIter(self.iter())
     }
+    /// Create a [`ClassIter`].
+    pub fn classes(&self) -> ClassIter {
+        ClassIter(self.iter())
+    }
 }
 
 #[cfg(test)]

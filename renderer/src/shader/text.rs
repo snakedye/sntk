@@ -3,7 +3,7 @@ use std::rc::{Rc, Weak};
 
 use cosmic_text::{Buffer, FontSystem, SwashCache};
 use scene::shader::Shader;
-use tiny_skia::{Color, Path, PathBuilder};
+use tiny_skia::{Color, Paint, Path, PathBuilder};
 
 use crate::Canvas;
 
@@ -124,9 +124,15 @@ impl Shader<Canvas<'_>> for TextBuffer {
                     .get_commands(glyph.cache_key)
                     .expect("Failed to find the glyph!");
                 if let Some(path) = command_to_path(pb, buf.metrics().line_height, commands) {
-                    canvas.fill_hq_path(
+                    let paint = Paint {
+                        shader: tiny_skia::Shader::SolidColor(self.color.unwrap()),
+                        blend_mode: tiny_skia::BlendMode::SourceOver,
+                        anti_alias: true,
+                        force_hq_pipeline: true,
+                    };
+                    canvas.fill_path(
                         path,
-                        tiny_skia::Shader::SolidColor(self.color.unwrap()),
+                        paint,
                         tiny_skia::Transform::from_translate(glyph.x as f32, glyph.y as f32),
                     );
                 }

@@ -73,6 +73,7 @@ where
                 | self.bottom.lifecycle(event, idents, cx, data)
         }
     }
+    #[inline]
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let ref_height = bc.max.h / self.len as f32;
 

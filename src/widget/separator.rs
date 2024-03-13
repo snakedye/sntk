@@ -6,39 +6,25 @@ use super::*;
 pub struct Separator {
     /// The style configuration for rendering the separator.
     style: SeparatorStyle,
-    /// The orientation of the separator, determining its alignment (horizontal or vertical).
-    orientation: Orientation,
 }
 
 /// Represents the visual style configuration for a separator widget.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SeparatorStyle {
-    /// The thickness of the separator line.
-    pub thickness: u32,
+#[derive(Debug, Clone, Copy)]
+pub enum SeparatorStyle {
     /// The color of the separator line.
-    pub color: Color,
+    Color(Color),
 }
 
-/// Enum representing the orientation of a separator, determining its alignment.
-#[derive(Debug, Clone, Copy)]
-enum Orientation {
-    /// Horizontal orientation for a separator.
-    Horizontal,
-    /// Vertical orientation for a separator.
-    Vertical,
+impl Default for SeparatorStyle {
+    fn default() -> Self {
+        Self::Color(Color::default())
+    }
 }
 
 impl Separator {
-    pub fn line() -> Separator {
+    pub fn new() -> Separator {
         Self {
             style: SeparatorStyle::default(),
-            orientation: Orientation::Horizontal,
-        }
-    }
-    pub fn bar() -> Separator {
-        Self {
-            style: SeparatorStyle::default(),
-            orientation: Orientation::Vertical,
         }
     }
 }
@@ -60,10 +46,7 @@ impl<T> Widget<T> for Separator {
     }
 
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
-        match self.orientation {
-            Orientation::Vertical => Size::new(self.style.thickness as f32, bc.max.h),
-            Orientation::Horizontal => Size::new(bc.max.w, self.style.thickness as f32),
-        }
+        bc.max
     }
     fn lifecycle(
         &mut self,
@@ -75,6 +58,10 @@ impl<T> Widget<T> for Separator {
         ChangeFlags::empty()
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.push(*rect, Fill::default().color(self.style.color).into());
+        match self.style {
+            SeparatorStyle::Color(color) => {
+                scene.push(*rect, Fill::default().color(color).into());
+            }
+        }
     }
 }

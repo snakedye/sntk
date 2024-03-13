@@ -1,41 +1,41 @@
 use renderer::{
     scene::shader::Shader as SceneShader,
     shader::{rectangle, ClearShader, TextBuffer},
+    tiny_skia::Transform,
     Canvas,
 };
 
 /// [`SceneShader`] used to paint the [`scene::Scene`].
 #[derive(PartialEq, Clone, Debug)]
 pub enum Shader {
-    Quad(rectangle::Fill),
-    QuadFrame(rectangle::Border),
+    Quad {
+        transform: Transform,
+        shader: rectangle::Fill,
+    },
+    QuadFrame {
+        transform: Transform,
+        shader: rectangle::Border,
+    },
     Text(TextBuffer),
-    Fn(Function),
     Empty,
     Clear,
 }
 
-#[derive(PartialEq, Clone, Debug)]
-pub struct Function(fn(&mut Canvas, renderer::scene::rect::Rect));
-
-impl<'a> SceneShader<Canvas<'a>> for Function {
-    fn is_opaque(&self) -> bool {
-        false
-    }
-    fn paint(&self, canvas: &mut Canvas<'a>, rect: renderer::scene::rect::Rect) {
-        (self.0)(canvas, rect)
-    }
-}
-
 impl From<rectangle::Fill> for Shader {
     fn from(rectangle: rectangle::Fill) -> Self {
-        Shader::Quad(rectangle)
+        Shader::Quad {
+            transform: Transform::identity(),
+            shader: rectangle,
+        }
     }
 }
 
 impl From<rectangle::Border> for Shader {
     fn from(border: rectangle::Border) -> Self {
-        Shader::QuadFrame(border)
+        Shader::QuadFrame {
+            transform: Transform::identity(),
+            shader: border,
+        }
     }
 }
 
@@ -51,31 +51,58 @@ impl From<ClearShader> for Shader {
     }
 }
 
-impl From<fn(&mut Canvas, renderer::scene::rect::Rect)> for Shader {
-    fn from(value: fn(&mut Canvas, renderer::scene::rect::Rect)) -> Self {
-        Self::Fn(Function(value))
-    }
-}
-
 impl Shader {
+    fn transform(&self) -> Transform {
+        match self {
+            Self::Quad { transform, .. } => *transform,
+            Self::QuadFrame { transform, .. } => *transform,
+            _ => Transform::identity(),
+        }
+    }
     pub fn as_shader<'a>(&self) -> &dyn SceneShader<Canvas<'a>> {
         match self {
-            Self::Quad(shader) => shader,
-            Self::QuadFrame(shader) => shader,
+            Self::Quad { shader, .. } => shader,
+            Self::QuadFrame { shader, .. } => shader,
             Self::Text(shader) => shader,
-            Self::Fn(shader) => shader,
             Self::Clear => &ClearShader,
             Self::Empty => &(),
         }
     }
 }
 
+fn transform_rect(
+    rect: renderer::scene::rect::Rect,
+    transform: Transform,
+) -> renderer::scene::rect::Rect {
+    let mut points = rect
+        .points()
+        .map(|p| renderer::tiny_skia::Point::from_xy(p.x, p.y));
+    transform.map_points(&mut points);
+    renderer::tiny_skia::Rect::from_points(&points)
+        .map(|r| renderer::scene::rect::Rect::new(r.x(), r.y(), r.width(), r.height()))
+        .unwrap_or(rect)
+}
+
 impl SceneShader<Canvas<'_>> for Shader {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
-        self.as_shader().clear(canvas, rect)
+        let old_transform = canvas.transform();
+        let transform = self.transform();
+        // let invert_transform = transform.invert().unwrap();
+
+        canvas.set_transform(canvas.transform().pre_concat(transform));
+        self.as_shader().clear(canvas, rect);
+        assert_eq!(old_transform, Transform::identity());
+        canvas.set_transform(old_transform);
     }
     fn paint(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
-        self.as_shader().paint(canvas, rect)
+        let old_transform = canvas.transform();
+        let transform = self.transform();
+        // let invert_transform = transform.invert().unwrap();
+
+        canvas.set_transform(canvas.transform().pre_concat(transform));
+        self.as_shader().paint(canvas, rect);
+        assert_eq!(old_transform, Transform::identity());
+        canvas.set_transform(old_transform);
     }
     fn is_opaque(&self) -> bool {
         self.as_shader().is_opaque()

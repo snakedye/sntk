@@ -362,7 +362,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                         } else {
                             edges = Some(ResizeEdge::Left);
                         }
-                    } else if x > w {
+                    } else if x > w + padding {
                         if y < padding {
                             edges = Some(ResizeEdge::TopRight);
                         } else if y > h + padding {
@@ -372,7 +372,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                         }
                     } else if y < padding {
                         edges = Some(ResizeEdge::Top);
-                    } else if y > h {
+                    } else if y > h + padding {
                         edges = Some(ResizeEdge::Bottom);
                     }
                     if let Some(edges) = edges {

@@ -60,6 +60,7 @@ impl LensMut<Count, f32> for SliderCountLens {
 
 fn button() -> impl Widget<Count> {
     Label::new(|_: &_| "Click Me!")
+        .class("bold")
         .padding([10.; 4])
         .button()
         .class("pill")

@@ -187,6 +187,14 @@ where
             self.h - padding - padding,
         )
     }
+    pub fn points(&self) -> [Point<T>; 4] {
+        [
+            Point::new(self.x, self.y),
+            Point::new(self.x + self.w, self.y),
+            Point::new(self.x, self.y + self.h),
+            Point::new(self.x + self.w, self.y + self.h),
+        ]
+    }
     /// The [`Point`] of the [`Rect`].
     pub fn point(&self) -> Point<T> {
         Point::new(self.x, self.y)

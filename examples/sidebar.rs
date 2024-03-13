@@ -2,13 +2,13 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, Label, Revealer, RevealerState, Separator, Toggle, Unit::*, WidgetBuilder,
-        Window,
+        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle, Unit::*,
+        WidgetBuilder, Window,
     },
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
-    widget::Widget,
+    widget::{Alignment, Widget},
     LensMut, LensRef,
 };
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
@@ -54,13 +54,17 @@ fn toggle() -> impl Widget<AppState> {
 }
 
 fn separator() -> impl Widget<AppState> {
-    Class::new(Separator::bar(), "")
+    Class::new(Separator::new(), "sidebar")
 }
 
 fn button_list(title: &'static str) -> impl Widget<AppState> {
     Label::new(move |_: &_| title)
+        .class("normal")
         .padding([10.; 4])
+        .fixed_size()
+        .with_width(Absolute(0.))
         .min_size()
+        .align(Alignment::Start)
         .max_size()
         .with_height(Absolute(50.))
         .button()
@@ -76,29 +80,41 @@ fn sidebar() -> impl Widget<AppState> {
             .row(button_list("terminal_4"))
             .padding([10.; 4])
             .min_size()
-            .with_width(Percent(199.))
+            // .with_width(Percent(199.))
             .align(sntk::widget::Alignment::Start)
             .div(DivStyle::default())
             .class("sidebar")
             // .class("frame")
             .element("left")
-            .column(separator()),
+            .rev_column(separator().fixed_size().with_width(Absolute(1.))),
     )
     // .column(separator())
     .max_size()
     .align(sntk::widget::Alignment::Start)
+    .with_width(Absolute(250.))
+}
+
+fn content() -> impl Widget<AppState> {
+    Headerbar::new(
+        Label::new(|_: &_| "Sidebar")
+            .class("bold")
+            .fixed_size()
+            .with_height(Absolute(50.)),
+    )
+    .row(separator().fixed_size().with_height(Absolute(1.)))
+    .row(toggle().min_size())
 }
 
 fn window() -> impl Widget<AppState> {
-    Window::new(sidebar().column(toggle().min_size()))
+    Window::new(sidebar().column(content()))
 }
 
 fn main() {
-    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Hidden));
+    let (mut event_loop, mut client) = init_client(AppState(RevealerState::Revealed));
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
-            .min_size((500, 500))
+            .min_size((300, 300))
             .title("Sidebar")
             .into_any(),
     );

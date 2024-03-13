@@ -81,18 +81,19 @@ fn toggle() -> impl Widget<AppState> {
 }
 
 fn separator() -> impl Widget<AppState> {
-    Class::new(Separator::line(), "")
+    Class::new(Separator::line(), "headerbar")
 }
 
 fn header() -> impl Widget<AppState> {
     Headerbar::new(
         Label::new(|_: &_| "Revealer Window")
+            .class("bold")
             .padding([10.; 4])
             .fixed_size()
             .with_height(sntk::widget::Unit::Absolute(50.))
             .div(DivStyle::default())
             .class("headerbar")
-            .row(separator()),
+            .row(separator().max_size().with_height(Absolute(1.))),
     )
 }
 

@@ -8,10 +8,15 @@ mod column;
 // mod div;
 mod padding;
 mod pod;
+mod rev_column;
+mod rev_row;
 mod row;
 mod widget;
 
-pub use {column::Column, padding::*, pod::Pod, row::Row, widget::*};
+pub use {
+    column::Column, padding::*, pod::Pod, rev_column::RevColumn, rev_row::RevRow, row::Row,
+    widget::*,
+};
 
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
 

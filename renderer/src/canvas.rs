@@ -1,4 +1,4 @@
-use tiny_skia::{Mask, Path, PathBuilder, PixmapMut, Shader, Stroke, Transform};
+use tiny_skia::{Mask, Paint, Path, PathBuilder, PixmapMut, Shader, Stroke, Transform};
 
 use crate::FontCache;
 
@@ -28,72 +28,25 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    pub fn transform(&self) -> Transform {
+        self.transform
+    }
+
+    pub fn set_transform(&mut self, transform: Transform) {
+        self.transform = transform;
+    }
+
     /// Retrieves the [`PathBuilder`].
     pub fn get_path_builder(&mut self) -> PathBuilder {
         std::mem::replace(&mut self.pb, PathBuilder::new())
     }
 
     /// Fill a [`Path`].
-    pub fn fill_path(&mut self, path: Path, shader: Shader, transform: Transform) {
+    pub fn fill_path(&mut self, path: Path, paint: Paint, transform: Transform) {
         self.pixmap.fill_path(
             &path,
-            &tiny_skia::Paint {
-                shader,
-                blend_mode: tiny_skia::BlendMode::SourceOver,
-                anti_alias: true,
-                force_hq_pipeline: false,
-            },
+            &paint,
             tiny_skia::FillRule::EvenOdd,
-            transform.post_concat(self.transform),
-            self.mask,
-        );
-        self.pb = path.clear();
-    }
-
-    /// Fill a [`Path`] with the high quality pipeline.
-    pub(crate) fn fill_hq_path(&mut self, path: Path, shader: Shader, transform: Transform) {
-        self.pixmap.fill_path(
-            &path,
-            &tiny_skia::Paint {
-                shader,
-                blend_mode: tiny_skia::BlendMode::SourceOver,
-                anti_alias: true,
-                force_hq_pipeline: true,
-            },
-            tiny_skia::FillRule::Winding,
-            transform.post_concat(self.transform),
-            self.mask,
-        );
-        self.pb = path.clear();
-    }
-    /// Fill a [`Path`] without aliasing.
-    pub fn fill_no_alias_path(&mut self, path: Path, shader: Shader, transform: Transform) {
-        self.pixmap.fill_path(
-            &path,
-            &tiny_skia::Paint {
-                shader,
-                blend_mode: tiny_skia::BlendMode::SourceOver,
-                anti_alias: false,
-                force_hq_pipeline: false,
-            },
-            tiny_skia::FillRule::EvenOdd,
-            transform.post_concat(self.transform),
-            self.mask,
-        );
-        self.pb = path.clear();
-    }
-
-    /// Clear a [`Path`].
-    pub(crate) fn clear_path(&mut self, path: Path, shader: Shader, transform: Transform) {
-        self.pixmap.fill_path(
-            &path,
-            &tiny_skia::Paint {
-                shader,
-                blend_mode: tiny_skia::BlendMode::Clear,
-                anti_alias: false,
-                force_hq_pipeline: false,
-            },
-            tiny_skia::FillRule::Winding,
             transform.post_concat(self.transform),
             self.mask,
         );
@@ -101,21 +54,10 @@ impl<'a> Canvas<'a> {
     }
 
     /// Stroke a [`Path`].
-    pub fn stroke_path(
-        &mut self,
-        path: Path,
-        stroke: &Stroke,
-        shader: Shader,
-        transform: Transform,
-    ) {
+    pub fn stroke_path(&mut self, path: Path, stroke: &Stroke, paint: Paint, transform: Transform) {
         self.pixmap.stroke_path(
             &path,
-            &tiny_skia::Paint {
-                shader,
-                blend_mode: tiny_skia::BlendMode::SourceOver,
-                anti_alias: true,
-                force_hq_pipeline: false,
-            },
+            &paint,
             stroke,
             transform.post_concat(self.transform),
             self.mask,

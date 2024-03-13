@@ -135,9 +135,19 @@ pub trait WidgetBuilder<T>: Sized {
         Row::new(self, bottom)
     }
 
+    /// Arranges widgets in a horizontal row.
+    fn rev_row<W>(self, bottom: W) -> RevRow<Self, W> {
+        RevRow::new(self, bottom)
+    }
+
     /// Arranges widgets in a vertical column.
     fn column<W>(self, right: W) -> Column<Self, W> {
         Column::new(self, right)
+    }
+
+    /// Arranges widgets in a vertical column.
+    fn rev_column<W>(self, right: W) -> RevColumn<Self, W> {
+        RevColumn::new(self, right)
     }
 
     /// Sets a custom class for styling purposes.

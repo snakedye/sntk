@@ -1,6 +1,6 @@
 use renderer::{
     cosmic_text::{Attrs, Family},
-    shader::Color,
+    shader::{rectangle::Fill, Color},
 };
 use sntk_core::{
     style::{
@@ -349,11 +349,27 @@ impl Theme<()> for DefaultStyleSheet {
     }
 }
 
-impl Theme<renderer::shader::rectangle::Fill> for DefaultStyleSheet {
-    fn get_style(&self, idents: &Identifiers) -> Option<renderer::shader::rectangle::Fill> {
-        let mut fill = renderer::shader::rectangle::Fill::default();
-        if let Some(background) = self.background(idents) {
-            fill.color = background;
+impl Theme<Fill> for DefaultStyleSheet {
+    fn get_style(&self, idents: &Identifiers) -> Option<Fill> {
+        let mut fill = Fill::default();
+
+        if let Some(identity) = idents.identities().next() {
+            if identity.element() == "separator" {
+                let color = match self {
+                    Self::Light => idents
+                        .classes()
+                        .filter_map(|class| match class {
+                            "sidebar" => Some(light::SIDEBAR_SHADE_COLOR.into()),
+                            "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
+                            "card" | "list" => Some(light::CARD_SHADE_COLOR.into()),
+                            _ => None,
+                        })
+                        .next(),
+                };
+                fill.color = color.unwrap_or(fill.color);
+            } else if let Some(background) = self.background(idents) {
+                fill.color = background;
+            }
         }
         if let Some(radii) = self.radii(idents) {
             fill.radii = radii.map(|r| r.to_absolute(0.));
@@ -416,11 +432,21 @@ impl Theme<PaddingStyle> for DefaultStyleSheet {
 
 impl Theme<SeparatorStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<SeparatorStyle> {
-        idents.identities().next().map(|_| SeparatorStyle {
-            thickness: 1,
-            color: match self {
-                Self::Light => light::CARD_SHADE_COLOR.into(),
-            },
+        idents.identities().next().map(|identity| match self {
+            Self::Light => {
+                let color = identity
+                    .classes()
+                    .filter_map(|class| match class {
+                        "headerbar" => Some(light::HEADERBAR_SHADE_COLOR),
+                        "card" => Some(light::CARD_SHADE_COLOR),
+                        "popover" => Some(light::POPOVER_SHADE_COLOR),
+                        "sidebar" => Some(light::SIDEBAR_SHADE_COLOR),
+                        _ => None,
+                    })
+                    .next()
+                    .unwrap_or(light::CARD_SHADE_COLOR);
+                SeparatorStyle::Color(color.into())
+            }
         })
     }
 }
@@ -532,6 +558,18 @@ impl<'a> Theme<Attrs<'a>> for DefaultStyleSheet {
                 color.blue(),
                 color.alpha(),
             ));
+        }
+        if let Some(identity) = idents.identities().next() {
+            if identity.classes().contains("italic") {
+                attrs = attrs.style(renderer::cosmic_text::Style::Italic)
+            }
+            if identity.classes().contains("bold") {
+                attrs = attrs.weight(renderer::cosmic_text::Weight::BOLD)
+            } else if identity.classes().contains("medium") {
+                attrs = attrs.weight(renderer::cosmic_text::Weight::MEDIUM)
+            } else if identity.classes().contains("thin") {
+                attrs = attrs.weight(renderer::cosmic_text::Weight::THIN)
+            }
         }
         attrs.family = Family::Name("Cantarell");
         Some(attrs)

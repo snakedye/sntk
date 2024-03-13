@@ -6,7 +6,7 @@ use scene::{
     rect::{Point, Rect},
     shader::Shader,
 };
-use tiny_skia::{Path, PathBuilder};
+use tiny_skia::{Paint, Path, PathBuilder};
 
 pub use text::TextBuffer;
 
@@ -95,9 +95,14 @@ impl<'a> Shader<Canvas<'a>> for ClearShader {
     fn paint(&self, canvas: &mut Canvas<'a>, rect: Rect) {
         let pb = canvas.get_path_builder();
         if let Some(path) = rectangle::path(pb, rect, [0.; 4]) {
-            canvas.clear_path(
+            canvas.fill_path(
                 path,
-                tiny_skia::Shader::SolidColor(tiny_skia::Color::TRANSPARENT),
+                Paint {
+                    shader: tiny_skia::Shader::SolidColor(tiny_skia::Color::TRANSPARENT),
+                    blend_mode: tiny_skia::BlendMode::Clear,
+                    anti_alias: false,
+                    force_hq_pipeline: false,
+                },
                 tiny_skia::Transform::identity(),
             )
         }

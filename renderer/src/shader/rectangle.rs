@@ -1,4 +1,4 @@
-use tiny_skia::Stroke;
+use tiny_skia::{Paint, Stroke};
 
 use super::*;
 
@@ -163,37 +163,47 @@ impl<'a> Shader<Canvas<'a>> for Fill {
     }
     fn paint(&self, canvas: &mut Canvas<'a>, rect: scene::rect::Rect) {
         if let Some(path) = path(canvas.get_path_builder(), rect, self.radii) {
-            canvas.fill_path(
-                path,
-                tiny_skia::Shader::SolidColor(self.color.unwrap()),
-                tiny_skia::Transform::identity(),
-            );
+            let paint = Paint {
+                shader: tiny_skia::Shader::SolidColor(self.color.unwrap()),
+                blend_mode: tiny_skia::BlendMode::SourceOver,
+                anti_alias: true,
+                force_hq_pipeline: false,
+            };
+            canvas.fill_path(path, paint, tiny_skia::Transform::identity());
         }
     }
     fn clear(&self, canvas: &mut Canvas<'a>, rect: scene::rect::Rect) {
         if let Some(path) = path(canvas.get_path_builder(), rect, [0.; 4]) {
-            canvas.fill_no_alias_path(
-                path,
-                tiny_skia::Shader::SolidColor(self.color.unwrap()),
-                tiny_skia::Transform::identity(),
-            );
+            let paint = Paint {
+                shader: tiny_skia::Shader::SolidColor(self.color.unwrap()),
+                blend_mode: tiny_skia::BlendMode::SourceOver,
+                anti_alias: false,
+                force_hq_pipeline: false,
+            };
+            canvas.fill_path(path, paint, tiny_skia::Transform::identity());
         }
     }
 }
 
 impl<'a> Shader<Canvas<'a>> for Border {
     fn is_opaque(&self) -> bool {
-        self.color.0.is_opaque()
+        false
     }
     fn paint(&self, canvas: &mut Canvas<'a>, rect: scene::rect::Rect) {
         if let Some(path) = path(canvas.get_path_builder(), rect, self.radii) {
+            let paint = Paint {
+                shader: tiny_skia::Shader::SolidColor(self.color.unwrap()),
+                blend_mode: tiny_skia::BlendMode::SourceOver,
+                anti_alias: true,
+                force_hq_pipeline: false,
+            };
             let mut stroke = Stroke::default();
             stroke.line_cap = tiny_skia::LineCap::Square;
             stroke.width = self.width;
             canvas.stroke_path(
                 path,
                 &stroke,
-                tiny_skia::Shader::SolidColor(self.color.unwrap()),
+                paint,
                 tiny_skia::Transform::identity(), // .post_translate(self.width, self.width)
                                                   // .pre_scale(1. - self.width / rect.w, 1. - self.width / rect.h),
             );

@@ -134,6 +134,9 @@ where
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let mut buf = self.buf.borrow_mut();
         buf.set_size(&mut cx.fonts().font_system, bc.max.w, bc.max.h);
+        for i in 0..buf.lines.len() {
+            buf.line_layout(&mut cx.fonts().font_system, i);
+        }
         size(&buf)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

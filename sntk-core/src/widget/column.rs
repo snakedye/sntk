@@ -1,7 +1,6 @@
 use super::*;
 
-/// Represents a vertical column layout with left and right content.
-/// Column layout for arranging widgets horizontally.
+/// A vertical column layout with left and right content.
 pub struct Column<A, B> {
     wrap: bool,
     /// Total number of elements in the column.
@@ -74,6 +73,7 @@ where
                 | self.right.lifecycle(event, idents, cx, data)
         }
     }
+    #[inline]
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let ref_width = bc.max.w / self.len as f32;
 
