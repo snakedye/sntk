@@ -12,7 +12,7 @@ pub enum Shader {
         transform: Transform,
         shader: rectangle::Fill,
     },
-    QuadFrame {
+    StrokeQuad {
         transform: Transform,
         shader: rectangle::Border,
     },
@@ -32,7 +32,7 @@ impl From<rectangle::Fill> for Shader {
 
 impl From<rectangle::Border> for Shader {
     fn from(border: rectangle::Border) -> Self {
-        Shader::QuadFrame {
+        Shader::StrokeQuad {
             transform: Transform::identity(),
             shader: border,
         }
@@ -55,14 +55,14 @@ impl Shader {
     fn transform(&self) -> Transform {
         match self {
             Self::Quad { transform, .. } => *transform,
-            Self::QuadFrame { transform, .. } => *transform,
+            Self::StrokeQuad { transform, .. } => *transform,
             _ => Transform::identity(),
         }
     }
     pub fn as_shader<'a>(&self) -> &dyn SceneShader<Canvas<'a>> {
         match self {
             Self::Quad { shader, .. } => shader,
-            Self::QuadFrame { shader, .. } => shader,
+            Self::StrokeQuad { shader, .. } => shader,
             Self::Text(shader) => shader,
             Self::Clear => &ClearShader,
             Self::Empty => &(),

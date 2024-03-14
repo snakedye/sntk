@@ -6,6 +6,7 @@ use crate::{event::Event, flags::ChangeFlags, lifecycle::LifeCycle, style::ident
 
 mod column;
 // mod div;
+mod paintable;
 mod padding;
 mod pod;
 mod rev_column;
@@ -15,7 +16,7 @@ mod widget;
 
 pub use {
     column::Column, padding::*, pod::Pod, rev_column::RevColumn, rev_row::RevRow, row::Row,
-    widget::*,
+    widget::*, paintable::*
 };
 
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
