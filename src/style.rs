@@ -7,7 +7,7 @@ use sntk_core::{
         identity::{ClassIter, Identifiers, Identity},
         Theme, ThemeProvider,
     },
-    widget::PaddingStyle,
+    widget::{IconStyle, PaddingStyle},
 };
 
 use crate::widget::{
@@ -417,6 +417,12 @@ impl Theme<ButtonStyle> for DefaultStyleSheet {
             div.radii = radii;
         }
         Some(ButtonStyle(div))
+    }
+}
+
+impl Theme<IconStyle> for DefaultStyleSheet {
+    fn get_style(&self, idents: &Identifiers) -> Option<IconStyle> {
+        self.foreground(idents).map(IconStyle)
     }
 }
 

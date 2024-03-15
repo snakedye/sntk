@@ -2,7 +2,10 @@ use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{Class, DivStyle, Headerbar, Label, Separator, Unit::Absolute, WidgetBuilder, Window},
+    widget::{
+        Class, DivStyle, FixedSize, Headerbar, Label, Separator, Unit::Absolute, WidgetBuilder,
+        Window,
+    },
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},
@@ -78,7 +81,7 @@ fn popup() -> impl Widget<Demo> {
 }
 
 fn separator() -> impl Widget<Demo> {
-    Class::new(Separator::line(), "headerbar")
+    Class::new(Separator::new(), "headerbar")
 }
 
 fn list_item(text: &'static str) -> impl Widget<Demo> {

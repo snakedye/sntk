@@ -27,11 +27,11 @@ pub struct Button<W> {
 pub struct ButtonStyle(pub DivStyle);
 
 impl<W> Button<W> {
-    pub fn new(widget: W) -> Pod<Self> {
-        Pod::new(Self {
+    pub fn new(widget: W) -> Self {
+        Self {
             widget: DivStyle::default().finish(widget),
             pointer: Pointer::Leave,
-        })
+        }
     }
 }
 

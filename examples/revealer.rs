@@ -69,7 +69,7 @@ fn revealer() -> impl Widget<AppState> {
         .wrap(),
     )
     .max_size()
-    .align(sntk::widget::Alignment::Start)
+    // .align(sntk::widget::Alignment::Start)
     .with_height(Absolute(100.))
 }
 
@@ -81,7 +81,7 @@ fn toggle() -> impl Widget<AppState> {
 }
 
 fn separator() -> impl Widget<AppState> {
-    Class::new(Separator::line(), "headerbar")
+    Class::new(Separator::new(), "headerbar")
 }
 
 fn header() -> impl Widget<AppState> {

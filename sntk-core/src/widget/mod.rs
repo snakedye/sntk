@@ -6,8 +6,8 @@ use crate::{event::Event, flags::ChangeFlags, lifecycle::LifeCycle, style::ident
 
 mod column;
 // mod div;
-mod paintable;
 mod padding;
+mod painter;
 mod pod;
 mod rev_column;
 mod rev_row;
@@ -15,8 +15,8 @@ mod row;
 mod widget;
 
 pub use {
-    column::Column, padding::*, pod::Pod, rev_column::RevColumn, rev_row::RevRow, row::Row,
-    widget::*, paintable::*
+    column::Column, padding::*, painter::*, pod::Pod, rev_column::RevColumn, rev_row::RevRow,
+    row::Row, widget::*,
 };
 
 pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
@@ -38,6 +38,16 @@ pub enum Alignment {
 pub struct BoxConstraints {
     pub min: Size,
     pub max: Size,
+}
+
+impl Alignment {
+    pub fn offset(&self, available_space: f32, length: f32) -> f32 {
+        match self {
+            Self::Start => 0.,
+            Self::Center => (available_space - length) / 2.,
+            Self::End => available_space - length,
+        }
+    }
 }
 
 impl BoxConstraints {

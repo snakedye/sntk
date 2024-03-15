@@ -11,7 +11,7 @@ pub struct MinSize<W> {
     /// Offset for positioning the widget within its layout.
     offset: Vec2D,
     /// Alignment of the widget within its layout.
-    alignment: Alignment,
+    alignment: Vec2D<Alignment>,
     /// Minimum size constraint for the widget.
     size: Size<Option<Unit>>,
 }
@@ -23,7 +23,7 @@ pub struct MaxSize<W> {
     /// Offset for positioning the widget within its layout.
     offset: Vec2D,
     /// Alignment of the widget within its layout.
-    alignment: Alignment,
+    // alignment: Vec2D<Alignment>,
     /// Maximum size constraint for the widget.
     size: Size<Option<Unit>>,
 }
@@ -35,7 +35,7 @@ pub struct FixedSize<W> {
     /// Offset for positioning the widget within its layout.
     offset: Vec2D,
     /// Alignment of the widget within its layout.
-    alignment: Alignment,
+    alignment: Vec2D<Alignment>,
     /// Fixed size constraint for the widget.
     size: Size<Option<Unit>>,
 }
@@ -51,9 +51,15 @@ impl<W> MinSize<W> {
         }
     }
 
-    /// Sets the alignment of the widget within the box.
-    pub fn align(mut self, alignment: Alignment) -> Self {
-        self.alignment = alignment;
+    /// Sets the horizontal alignment of the widget within the box.
+    pub fn x_align(mut self, alignment: Alignment) -> Self {
+        self.alignment.x = alignment;
+        self
+    }
+
+    /// Sets the vertical alignment of the widget within the box.
+    pub fn y_align(mut self, alignment: Alignment) -> Self {
+        self.alignment.y = alignment;
         self
     }
 
@@ -112,14 +118,10 @@ where
         );
         let bc = bc.with_min(size.w, size.h);
         let widget_size = self.widget.layout(&bc, cx);
-        self.offset = match self.alignment {
-            Alignment::Start => Vec2D::new(0., 0.),
-            Alignment::Center => Vec2D::new(
-                (bc.max.w - widget_size.w) / 2.,
-                (bc.max.h - widget_size.h) / 2.,
-            ),
-            Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
-        };
+        self.offset = Vec2D::new(
+            self.alignment.x.offset(bc.max.w, widget_size.w),
+            self.alignment.y.offset(bc.max.h, widget_size.h),
+        );
         max(widget_size, bc.max)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
@@ -134,16 +136,22 @@ impl<W> MaxSize<W> {
         Self {
             widget: Pod::new(widget),
             offset: Default::default(),
-            alignment: Default::default(),
+            // alignment: Default::default(),
             size: Default::default(),
         }
     }
 
-    /// Sets the alignment of the widget within the box.
-    pub fn align(mut self, alignment: Alignment) -> Self {
-        self.alignment = alignment;
-        self
-    }
+    // /// Sets the horizontal alignment of the widget within the box.
+    // pub fn x_align(mut self, alignment: Alignment) -> Self {
+    //     self.alignment.x = alignment;
+    //     self
+    // }
+
+    // /// Sets the vertical alignment of the widget within the box.
+    // pub fn y_align(mut self, alignment: Alignment) -> Self {
+    //     self.alignment.y = alignment;
+    //     self
+    // }
 
     /// Sets the maximum width for the widget.
     pub fn with_width(mut self, width: Unit) -> Self {
@@ -200,14 +208,14 @@ where
         );
         let bc = bc.with_max(size.w, size.h);
         let widget_size = self.widget.layout(&bc, cx);
-        self.offset = match self.alignment {
-            Alignment::Start => Vec2D::new(0., 0.),
-            Alignment::Center => Vec2D::new(
-                (bc.max.w - widget_size.w) / 2.,
-                (bc.max.h - widget_size.h) / 2.,
-            ),
-            Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
-        };
+        // self.offset = match self.alignment {
+        //     Alignment::Start => Vec2D::new(0., 0.),
+        //     Alignment::Center => Vec2D::new(
+        //         (bc.max.w - widget_size.w) / 2.,
+        //         (bc.max.h - widget_size.h) / 2.,
+        //     ),
+        //     Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
+        // };
         widget_size
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
@@ -227,9 +235,15 @@ impl<W> FixedSize<W> {
         }
     }
 
-    /// Sets the alignment of the widget within the box.
-    pub fn align(mut self, alignment: Alignment) -> Self {
-        self.alignment = alignment;
+    /// Sets the horizontal alignment of the widget within the box.
+    pub fn x_align(mut self, alignment: Alignment) -> Self {
+        self.alignment.x = alignment;
+        self
+    }
+
+    /// Sets the vertical alignment of the widget within the box.
+    pub fn y_align(mut self, alignment: Alignment) -> Self {
+        self.alignment.y = alignment;
         self
     }
 
@@ -288,14 +302,10 @@ where
         );
         let bc = BoxConstraints::tight(size.w, size.h);
         let widget_size = self.widget.layout(&bc, cx);
-        self.offset = match self.alignment {
-            Alignment::Start => Vec2D::new(0., 0.),
-            Alignment::Center => Vec2D::new(
-                (bc.max.w - widget_size.w) / 2.,
-                (bc.max.h - widget_size.h) / 2.,
-            ),
-            Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
-        };
+        self.offset = Vec2D::new(
+            self.alignment.x.offset(bc.max.w, widget_size.w),
+            self.alignment.y.offset(bc.max.h, widget_size.h),
+        );
         max(widget_size, bc.max)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

@@ -8,6 +8,7 @@ mod onclick;
 mod progress;
 mod radio;
 mod revealer;
+mod selector;
 mod separator;
 mod size;
 mod slider;
@@ -29,6 +30,7 @@ pub use {
     progress::*,
     radio::*,
     revealer::*,
+    selector::Selector,
     separator::*,
     size::*,
     slider::*,
@@ -43,7 +45,7 @@ pub use Unit::*;
 
 use renderer::scene::rect::{Rect, Size, Vec2D};
 
-use sntk_core::{context::Context, style::Themeable};
+use sntk_core::{context::Context, style::Themeable, LensRef};
 use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
 
 /// Represents a value that can be either a percentage or an absolute value.
@@ -164,8 +166,16 @@ pub trait WidgetBuilder<T>: Sized {
     }
 
     /// Creates a [`Button`] from the current widget.
-    fn button(self) -> Pod<Button<Self>> {
+    fn button(self) -> Button<Self> {
         Button::new(self)
+    }
+
+    /// Creates a [`Selector`] from the current widget.
+    fn selected<L>(self, lens: L) -> Selector<L, Self>
+    where
+        L: LensRef<T, bool>,
+    {
+        Selector::new(self, lens)
     }
 
     /// Sets the widget to have a minimum size.

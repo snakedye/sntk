@@ -61,10 +61,8 @@ fn button_list(title: &'static str) -> impl Widget<AppState> {
     Label::new(move |_: &_| title)
         .class("normal")
         .padding([10.; 4])
-        .fixed_size()
-        .with_width(Absolute(0.))
         .min_size()
-        .align(Alignment::Start)
+        .x_align(Alignment::Start)
         .max_size()
         .with_height(Absolute(50.))
         .button()
@@ -80,8 +78,7 @@ fn sidebar() -> impl Widget<AppState> {
             .row(button_list("terminal_4"))
             .padding([10.; 4])
             .min_size()
-            // .with_width(Percent(199.))
-            .align(sntk::widget::Alignment::Start)
+            .y_align(Alignment::Start)
             .div(DivStyle::default())
             .class("sidebar")
             // .class("frame")
@@ -90,7 +87,7 @@ fn sidebar() -> impl Widget<AppState> {
     )
     // .column(separator())
     .max_size()
-    .align(sntk::widget::Alignment::Start)
+    // .align(sntk::widget::Alignment::Start)
     .with_width(Absolute(250.))
 }
 
@@ -103,6 +100,13 @@ fn content() -> impl Widget<AppState> {
     )
     .row(separator().fixed_size().with_height(Absolute(1.)))
     .row(toggle().min_size())
+    .row(
+        Label::new(|_: &_| "Should be raised!")
+            .padding([10.; 4])
+            .button()
+            .selected(|state: &AppState| state.0 == RevealerState::Revealed)
+            .min_size(),
+    )
 }
 
 fn window() -> impl Widget<AppState> {

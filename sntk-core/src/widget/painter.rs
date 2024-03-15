@@ -7,13 +7,14 @@ pub struct Painter<P> {
     paintable: P,
 }
 
+/// The color of an Icon.
+pub struct IconStyle(pub renderer::shader::Color);
 
 /// Objects that can be painted on a rendering scene.
 pub trait Paintable {
     /// Paints the object on the rendering scene within the specified rectangle.
     fn paint(&self, rect: &Rect, scene: &mut Scene);
 }
-
 
 impl<P: Paintable> Painter<P> {
     /// Creates a new `PaintableWidget` with the given `Paintable` object.
@@ -74,4 +75,3 @@ impl<P: Paintable, T> Widget<T> for Painter<P> {
         self.paintable.paint(rect, scene);
     }
 }
-
