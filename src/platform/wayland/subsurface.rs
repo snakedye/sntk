@@ -88,6 +88,7 @@ impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T>
     }
 
     fn transform(&self, source: scene::rect::Rect<i32>, destination: Size<i32>) {
+        // self.subsurface.wl_subsurface.set_desync();
         self.subsurface.viewport.set_source(
             source.x as f64,
             source.y as f64,
@@ -209,7 +210,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
-            subsurface.callback_queue.request_frame()
+            // subsurface.callback_queue.request_frame()
         }
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, subsurface);
@@ -277,7 +278,9 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                         .wl_surface()
                         .damage_buffer(rect.x, rect.y, rect.w, rect.h);
                 }
+                // subsurface.wl_surface().damage(0, 0, i32::MAX, i32::MAX);
 
+                subsurface.wl_surface().set_buffer_transform(vanilla::smithay_client_toolkit::reexports::client::protocol::wl_output::Transform::Normal);
                 subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 subsurface.wl_surface().commit();
                 if !canvas.is_defered() {
@@ -286,10 +289,12 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
+                    println!("{:?}", err);
                     cx.pool.remove(&subsurface.surface_state.surface_id());
                     self.paint(cx, subsurface);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
+                    println!("{:?}", err);
                     subsurface.callback_queue.request_paint(); // Request a new frame event.
                 }
                 _ => {}
