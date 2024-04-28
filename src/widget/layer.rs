@@ -10,6 +10,8 @@ use super::*;
 /// Represents a layer in the windowing system, allowing the creation of subsurfaces
 /// using a builder function.
 pub struct Layer<W> {
+    rect: Cell<Rect>,
+
     /// The optional builder function used to create subsurfaces.
     widget: Option<LayerInner<W>>,
 
@@ -38,6 +40,7 @@ impl<W> Layer<W> {
     pub fn new(widget: W) -> Self {
         let lock = Arc::new(AtomicBool::new(false));
         Self {
+            rect: Cell::default(),
             // Store the widget displayed on the subsurface.
             widget: Some(LayerInner {
                 widget: Pod::new(widget),

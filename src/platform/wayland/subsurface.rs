@@ -3,7 +3,11 @@ use std::str::FromStr;
 use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{
     context::Context,
+<<<<<<< HEAD
     platform::{PlatformHandle},
+=======
+    platform::{PlatformHandle, SubsurfaceHandle},
+>>>>>>> d7c31e6 (fix: Sync all sub-surface)
     shader::Shader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
@@ -88,7 +92,6 @@ impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T>
     }
 
     fn transform(&self, source: scene::rect::Rect<i32>, destination: Size<i32>) {
-        // self.subsurface.wl_subsurface.set_desync();
         self.subsurface.viewport.set_source(
             source.x as f64,
             source.y as f64,
@@ -242,17 +245,17 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         // && self.buffer_size == self.size
         // && subsurface.surface_state.wl_buffer.borrow().is_some()
         {
-            if let Ok((_, wl_buffer, _)) = cx.pool.create_buffer(
-                w as i32,
-                w as i32 * 4,
-                h as i32,
-                &subsurface.surface_state.surface_id(),
-                vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
-            ) {
-                subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
+            // if let Ok((_, wl_buffer, _)) = cx.pool.create_buffer(
+            //     w as i32,
+            //     w as i32 * 4,
+            //     h as i32,
+            //     &subsurface.surface_state.surface_id(),
+            //     vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
+            // ) {
+            //     subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 subsurface.wl_surface().commit();
                 return;
-            }
+            // }
         }
 
         match cx.pool.create_buffer(
@@ -278,7 +281,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                         .wl_surface()
                         .damage_buffer(rect.x, rect.y, rect.w, rect.h);
                 }
-                // subsurface.wl_surface().damage(0, 0, i32::MAX, i32::MAX);
 
                 subsurface.wl_surface().set_buffer_transform(vanilla::smithay_client_toolkit::reexports::client::protocol::wl_output::Transform::Normal);
                 subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
@@ -289,12 +291,10 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
-                    println!("{:?}", err);
                     cx.pool.remove(&subsurface.surface_state.surface_id());
                     self.paint(cx, subsurface);
                 }
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::InUse => {
-                    println!("{:?}", err);
                     subsurface.callback_queue.request_paint(); // Request a new frame event.
                 }
                 _ => {}
