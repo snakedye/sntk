@@ -37,10 +37,10 @@ impl<W> Button<W> {
 
 fn pointer_to_class(pointer: &Pointer) -> &'static str {
     match pointer {
-        Pointer::Move => "hover",
         Pointer::Press { .. } => "onclick",
         Pointer::Release { .. } => "release",
         Pointer::Leave => "leave",
+        _ => "hover",
     }
 }
 

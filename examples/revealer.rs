@@ -52,9 +52,9 @@ fn content() -> impl Widget<AppState> {
 
 fn revealer() -> impl Widget<AppState> {
     // Layer::new(
-    Revealer::vertical(
+    Revealer::y_axis(
         |state: &AppState| state.0,
-        Revealer::horizontal(
+        Revealer::x_axis(
             |state: &AppState| state.0,
             Label::new(|state: &AppState| format!("{:?}", state.0))
                 .min_size()
@@ -63,10 +63,8 @@ fn revealer() -> impl Widget<AppState> {
                         .background("#D0D9EB")
                         .border(" #169873")
                         .border_width(2.),
-                )
-                .wrap(),
-        )
-        .wrap(),
+                ),
+        ),
     )
     .max_size()
     // .align(sntk::widget::Alignment::Start)

@@ -52,14 +52,9 @@ impl<T> PlatformHandle<T> for SntkPopupHandle<'_, T> {
         }
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
-        super::spawn_window(
-            self.adapter,
-            self.popup.wl_surface(),
-            Some(self.popup.xdg_popup.xdg_surface()),
-            Size::default(),
-            params,
-            widget,
-        )
+        if let Some(subsurface) = params.downcast_ref() {
+            super::spawn_subsurface(self.adapter, subsurface, self.popup.wl_surface(), widget)
+        }
     }
 }
 
@@ -171,12 +166,12 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             flags = ChangeFlags::PAINT;
         }
 
-        if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, popup)
-        }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
             popup.callback_queue.request_frame()
+        }
+        if flags.contains(ChangeFlags::PAINT) {
+            self.paint(cx, popup)
         }
     }
     fn pointer(
@@ -198,7 +193,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         };
 
         match kind {
-            PointerEventKind::Enter { serial } => {
+            PointerEventKind::Enter { serial: _ } => {
                 pointer = Pointer::Move;
                 handle.set_cursor("default")
             }
@@ -228,8 +223,23 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                 pointer = Pointer::Release { serial, button }
             }
             PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
-            _ => {
-                pointer = Pointer::Move;
+            PointerEventKind::Axis {
+                horizontal,
+                vertical,
+                
+                ..
+            } => {
+                if vertical.is_none() {
+                    pointer = Pointer::XAxisScroll {
+                        absolute: vertical.absolute as f32,
+                        discrete: vertical.discrete,
+                    }
+                } else {
+                    pointer = Pointer::YAxisScroll {
+                        absolute: horizontal.absolute as f32,
+                        discrete: horizontal.discrete,
+                    }
+                }
             }
         }
 
@@ -264,7 +274,9 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             &mut scene.fork(),
         );
 
-        if !scene.is_dirty() {
+        scene.finish();
+
+        if !self.scene.has_damage() {
             return;
         }
 
@@ -291,7 +303,10 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                 }
 
                 popup.surface_state.attach(Some(wl_buffer), 0, 0);
-                popup.callback_queue.request_commit();
+
+                if !canvas.is_defered() {
+                    popup.wl_surface().commit();
+                }
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {

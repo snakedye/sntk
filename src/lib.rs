@@ -2,6 +2,9 @@ pub mod platform;
 pub mod style;
 pub mod widget;
 
+pub use renderer;
+pub use scene;
+
 pub fn add(left: usize, right: usize) -> usize {
     left + right
 }

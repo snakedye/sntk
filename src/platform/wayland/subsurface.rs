@@ -1,9 +1,9 @@
-use std::{cell::RefCell, rc::Rc, str::FromStr};
+use std::str::FromStr;
 
 use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{
     context::Context,
-    platform::PlatformHandle,
+    platform::{PlatformHandle},
     shader::Shader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
@@ -20,22 +20,17 @@ use vanilla::{
         subsurface::{SubsurfaceHandler, ZOrder},
         CallbackQueueWeak,
     },
-    smithay_client_toolkit::{
-        reexports::client::Proxy,
-        seat::pointer::{CursorIcon, PointerEventKind},
-    },
+    smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEventKind},
     surface::SurfaceId,
 };
 
 use super::WaylandContext;
 
-type SurfaceState = Rc<RefCell<sntk_core::platform::Subsurface>>;
-
 /// A window popup.
 pub struct Subsurface<T> {
-    callback_queue: CallbackQueueWeak,
     widget: Box<dyn Widget<T>>,
     size: Size<u32>,
+    buffer_size: Size<u32>,
     pub(super) scene: Scene<Shader>,
 }
 struct SntkSubsurfaceHandle<'a, T> {
@@ -53,9 +48,10 @@ impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
         self.subsurface.callback_queue.request_close()
     }
     fn hide(&self) {
+        self.subsurface.callback_queue.request_commit();
         self.subsurface
             .callback_queue
-            .request(vanilla::shell::Command::Unmap)
+            .request(vanilla::shell::Command::Unmap);
     }
     fn set_cursor(&self, cursor: &str) {
         if let Ok(cursor_icon) = CursorIcon::from_str(cursor) {
@@ -67,14 +63,16 @@ impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
         }
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
-        super::spawn_window(
-            self.adapter,
-            self.subsurface.wl_surface(),
-            None,
-            Size::default(),
-            params,
-            widget,
-        )
+        if let Some(subsurface) = params.downcast_ref() {
+            super::spawn_subsurface(
+                self.adapter,
+                subsurface,
+                self.subsurface.wl_surface(),
+                widget,
+            )
+        } else if let Some(toplevel) = params.downcast_ref() {
+            super::spawn_toplevel(self.adapter, toplevel, widget)
+        }
     }
 }
 
@@ -88,20 +86,33 @@ impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T>
             .map(SurfaceId::new(&self.subsurface.parent_surface))
             .request_sync();
     }
+
+    fn transform(&self, source: scene::rect::Rect<i32>, destination: Size<i32>) {
+        self.subsurface.viewport.set_source(
+            source.x as f64,
+            source.y as f64,
+            source.w.max(destination.w) as f64,
+            source.h.max(destination.h) as f64,
+        );
+        self.subsurface
+            .viewport
+            .set_destination(destination.w, destination.h);
+        self.subsurface
+            .wl_surface()
+            .damage_buffer(0, 0, destination.w, destination.h);
+        self.subsurface.callback_queue.request_commit();
+        // self.subsurface.wl_surface().commit();
+    }
 }
 
 impl<T> Subsurface<T> {
     /// Create a new [`Subsurface`].
-    pub(crate) fn new_inner(widget: Box<dyn Widget<T>>, callback_queue: CallbackQueueWeak) -> Self {
-        let mut scene = Scene::new(Alloc::new());
-        scene
-            .builder()
-            .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
+    pub(crate) fn new_inner(widget: Box<dyn Widget<T>>) -> Self {
         Self {
             widget,
-            scene,
-            callback_queue,
+            scene: Scene::new(Alloc::new()),
             size: Size::default(),
+            buffer_size: Size::default(),
         }
     }
 }
@@ -125,9 +136,9 @@ impl<T> Subsurface<T> {
                     .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
         }
         if flags.contains(ChangeFlags::LAYOUT) {
-            let Size { w, h } = self.size;
+            let Size { w, h } = self.buffer_size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
-            self.widget.layout(&bc, cx).to_int();
+            self.size = self.widget.layout(&bc, cx).to_int();
         }
         flags
     }
@@ -143,9 +154,9 @@ impl<T> Subsurface<T> {
             flags |= self.widget.update(cx, data)
         }
         if flags.contains(ChangeFlags::LAYOUT) {
-            let Size { w, h } = self.size;
+            let Size { w, h } = self.buffer_size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
-            self.widget.layout(&bc, cx).to_int();
+            self.size = self.widget.layout(&bc, cx).to_int();
         }
         flags
     }
@@ -158,13 +169,13 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         configure: vanilla::event::SubsurfaceConfigure,
     ) {
-        subsurface.wl_subsurface.set_sync();
-
         if let Some((x, y)) = configure.position {
             subsurface.wl_subsurface.set_position(x, y);
         }
 
-        self.size = configure.new_size.unwrap_or(self.size.into()).into();
+        let new_size = configure.new_size.unwrap_or(self.buffer_size.into()).into();
+
+        self.buffer_size = new_size;
 
         let handle = SntkSubsurfaceHandle {
             subsurface,
@@ -190,43 +201,57 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 &mut context,
                 &mut cx.data,
             );
+            subsurface.callback_queue.request_paint();
+            return;
         };
 
-        if configure.new_size.is_none() {
-            return;
-        }
+        subsurface.wl_subsurface.set_sync();
 
-        if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, subsurface)
-        }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
             subsurface.callback_queue.request_frame()
         }
-        subsurface.callback_queue.request_commit();
+        if flags.contains(ChangeFlags::PAINT) {
+            self.paint(cx, subsurface);
+        }
     }
     fn paint(
         &mut self,
         cx: &mut WaylandContext<T>,
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
     ) {
-        let Size { w, h } = self.size;
+        let Size { w, h } = self.buffer_size;
 
         let mut scene = self.scene.builder();
 
-        let root = scene::rect::Rect::new(0., 0., w as f32, h as f32);
+        let root =
+            scene::rect::Rect::new(0., 0., self.buffer_size.w as f32, self.buffer_size.h as f32);
 
         scene.push(root, Shader::Clear);
 
         self.widget.paint(&root, &mut scene.fork());
 
+        scene.finish();
+
         if w * h == 0 {
             subsurface.surface_state.attach(None, 0, 0);
             subsurface.wl_surface().commit();
             return;
-        } else if !scene.is_dirty() && subsurface.surface_state.wl_buffer.borrow().is_some() {
-            subsurface.wl_surface().commit();
-            return;
+        } else if !self.scene.has_damage()
+        // && self.buffer_size == self.size
+        // && subsurface.surface_state.wl_buffer.borrow().is_some()
+        {
+            if let Ok((_, wl_buffer, _)) = cx.pool.create_buffer(
+                w as i32,
+                w as i32 * 4,
+                h as i32,
+                &subsurface.surface_state.surface_id(),
+                vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
+            ) {
+                subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
+                subsurface.wl_surface().commit();
+                return;
+            }
         }
 
         match cx.pool.create_buffer(
@@ -250,11 +275,14 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 for rect in self.scene.drain_damage().map(|r| r.to_int()) {
                     subsurface
                         .wl_surface()
-                        .damage(rect.x, rect.y, rect.w, rect.h);
+                        .damage_buffer(rect.x, rect.y, rect.w, rect.h);
                 }
 
                 subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 subsurface.wl_surface().commit();
+                if !canvas.is_defered() {
+                    subsurface.callback_queue.request_commit();
+                }
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
@@ -274,8 +302,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         pointer: vanilla::event::Pointer,
     ) {
-        subsurface.wl_subsurface.set_desync();
-
         let x = pointer.position.0 as f32;
         let y = pointer.position.1 as f32;
 
@@ -289,7 +315,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         };
 
         match kind {
-            PointerEventKind::Enter { serial } => {
+            PointerEventKind::Enter { serial: _ } => {
                 pointer = Pointer::Move;
                 handle.set_cursor("default")
             }
@@ -319,9 +345,28 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 pointer = Pointer::Release { serial, button }
             }
             PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
-            _ => {
-                pointer = Pointer::Move;
-            }
+            PointerEventKind::Axis {
+                horizontal,
+                vertical,
+                
+                ..
+            } => {
+                if !vertical.is_none() {
+                    pointer = Pointer::YAxisScroll {
+                        absolute: vertical.absolute as f32,
+                        discrete: vertical.discrete,
+                    }
+                } else if !horizontal.is_none() {
+                    pointer = Pointer::XAxisScroll {
+                        absolute: horizontal.absolute as f32,
+                        discrete: horizontal.discrete,
+                    }
+                } else {
+                    pointer = Pointer::Move
+                }
+            } // _ => {
+              //     pointer = Pointer::Move;
+              // }
         }
 
         let mut context = Context::new(
@@ -337,10 +382,11 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         );
 
         if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, subsurface)
+            self.paint(cx, subsurface);
+            // subsurface.callback_queue.request_commit();
         }
         if flags.contains(ChangeFlags::ANIMATE) {
-            subsurface.callback_queue.request_frame()
+            subsurface.callback_queue.request_frame();
         }
     }
     fn frame(
@@ -349,12 +395,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         delay: u32,
     ) {
-        if delay > 0 {
-            subsurface.wl_subsurface.set_sync();
-        } else {
-            subsurface.wl_subsurface.set_desync();
-        }
-
         let handle = SntkSubsurfaceHandle {
             subsurface,
             adapter: &cx.adapter,
@@ -372,11 +412,11 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             &mut cx.data,
         );
 
-        if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, subsurface);
-        }
         if flags.contains(ChangeFlags::ANIMATE) {
             subsurface.callback_queue.request_frame()
+        }
+        if flags.contains(ChangeFlags::PAINT) {
+            self.paint(cx, subsurface);
         }
     }
 }

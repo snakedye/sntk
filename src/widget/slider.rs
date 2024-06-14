@@ -10,6 +10,7 @@ use super::*;
 pub struct Slider<L> {
     /// Indicates whether the slider handle is currently grabbed by the user.
     grabbed: bool,
+    handle: DivStyle,
     /// The size of the slider widget.
     size: Cell<Size>,
     /// The progress indicator associated with the slider, indicating the selected value.
@@ -23,7 +24,7 @@ pub struct SliderStyle {
     /// The color representing the background of the slider.
     pub background: Color,
     /// The color of the slider handle, indicating the user-selected position.
-    pub handle: Color,
+    pub handle: DivStyle,
     /// Corner radii for the visual elements of the slider.
     pub radii: [Unit; 4],
 }
@@ -35,6 +36,7 @@ impl<L> Slider<L> {
         L: Lens<T, f32>,
     {
         Pod::new(Self {
+            handle: DivStyle::default(),
             progress: Progress::new(lens),
             grabbed: false,
             size: Cell::default(),
@@ -49,6 +51,7 @@ impl<L> Themeable for Slider<L> {
         "Slider"
     }
     fn style(&mut self, style: Self::Style<'_>) {
+        self.handle = style.handle;
         self.progress.style(ProgressStyle {
             throught: style.throught,
             background: style.background,
@@ -70,6 +73,7 @@ where
                     button: MouseButton::Left,
                 },
             ) => {
+                cx.platform().set_cursor("grabbing");
                 self.grabbed = true;
                 ChangeFlags::POINTER_FOCUS
             }
@@ -101,9 +105,22 @@ where
                     button: MouseButton::Left,
                 },
             ) => {
+                cx.platform().set_cursor("default");
                 self.grabbed = false;
                 ChangeFlags::empty()
             }
+            Event::Pointer(_, Pointer::XAxisScroll { absolute: _, discrete: _ }) => {
+                // println!("{:?}", event);
+                ChangeFlags::empty()
+            }
+            Event::Pointer(_, Pointer::YAxisScroll { absolute: _, discrete: _ }) => {
+                // println!("{:?}", event);
+                ChangeFlags::empty()
+            }
+            // Event::Pointer(_, Pointer::Leave) => {
+            //     cx.platform().set_cursor("default");
+            //     ChangeFlags::empty()
+            // }
             _ => ChangeFlags::empty(),
         };
         self.progress.event(event, cx, data) | flags
@@ -126,6 +143,30 @@ where
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.size.set(rect.size());
         // We'll add the handle later
-        self.progress.paint(rect, scene)
+        let handle_ratio = 1.5;
+        let handle_width = rect.w.min(rect.h);
+
+        // The group's root node.
+        scene.push(
+            rect.pad(-handle_width / handle_ratio / 2.),
+            sntk_core::shader::Shader::Empty,
+        );
+
+        scene.map(|mut scene| {
+            scene.set_group();
+            self.progress
+                .paint(&rect.pad(handle_width / handle_ratio / 2.), &mut scene);
+
+            let (x, y) = if rect.w > rect.h {
+                (
+                    rect.x + self.progress.lens.cache() * (rect.w - handle_width),
+                    rect.y,
+                )
+            } else {
+                (rect.x, rect.y + self.progress.lens.cache() * rect.h)
+            };
+            let handle_rect = Rect::new(x, y, handle_width, handle_width);
+            Widget::<()>::paint(&self.handle.finish(()), &handle_rect, &mut scene);
+        })
     }
 }

@@ -1,6 +1,6 @@
 use std::any::Any;
 
-use renderer::scene::rect::{Point, Size};
+use renderer::scene::rect::{Point, Rect, Size};
 
 use crate::widget::{Alignment, Widget};
 
@@ -66,6 +66,7 @@ pub trait PopupHandle<T>: PlatformHandle<T> {}
 
 pub trait SubsurfaceHandle<T>: PlatformHandle<T> {
     fn configure(&self, configure: Subsurface);
+    fn transform(&self, source: Rect<i32>, destination: Size<i32>);
     fn sync(&self);
 }
 

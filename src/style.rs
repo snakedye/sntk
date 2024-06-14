@@ -70,10 +70,17 @@ mod light {
     pub const HEADERBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
-    pub const SIDEBAR_BG_COLOR: &str = "#f3f3f3";
-    pub const SIDEBAR_BACKDROP_COLOR: &str = "#f6f6f6";
+    pub const SIDEBAR_BG_COLOR: &str = "#ebebeb";
+    pub const SIDEBAR_BACKDROP_COLOR: &str = "#f2f2f2";
     pub const SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
+    pub const SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
+
+    pub const SECONDARY_SIDEBAR_BG_COLOR: &str = "#f3f3f3";
+    pub const SECONDARY_SIDEBAR_BACKDROP_COLOR: &str = "#f6f6f6";
+    pub const SECONDARY_SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+    pub const SECONDARY_SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
+    pub const SECONDARY_SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
 
     pub const CARD_BG_COLOR: &str = "#ffffff";
     pub const CARD_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
@@ -234,7 +241,8 @@ impl DefaultStyleSheet {
                     "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
                     "window" => Some(light::HEADERBAR_SHADE_COLOR.into()),
                     "popover" => Some(light::POPOVER_SHADE_COLOR.into()),
-                    "sidebar" => Some(light::SIDEBAR_SHADE_COLOR.into()),
+                    "sidebar" => Some(light::SIDEBAR_BORDER_COLOR.into()),
+                    "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BORDER_COLOR.into()),
                     _ => None,
                 })
                 .next()
@@ -260,6 +268,7 @@ impl DefaultStyleSheet {
                         "popover" => Some(light::POPOVER_FG_COLOR.into()),
                         "headerbar" => Some(light::HEADERBAR_FG_COLOR.into()),
                         "sidebar" => Some(light::SIDEBAR_FG_COLOR.into()),
+                        "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_FG_COLOR.into()),
                         "card" => Some(light::CARD_FG_COLOR.into()),
                         "view" => Some(light::VIEW_FG_COLOR.into()),
                         "warning" => Some(light::WARNING_FG_COLOR.into()),
@@ -333,6 +342,7 @@ impl DefaultStyleSheet {
                         "window" => Some(light::WINDOW_BG_COLOR),
                         "popover" => Some(light::POPOVER_BG_COLOR),
                         "sidebar" => Some(light::SIDEBAR_BG_COLOR),
+                        "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BG_COLOR),
                         // "shade" | "separator" => Some("#12000000"),
                         _ => None,
                     })
@@ -360,6 +370,9 @@ impl Theme<Fill> for DefaultStyleSheet {
                         .classes()
                         .filter_map(|class| match class {
                             "sidebar" => Some(light::SIDEBAR_SHADE_COLOR.into()),
+                            "secondary-sidebar" => {
+                                Some(light::SECONDARY_SIDEBAR_SHADE_COLOR.into())
+                            }
                             "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
                             "card" | "list" => Some(light::CARD_SHADE_COLOR.into()),
                             _ => None,
@@ -446,7 +459,8 @@ impl Theme<SeparatorStyle> for DefaultStyleSheet {
                         "headerbar" => Some(light::HEADERBAR_SHADE_COLOR),
                         "card" => Some(light::CARD_SHADE_COLOR),
                         "popover" => Some(light::POPOVER_SHADE_COLOR),
-                        "sidebar" => Some(light::SIDEBAR_SHADE_COLOR),
+                        "sidebar" => Some(light::SIDEBAR_BORDER_COLOR),
+                        "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BORDER_COLOR),
                         _ => None,
                     })
                     .next()
@@ -487,12 +501,18 @@ impl Theme<ProgressStyle> for DefaultStyleSheet {
 impl Theme<SliderStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<SliderStyle> {
         let progress: Option<ProgressStyle> = self.get_style(idents);
+        let handle = DivStyle::default().radii([Unit::Percent(50.); 4]);
 
         progress.map(|progress| SliderStyle {
             throught: progress.throught,
             background: progress.background,
             radii: progress.radii,
-            handle: Color::default(),
+            handle: match self {
+                Self::Light => handle
+                    .background((255, 255, 255, 1.))
+                    .border_width(2.)
+                    .border((0, 0, 0, 0.12)),
+            },
         })
     }
 }

@@ -48,7 +48,7 @@ impl<T> Node<T> {
 
 #[derive(Debug, Clone)]
 pub struct Alloc<T> {
-    alloc: Vec<Node<T>>,
+    pub(crate) alloc: Vec<Node<T>>,
 }
 
 impl<T> Alloc<T> {
@@ -92,11 +92,13 @@ impl<T> Alloc<T> {
     /// An [`Iterator`] over an [`Element`] an its children.
     pub fn branch_iter(&self, root: Id) -> impl Iterator<Item = &Node<T>> {
         let mut i = 0;
-        self.alloc[root.raw()..].iter().take_while(move |e| {
-            i += 1;
-            let parent = e.parent();
-            parent.raw() >= root.raw() || i == 1
-        })
+        self.alloc[root.raw().min(self.alloc.len().saturating_sub(1))..]
+            .iter()
+            .take_while(move |e| {
+                i += 1;
+                let parent = e.parent();
+                parent.raw() >= root.raw() || i == 1
+            })
     }
     /// Shortens the allocation, keeping the first len nodes and dropping the rest.
     pub(crate) fn truncate(&mut self, len: usize) {

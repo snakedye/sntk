@@ -99,6 +99,9 @@ where
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         scene.push(*rect, Fill::default().into());
-        Widget::<()>::paint(&self.style.finish(()), rect, &mut scene.fork().group())
+        scene.map(|mut scene| {
+            scene.set_group();
+            Widget::<()>::paint(&self.style.finish(()), rect, &mut scene)
+        })
     }
 }

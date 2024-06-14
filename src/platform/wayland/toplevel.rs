@@ -58,14 +58,13 @@ impl<T> PlatformHandle<T> for SntkToplevelHandle<'_, T> {
         }
     }
     fn spawn_window(&self, params: &dyn std::any::Any, widget: Box<dyn Widget<T>>) {
-        super::spawn_window(
-            self.adapter,
-            self.toplevel.wl_surface(),
-            Some(self.toplevel.xdg_window.xdg_surface()),
-            self.size,
-            params,
-            widget,
-        )
+        if let Some(subsurface) = params.downcast_ref() {
+            super::spawn_subsurface(self.adapter, subsurface, self.toplevel.wl_surface(), widget)
+        } else if let Some(toplevel) = params.downcast_ref() {
+            super::spawn_toplevel(self.adapter, toplevel, widget)
+        } else if let Some(popup) = params.downcast_ref() {
+            super::spawn_popup(self.adapter, self.toplevel, popup, widget)
+        }
     }
 }
 
@@ -109,10 +108,10 @@ impl<T> sntk_core::platform::ToplevelHandle<T> for SntkToplevelHandle<'_, T> {
 impl<T> TopLevel<T> {
     /// Create a new [`TopLevel`].
     pub(crate) fn new_inner(widget: Box<dyn Widget<T>>) -> Self {
-        let mut scene = Scene::new(Alloc::new());
-        scene
-            .builder()
-            .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
+        let scene = Scene::new(Alloc::new());
+        // scene
+        // .builder()
+        // .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
             widget,
@@ -196,6 +195,10 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             &mut cx.fonts,
         );
 
+        if configure.is_resizing() {
+            toplevel.callback_queue.request_commit()
+        }
+
         let state = WindowState::from_bits_retain(configure.state.bits());
 
         let size = Size::new(w, h);
@@ -229,7 +232,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel);
-            toplevel.callback_queue.request_commit();
         }
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
@@ -265,7 +267,9 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             &mut scene.fork(),
         );
 
-        if !scene.is_dirty() {
+        scene.finish();
+
+        if !self.scene.has_damage() {
             return;
         }
 
@@ -297,7 +301,10 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                     .xdg_window
                     .set_window_geometry(WINDOW_PADDING, WINDOW_PADDING, w, h);
                 toplevel.surface_state.attach(Some(wl_buffer), 0, 0);
-                toplevel.callback_queue.request_commit();
+
+                if !canvas.is_defered() {
+                    toplevel.wl_surface().commit();
+                }
             }
             Err(err) => match err {
                 vanilla::smithay_client_toolkit::shm::multi::PoolError::Overlap => {
@@ -333,7 +340,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         };
 
         match kind {
-            PointerEventKind::Enter { serial } => {
+            PointerEventKind::Enter { serial: _ } => {
                 pointer = Pointer::Move;
                 handle.set_cursor("default")
             }
@@ -395,8 +402,23 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 pointer = Pointer::Release { serial, button }
             }
             PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
-            _ => {
-                pointer = Pointer::Move;
+            PointerEventKind::Axis {
+                horizontal,
+                vertical,
+                
+                ..
+            } => {
+                if vertical.is_none() {
+                    pointer = Pointer::XAxisScroll {
+                        absolute: vertical.absolute as f32,
+                        discrete: vertical.discrete,
+                    }
+                } else {
+                    pointer = Pointer::YAxisScroll {
+                        absolute: horizontal.absolute as f32,
+                        discrete: horizontal.discrete,
+                    }
+                }
             }
         }
 
@@ -415,12 +437,11 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             &mut cx.data,
         );
 
-        if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, toplevel);
-            toplevel.callback_queue.request_commit();
-        }
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
+        }
+        if flags.contains(ChangeFlags::PAINT) {
+            self.paint(cx, toplevel);
         }
     }
 
@@ -450,7 +471,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel);
-            toplevel.callback_queue.request_commit()
         }
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()

@@ -8,8 +8,6 @@ const DURATION: u32 = 500;
 
 /// A widget that reveals or hides its content with animation.
 pub struct Revealer<W, L> {
-    // Indicates whether the widget has been configured.
-    configured: bool,
     // The orientation of the revealer, e.g., vertical or horizontal.
     orientation: Orientation,
     // The underlying widget with bounds, representing the content to be revealed or hidden.
@@ -87,7 +85,6 @@ impl<W, L> Revealer<W, L> {
         L: LensRef<T, RevealerState>,
     {
         Self {
-            configured: false,
             orientation,
             widget: Layer::new(widget),
             animation: None,
@@ -109,7 +106,7 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget with a horizontal orientation.
-    pub fn horizontal<T>(lens: L, widget: W) -> Self
+    pub fn x_axis<T>(lens: L, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
@@ -130,7 +127,7 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget with a vertical orientation.
-    pub fn vertical<T>(lens: L, widget: W) -> Self
+    pub fn y_axis<T>(lens: L, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
@@ -152,13 +149,6 @@ where
                 | ChangeFlags::PAINT
                 | ChangeFlags::LAYOUT
                 | self.widget.event(event, cx, data);
-        } else if !self.configured {
-            if let Event::Animate { delay: _ } = event {
-                self.configured = true;
-                return ChangeFlags::PAINT
-                    | ChangeFlags::LAYOUT
-                    | self.widget.event(event, cx, data);
-            }
         }
 
         self.widget.event(event, cx, data)
@@ -201,7 +191,7 @@ where
                     RevealerState::Hidden => Size::new(bc.max.w, (bc.max.h * (1. - step)).round()),
                 },
             }
-        } else if self.configured && RevealerState::Hidden == self.lens.cache() {
+        } else if RevealerState::Hidden == self.lens.cache() {
             match self.orientation {
                 Orientation::Horizontal => Size::new(0., bc.max.h),
                 Orientation::Vertical => Size::new(bc.max.w, 0.),

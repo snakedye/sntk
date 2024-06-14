@@ -1,5 +1,4 @@
 use sntk_core::{LensRef, Memoize};
-use vanilla::shell::Command;
 
 use super::*;
 
@@ -8,19 +7,19 @@ pub struct Switcher<L, W> {
     /// Memoized lens to manage and store the boolean state indicating visibility or toggled state.
     lens: Memoize<L, bool>,
     /// The underlying widget whose visibility or state is controlled by the switcher.
-    widget: Layer<W>,
+    widget: W,
 }
 
 impl<L, W> Switcher<L, W> {
     /// Creates a new `Switcher` widget with the specified lens and underlying widget.
-    pub fn new<T>(lens: L, widget: W) -> Self
+    pub fn new<T>(lens: L, widget: W) -> Layer<Self>
     where
         L: LensRef<T, bool>,
     {
-        Switcher {
+        Layer::new(Switcher {
             lens: Memoize::new(lens),
-            widget: Layer::new(widget),
-        }
+            widget,
+        })
     }
 }
 
@@ -39,14 +38,14 @@ where
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
             .with(data, |ok| {
-                if !*ok {
-                    self.widget
-                        .callback_queue
-                        .get()
-                        .unwrap()
-                        .request(Command::Unmap);
+                if let Some(subsurface) = cx.subsurface().filter(|_| !*ok) {
+                    subsurface.hide();
+                    return ChangeFlags::empty();
                 }
-                self.widget.update(cx, data) | ChangeFlags::PAINT | ChangeFlags::LAYOUT
+                self.widget.update(cx, data)
+                    | ChangeFlags::PAINT
+                    | ChangeFlags::LAYOUT
+                    | ChangeFlags::READ
             })
             .unwrap_or(ChangeFlags::READ)
     }
@@ -77,7 +76,7 @@ where
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         if self.lens.cache() {
-            self.widget.paint(rect, scene)
+            self.widget.paint(rect, scene);
         }
     }
 }

@@ -44,14 +44,28 @@ impl Event {
 }
 
 /// Represents different types of pointer actions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Pointer {
     /// Indicates pointer movement.
     Move,
     /// Indicates a button press event with the associated serial and button.
-    Press { serial: u32, button: MouseButton },
+    Press {
+        serial: u32,
+        button: MouseButton,
+    },
     /// Indicates a button release event with the associated serial and button.
-    Release { serial: u32, button: MouseButton },
+    Release {
+        serial: u32,
+        button: MouseButton,
+    },
+    XAxisScroll {
+        absolute: f32,
+        discrete: i32,
+    },
+    YAxisScroll {
+        absolute: f32,
+        discrete: i32,
+    },
     /// Indicates that the pointer left the bounds.
     Leave,
 }

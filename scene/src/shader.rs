@@ -16,7 +16,7 @@ pub trait Shader<C> {
 
 impl<C> Shader<C> for () {
     fn is_opaque(&self) -> bool {
-        false
+        true
     }
     fn paint(&self, _canvas: &mut C, _rect: Rect) {}
 }
