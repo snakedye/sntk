@@ -81,7 +81,7 @@ impl<T> Widget<T> for HandleRenderer<'_> {
         let Size { w, h } = bounds.size();
 
         let len = w.min(h);
-        if self.state || self.animation.step < 0 {
+        if self.state && self.animation.step >= 0 {
             let r = (self.animation.eval() * consts::FRAC_PI_2).sin();
             rect = Rect::new(bounds.x + (w - len) * r, bounds.y, len, len);
         } else {
@@ -157,7 +157,7 @@ where
     fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
             .with(data, |_| {})
-            .map(|_| ChangeFlags::STYLE)
+            .map(|_| ChangeFlags::STYLE | ChangeFlags::READ)
             .unwrap_or(ChangeFlags::READ)
     }
     fn lifecycle(
@@ -196,6 +196,9 @@ where
             .background
             .finish(Padding::new(handle_renderer).padding(self.style.padding.map(|u| u as f32)));
         scene.push(*rect, sntk_core::shader::Shader::Empty);
-        Widget::<()>::paint(&toggle, rect, &mut scene.fork().group())
+        scene.map(|mut scene| {
+            scene.set_group();
+            Widget::<()>::paint(&toggle, rect, &mut scene)
+        })
     }
 }

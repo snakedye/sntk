@@ -3,7 +3,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, FixedSize, Headerbar, Label, Separator, Unit::Absolute, WidgetBuilder,
+        Class, DivStyle, Headerbar, Label, Separator, Unit::Absolute, WidgetBuilder,
         Window,
     },
 };

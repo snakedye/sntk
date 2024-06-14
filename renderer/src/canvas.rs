@@ -4,6 +4,8 @@ use crate::FontCache;
 
 /// A struct representing a canvas for drawing operations.
 pub struct Canvas<'a> {
+    /// A flag signaling whether or not the surface should be commited.
+    defer: bool,
     /// The path builder used for constructing paths on the canvas.
     pb: PathBuilder,
     /// An optional reference to the font cache for text rendering.
@@ -20,6 +22,7 @@ impl<'a> Canvas<'a> {
     /// Create a new [`Canvas`].
     pub fn new(pixmap: PixmapMut<'a>, fonts: Option<&'a mut FontCache>) -> Self {
         Self {
+            defer: false,
             pb: PathBuilder::new(),
             fonts,
             transform: Transform::identity(),
@@ -30,6 +33,14 @@ impl<'a> Canvas<'a> {
 
     pub fn transform(&self) -> Transform {
         self.transform
+    }
+
+    pub fn is_defered(&self) -> bool {
+        self.defer
+    }
+
+    pub fn defer(&mut self) {
+        self.defer = true;
     }
 
     pub fn set_transform(&mut self, transform: Transform) {

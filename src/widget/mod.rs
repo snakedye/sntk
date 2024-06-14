@@ -8,6 +8,7 @@ mod onclick;
 mod progress;
 mod radio;
 mod revealer;
+mod scroll;
 mod selector;
 mod separator;
 mod size;
@@ -30,6 +31,7 @@ pub use {
     progress::*,
     radio::*,
     revealer::*,
+    scroll::Scroll,
     selector::Selector,
     separator::*,
     size::*,
@@ -45,8 +47,9 @@ pub use Unit::*;
 
 use renderer::scene::rect::{Rect, Size, Vec2D};
 
-use sntk_core::{context::Context, style::Themeable, LensRef};
-use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
+pub use sntk_core::shader::Shader;
+pub use sntk_core::{context::Context, style::Themeable, LensRef};
+pub use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
 
 /// Represents a value that can be either a percentage or an absolute value.
 #[derive(Debug, Clone, Copy)]

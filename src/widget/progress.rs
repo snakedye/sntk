@@ -124,15 +124,15 @@ where
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         scene.push(*rect, Fill::default().into());
-        let mut group = scene.fork();
-        group
-            .group()
-            .push(*rect, self.style.background(rect).into());
-        group.group().push(
-            throught_rect(self.lens.cache(), rect),
-            self.style
-                .throught(&throught_rect(self.lens.cache(), rect))
-                .into(),
-        );
+        scene.map(|mut scene| {
+            scene.set_group();
+            scene.push(*rect, self.style.background(rect).into());
+            scene.push(
+                throught_rect(self.lens.cache(), rect),
+                self.style
+                    .throught(&throught_rect(self.lens.cache(), rect))
+                    .into(),
+            );
+        });
     }
 }

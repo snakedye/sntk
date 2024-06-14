@@ -28,7 +28,7 @@ impl<L, W: Themeable> Themeable for Selector<L, W> {
     fn is_node(&self) -> bool {
         self.widget.is_node()
     }
-    fn style<'a>(&mut self, style: Self::Style<'a>) {
+    fn style(&mut self, style: Self::Style<'_>) {
         self.widget.style(style)
     }
 }
@@ -45,7 +45,7 @@ where
 
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
-            .with(data, |s| ChangeFlags::STYLE | ChangeFlags::PAINT)
+            .with(data, |_s| ChangeFlags::STYLE | ChangeFlags::PAINT)
             .unwrap_or_default()
             | self.widget.update(cx, data)
             | ChangeFlags::READ

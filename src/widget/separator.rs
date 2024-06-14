@@ -21,6 +21,12 @@ impl Default for SeparatorStyle {
     }
 }
 
+impl Default for Separator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Separator {
     pub fn new() -> Separator {
         Self {

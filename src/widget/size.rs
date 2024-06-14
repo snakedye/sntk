@@ -207,7 +207,7 @@ where
                 .unwrap_or(bc.max.h),
         );
         let bc = bc.with_max(size.w, size.h);
-        let widget_size = self.widget.layout(&bc, cx);
+        
         // self.offset = match self.alignment {
         //     Alignment::Start => Vec2D::new(0., 0.),
         //     Alignment::Center => Vec2D::new(
@@ -216,7 +216,7 @@ where
         //     ),
         //     Alignment::End => Vec2D::new(bc.max.w - widget_size.w, bc.max.h - widget_size.h),
         // };
-        widget_size
+        self.widget.layout(&bc, cx)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget

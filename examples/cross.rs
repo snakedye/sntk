@@ -1,5 +1,5 @@
 use renderer::{
-    shader::rectangle::{self, Fill},
+    shader::rectangle::{Fill},
     tiny_skia::Transform,
 };
 use scene::rect::Rect;
@@ -18,7 +18,7 @@ impl Paintable for Cross {
         let len = rect.w.max(rect.h);
         scene.push(*rect, sntk_core::shader::Shader::Empty);
         scene.map(|mut scene| {
-            let mut group = scene.group();
+            scene.set_group();
 
             let fill = Fill::default().color((0, 0, 0, 1.)).radii([5.; 4]);
 
@@ -28,7 +28,7 @@ impl Paintable for Cross {
 
             let angle = 90. - (rect.h / rect.w).atan() * 180. / std::f32::consts::PI;
 
-            group.push(
+            scene.push(
                 bar,
                 sntk_core::shader::Shader::Quad {
                     transform: transform.post_rotate_at(
@@ -36,10 +36,10 @@ impl Paintable for Cross {
                         rect.x + (rect.w / 2.),
                         rect.y + rect.h / 2.,
                     ),
-                    shader: fill.clone(),
+                    shader: fill,
                 },
             );
-            group.push(
+            scene.push(
                 bar,
                 sntk_core::shader::Shader::Quad {
                     transform: transform.post_rotate_at(
@@ -47,7 +47,7 @@ impl Paintable for Cross {
                         rect.x + (rect.w / 2.),
                         rect.y + rect.h / 2.,
                     ),
-                    shader: fill.clone(),
+                    shader: fill,
                 },
             );
         })

@@ -2,8 +2,8 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle, Unit::*,
-        WidgetBuilder, Window,
+        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Scroll, Separator,
+        Toggle, Unit::*, WidgetBuilder, Window,
     },
 };
 use sntk_core::{
@@ -70,24 +70,26 @@ fn button_list(title: &'static str) -> impl Widget<AppState> {
 }
 
 fn sidebar() -> impl Widget<AppState> {
-    Revealer::horizontal(
+    Revealer::x_axis(
         |state: &AppState| state.0,
-        button_list("terminal_1")
-            .row(button_list("terminal_2"))
-            .row(button_list("terminal_3"))
-            .row(button_list("terminal_4"))
-            .padding([10.; 4])
-            .min_size()
-            .y_align(Alignment::Start)
-            .div(DivStyle::default())
-            .class("sidebar")
-            // .class("frame")
-            .element("left")
-            .rev_column(separator().fixed_size().with_width(Absolute(1.))),
+        Scroll::new(
+            button_list("terminal_1")
+                .row(button_list("terminal_2"))
+                .row(button_list("terminal_3"))
+                .row(button_list("terminal_4"))
+                .padding([10.; 4])
+                .min_size()
+                .y_align(Alignment::Start),
+        )
+        .min_size()
+        .y_align(Alignment::Start)
+        .div(DivStyle::default())
+        .class("sidebar")
+        // .class("frame")
+        .element("left")
+        .rev_column(separator().fixed_size().with_width(Absolute(1.))),
     )
-    // .column(separator())
     .max_size()
-    // .align(sntk::widget::Alignment::Start)
     .with_width(Absolute(250.))
 }
 
@@ -105,6 +107,7 @@ fn content() -> impl Widget<AppState> {
             .padding([10.; 4])
             .button()
             .selected(|state: &AppState| state.0 == RevealerState::Revealed)
+            .on_left_click(|data, _, _| data.0 = !data.0)
             .min_size(),
     )
 }

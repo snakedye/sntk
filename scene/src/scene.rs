@@ -119,11 +119,14 @@ impl<T> Scene<T> {
             .and_then(|id| self.alloc.get(id).zip(Some(id)))
         {
             let shader = parent.as_ref();
-            if !shader.is_opaque() {
+            if !shader.is_opaque() && id.raw() > 0 {
                 self.clear_inner(id, canvas, rect);
             }
             shader.clear(canvas, rect);
         }
+    }
+    pub fn has_damage(&self) -> bool {
+        !self.damage.is_empty()
     }
     pub fn damage(&self) -> impl Iterator<Item = Rect> + '_ {
         self.damage.iter().map(|d| d.rect)
@@ -207,9 +210,9 @@ pub struct SceneBuilder<'a, T> {
 }
 
 impl<'a, T> SceneBuilder<'a, T> {
-    pub fn is_dirty(&self) -> bool {
-        !self.scene.damage.is_empty()
-    }
+    // pub fn is_dirty(&self) -> bool {
+    //     !self.scene.damage.is_empty()
+    // }
     fn current_id(&self) -> Id {
         Id::new(self.index.get())
     }
@@ -233,16 +236,8 @@ impl<'a, T> SceneBuilder<'a, T> {
             scene: self.scene,
         }
     }
-    pub fn group<'c>(&'c mut self) -> SceneBuilder<'c, T>
-    where
-        'a: 'c,
-    {
+    pub fn set_group(&mut self) {
         self.scene.alloc.get_mut(self.parent).unwrap().group = true;
-        SceneBuilder {
-            parent: self.parent,
-            index: self.index.clone(),
-            scene: self.scene,
-        }
     }
     pub fn map<'c, F, U>(&'c mut self, f: F) -> U
     where
@@ -273,6 +268,22 @@ impl<'a, T> SceneBuilder<'a, T> {
         }
         *self.index += 1;
         id
+    }
+    pub fn finish(mut self)
+    where
+        T: Default + PartialEq,
+    {
+        let index = *self.index;
+        let len = self.alloc().len();
+
+        for i in index..len {
+            let id = Id::new(i);
+            if let Some(node) = self.alloc().get(id) {
+                self.push(node.rect(), T::default());
+            }
+        }
+
+        self.scene.alloc.truncate(index);
     }
 }
 
@@ -449,8 +460,11 @@ mod tests {
         let mut group = scene_builder.fork();
 
         for i in 0..5 {
-            group.group().push(rect, i);
+            group.set_group();
+            group.push(rect, i);
         }
+
+        scene.drain_damage().count();
 
         scene_builder = scene.builder();
 
@@ -459,7 +473,8 @@ mod tests {
         let mut group = scene_builder.fork();
 
         for i in 0..6 {
-            group.group().push(rect, i);
+            group.set_group();
+            group.push(rect, i);
         }
 
         assert_eq!(scene.damage[0].id, Id::new(1));
@@ -480,8 +495,11 @@ mod tests {
         let mut group = scene_builder.fork();
 
         for i in 0..5 {
-            group.group().push(rect, i);
+            group.set_group();
+            group.push(rect, i);
         }
+
+        scene.drain_damage().count();
 
         scene_builder = scene.builder();
 
@@ -490,7 +508,8 @@ mod tests {
         let mut group = scene_builder.fork();
 
         for i in 0..5 {
-            group.group().push(rect, i);
+            group.set_group();
+            group.push(rect, i);
         }
 
         assert_eq!(scene.damage.len(), 0)

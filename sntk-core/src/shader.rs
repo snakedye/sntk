@@ -1,12 +1,14 @@
+use std::{any::Any, sync::Weak};
+
 use renderer::{
-    scene::shader::Shader as SceneShader,
+    scene::{rect::Rect, shader::Shader as SceneShader},
     shader::{rectangle, ClearShader, TextBuffer},
     tiny_skia::Transform,
     Canvas,
 };
 
 /// [`SceneShader`] used to paint the [`scene::Scene`].
-#[derive(PartialEq, Clone, Debug)]
+#[derive(PartialEq, Clone, Debug, Default)]
 pub enum Shader {
     Quad {
         transform: Transform,
@@ -17,8 +19,45 @@ pub enum Shader {
         shader: rectangle::Border,
     },
     Text(TextBuffer),
+    #[default]
     Empty,
     Clear,
+    // Surface,
+    Func(Function),
+}
+
+#[derive(Clone, Debug)]
+pub struct Function {
+    data: Weak<dyn Any>,
+    func: fn(&dyn Any, &mut Canvas, Rect),
+}
+
+impl PartialEq for Function {
+    fn eq(&self, other: &Self) -> bool {
+        self.func == other.func && self.data.ptr_eq(&other.data)
+    }
+}
+
+impl Function {
+    pub fn new(data: Weak<dyn Any>, func: fn(&dyn Any, &mut Canvas, Rect)) -> Self {
+        Self { data, func }
+    }
+}
+
+impl SceneShader<Canvas<'_>> for Function {
+    fn clear(&self, canvas: &mut Canvas<'_>, rect: Rect) {
+        if let Some(data) = Weak::upgrade(&self.data) {
+            (self.func)(data.as_ref(), canvas, rect)
+        }
+    }
+    fn paint(&self, canvas: &mut Canvas<'_>, rect: Rect) {
+        if let Some(data) = Weak::upgrade(&self.data) {
+            (self.func)(data.as_ref(), canvas, rect)
+        }
+    }
+    fn is_opaque(&self) -> bool {
+        false
+    }
 }
 
 impl From<rectangle::Fill> for Shader {
@@ -64,7 +103,9 @@ impl Shader {
             Self::Quad { shader, .. } => shader,
             Self::StrokeQuad { shader, .. } => shader,
             Self::Text(shader) => shader,
+            Self::Func(shader) => shader,
             Self::Clear => &ClearShader,
+            // Self::Surface => &SurfaceShader,
             Self::Empty => &(),
         }
     }

@@ -104,7 +104,7 @@ fn window() -> impl Widget<Count> {
                     Slider::new(SliderCountLens)
                         .class("")
                         .max_size()
-                        .with_height(Absolute(10.))
+                        .with_height(Absolute(25.))
                         .padding([10.; 4]),
                 )
                 .row(radio_list())

@@ -1,6 +1,7 @@
-use std::sync::{atomic::AtomicBool, Arc};
+use std::sync::{atomic::AtomicBool, Arc, OnceLock};
 
-use vanilla::event::SubsurfaceConfigure;
+use sntk_core::shader::Function;
+use vanilla::{event::SubsurfaceConfigure, shell::CallbackQueue};
 
 use crate::platform;
 
@@ -18,7 +19,7 @@ pub struct Layer<W> {
 }
 
 struct LayerInner<W> {
-    widget: W,
+    widget: Pod<W>,
 
     lock: Arc<AtomicBool>,
 }
@@ -39,7 +40,7 @@ impl<W> Layer<W> {
         Self {
             // Store the widget displayed on the subsurface.
             widget: Some(LayerInner {
-                widget,
+                widget: Pod::new(widget),
                 lock: lock.clone(),
             }),
             lock,
@@ -127,7 +128,6 @@ where
                     },
                     Box::new(widget),
                 );
-                return ChangeFlags::ANIMATE | ChangeFlags::READ;
             }
         }
         ChangeFlags::READ
@@ -135,15 +135,33 @@ where
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max
     }
-    fn paint(&self, rect: &Rect, _scene: &mut Scene) {
-        if let Some(callback_queue) = self.callback_queue.get() {
-            callback_queue.request(vanilla::shell::Command::Subsurface(
-                vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {
-                    position: Some((rect.x as i32, rect.y as i32)),
-                    new_size: Some((rect.w as u32, rect.h as u32)),
-                    parent_size: (None, None),
-                }),
-            ));
-        }
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        let queue = self
+            .callback_queue
+            .get()
+            .map(|_| self.callback_queue.downgrade().unwrap())
+            .unwrap_or_default();
+        scene.push(
+            Rect::new(rect.x, rect.y, 0., 0.),
+            sntk_core::shader::Shader::Empty,
+        );
+        scene.map(|mut scene| {
+            scene.push(
+                *rect,
+                sntk_core::shader::Shader::Func(Function::new(queue, |queue, canvas, rect| {
+                    let queue: &OnceLock<CallbackQueue> = queue.downcast_ref().unwrap();
+                    if let Some(callback_queue) = queue.get() {
+                        canvas.defer();
+                        callback_queue.request(vanilla::shell::Command::Subsurface(
+                            vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {
+                                position: Some((rect.x as i32, rect.y as i32)),
+                                new_size: Some((rect.w as u32, rect.h as u32)),
+                                parent_size: (None, None),
+                            }),
+                        ));
+                    }
+                })),
+            );
+        });
     }
 }
