@@ -3,11 +3,7 @@ use std::str::FromStr;
 use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{
     context::Context,
-<<<<<<< HEAD
-    platform::{PlatformHandle},
-=======
-    platform::{PlatformHandle, SubsurfaceHandle},
->>>>>>> d7c31e6 (fix: Sync all sub-surface)
+    platform::PlatformHandle,
     shader::Shader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
