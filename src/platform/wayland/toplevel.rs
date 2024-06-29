@@ -5,7 +5,7 @@ use scene::{alloc::Alloc, rect::Point, Scene};
 use sntk_core::{
     context::Context,
     platform::PlatformHandle,
-    shader::Shader,
+    shader::SntkShader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer, WindowState,
@@ -30,7 +30,7 @@ use super::context::WaylandContext;
 pub struct TopLevel<T> {
     size: Size<u32>,
     widget: Box<dyn Widget<T>>,
-    pub(super) scene: Scene<Shader>,
+    pub(super) scene: Scene<SntkShader>,
 }
 
 struct SntkToplevelHandle<'a, T> {
@@ -254,7 +254,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 (w + 2 * WINDOW_PADDING) as f32,
                 (h + 2 * WINDOW_PADDING) as f32,
             ),
-            Shader::Clear,
+            SntkShader::clear(),
         );
 
         self.widget.paint(
@@ -405,7 +405,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             PointerEventKind::Axis {
                 horizontal,
                 vertical,
-                
                 ..
             } => {
                 if vertical.is_none() {

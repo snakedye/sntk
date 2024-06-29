@@ -4,7 +4,7 @@ use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{
     context::Context,
     platform::PlatformHandle,
-    shader::Shader,
+    shader::SntkShader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer, WindowState,
@@ -31,7 +31,7 @@ pub struct Subsurface<T> {
     widget: Box<dyn Widget<T>>,
     size: Size<u32>,
     buffer_size: Size<u32>,
-    pub(super) scene: Scene<Shader>,
+    pub(super) scene: Scene<SntkShader>,
 }
 struct SntkSubsurfaceHandle<'a, T> {
     subsurface: &'a vanilla::shell::subsurface::SubsurfaceHandle<'a>,
@@ -227,7 +227,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         let root =
             scene::rect::Rect::new(0., 0., self.buffer_size.w as f32, self.buffer_size.h as f32);
 
-        scene.push(root, Shader::Clear);
+        scene.push(root, SntkShader::clear());
 
         self.widget.paint(&root, &mut scene.fork());
 
@@ -249,8 +249,8 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             //     vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
             // ) {
             //     subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
-                subsurface.wl_surface().commit();
-                return;
+            subsurface.wl_surface().commit();
+            return;
             // }
         }
 
@@ -349,7 +349,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             PointerEventKind::Axis {
                 horizontal,
                 vertical,
-                
                 ..
             } => {
                 if !vertical.is_none() {

@@ -1,11 +1,8 @@
-use renderer::{
-    shader::rectangle::{Fill},
-    tiny_skia::Transform,
-};
+use renderer::{shader::rectangle::Fill, tiny_skia::Transform};
 use scene::rect::Rect;
 use sntk::{
     platform::{init_client, wayland::TopLevel},
-    widget::{DivStyle, Paintable, Painter, Unit::*, WidgetBuilder},
+    widget::{DivStyle, Paintable, Painter, Unit::*},
 };
 use sntk_core::widget::Widget;
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
@@ -16,7 +13,7 @@ impl Paintable for Cross {
     fn paint(&self, rect: &scene::rect::Rect, scene: &mut sntk::widget::Scene) {
         let width = 10.;
         let len = rect.w.max(rect.h);
-        scene.push(*rect, sntk_core::shader::Shader::Empty);
+        scene.push(*rect, sntk_core::shader::SntkShader::empty());
         scene.map(|mut scene| {
             scene.set_group();
 
@@ -30,25 +27,19 @@ impl Paintable for Cross {
 
             scene.push(
                 bar,
-                sntk_core::shader::Shader::Quad {
-                    transform: transform.post_rotate_at(
-                        angle,
-                        rect.x + (rect.w / 2.),
-                        rect.y + rect.h / 2.,
-                    ),
-                    shader: fill,
-                },
+                sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
+                    angle,
+                    rect.x + (rect.w / 2.),
+                    rect.y + rect.h / 2.,
+                )),
             );
             scene.push(
                 bar,
-                sntk_core::shader::Shader::Quad {
-                    transform: transform.post_rotate_at(
-                        -angle,
-                        rect.x + (rect.w / 2.),
-                        rect.y + rect.h / 2.,
-                    ),
-                    shader: fill,
-                },
+                sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
+                    -angle,
+                    rect.x + (rect.w / 2.),
+                    rect.y + rect.h / 2.,
+                )),
             );
         })
     }

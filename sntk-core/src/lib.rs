@@ -26,7 +26,7 @@ mod tests {
 
     use crate::{
         context::Context,
-        shader::Shader,
+        shader::SntkShader,
         widget::{BoxConstraints, Column, Padding, Pod, Widget},
     };
 
@@ -34,7 +34,7 @@ mod tests {
     fn test_layout() {
         let mut widget = Pod::new(Column::new(
             (),
-            Padding::new(Shader::Clear).padding([5.; 4]),
+            Padding::new(SntkShader::clear()).padding([5.; 4]),
         ));
 
         let maybe_context: MaybeUninit<Context<()>> = MaybeUninit::uninit();

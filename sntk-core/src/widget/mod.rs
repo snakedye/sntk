@@ -19,7 +19,7 @@ pub use {
     row::Row, widget::*,
 };
 
-pub type Scene<'a> = SceneBuilder<'a, crate::shader::Shader>;
+pub type Scene<'a> = SceneBuilder<'a, crate::shader::SntkShader>;
 
 #[derive(Debug, PartialEq, Eq, Default, Clone, Copy)]
 /// The different alignment options for widgets in a layout.
@@ -90,7 +90,7 @@ impl BoxConstraints {
 
 impl<T, S> widget::Widget<T> for S
 where
-    S: Into<crate::shader::Shader> + Clone,
+    S: Into<crate::shader::SntkShader> + Clone,
 {
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::empty()

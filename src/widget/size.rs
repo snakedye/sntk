@@ -207,7 +207,7 @@ where
                 .unwrap_or(bc.max.h),
         );
         let bc = bc.with_max(size.w, size.h);
-        
+
         // self.offset = match self.alignment {
         //     Alignment::Start => Vec2D::new(0., 0.),
         //     Alignment::Center => Vec2D::new(

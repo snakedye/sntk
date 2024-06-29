@@ -1,7 +1,7 @@
 use std::{any::Any, sync::Weak};
 
 use renderer::{
-    scene::{rect::Rect, shader::Shader as SceneShader},
+    scene::{rect::Rect, shader::Shader},
     shader::{rectangle, ClearShader, TextBuffer},
     tiny_skia::Transform,
     Canvas,
@@ -9,21 +9,87 @@ use renderer::{
 
 /// [`SceneShader`] used to paint the [`scene::Scene`].
 #[derive(PartialEq, Clone, Debug, Default)]
-pub enum Shader {
-    Quad {
-        transform: Transform,
-        shader: rectangle::Fill,
-    },
-    StrokeQuad {
-        transform: Transform,
-        shader: rectangle::Border,
-    },
+pub struct SntkShader {
+    shader: SntkShaderType,
+    transform: Transform,
+}
+
+#[derive(PartialEq, Clone, Debug, Default)]
+pub enum SntkShaderType {
+    Quad(rectangle::Fill),
+    StrokeQuad(rectangle::Border),
     Text(TextBuffer),
     #[default]
     Empty,
     Clear,
     // Surface,
     Func(Function),
+}
+
+impl SntkShader {
+    pub const fn new(shader: SntkShaderType, transform: Transform) -> Self {
+        Self { shader, transform }
+    }
+    pub fn quad(quad: rectangle::Fill) -> Self {
+        Self::new(SntkShaderType::Quad(quad), Transform::identity())
+    }
+    pub fn stroke_quad(quad: rectangle::Border) -> Self {
+        Self::new(SntkShaderType::StrokeQuad(quad), Transform::identity())
+    }
+    pub fn text(text: TextBuffer) -> Self {
+        Self::new(SntkShaderType::Text(text), Transform::identity())
+    }
+    pub fn empty() -> Self {
+        Self::new(SntkShaderType::Empty, Transform::identity())
+    }
+    pub fn clear() -> Self {
+        Self::new(SntkShaderType::Clear, Transform::identity())
+    }
+    pub fn func(func: Function) -> Self {
+        Self {
+            shader: SntkShaderType::Func(func),
+            transform: Transform::identity(),
+        }
+    }
+    pub fn transform(mut self, transform: Transform) -> Self {
+        self.transform = transform;
+        self
+    }
+    pub fn as_shader<'a>(&self) -> &dyn Shader<Canvas<'a>> {
+        match &self.shader {
+            SntkShaderType::Quad(shader) => shader,
+            SntkShaderType::StrokeQuad(shader) => shader,
+            SntkShaderType::Text(shader) => shader,
+            SntkShaderType::Func(shader) => shader,
+            SntkShaderType::Clear => &ClearShader,
+            // Self::Surface => &SurfaceShader,
+            SntkShaderType::Empty => &(),
+        }
+    }
+}
+
+impl From<rectangle::Fill> for SntkShader {
+    fn from(rectangle: rectangle::Fill) -> Self {
+        SntkShader::quad(rectangle)
+    }
+}
+
+impl From<rectangle::Border> for SntkShader {
+    fn from(border: rectangle::Border) -> Self {
+        SntkShader::stroke_quad(border)
+    }
+}
+
+impl From<TextBuffer> for SntkShader {
+    fn from(buf: TextBuffer) -> Self {
+        SntkShader::text(buf)
+    }
+}
+
+impl From<ClearShader> for SntkShader {
+    fn from(_: ClearShader) -> Self {
+        SntkShader::clear()
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -44,7 +110,7 @@ impl Function {
     }
 }
 
-impl SceneShader<Canvas<'_>> for Function {
+impl Shader<Canvas<'_>> for Function {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: Rect) {
         if let Some(data) = Weak::upgrade(&self.data) {
             (self.func)(data.as_ref(), canvas, rect)
@@ -60,74 +126,10 @@ impl SceneShader<Canvas<'_>> for Function {
     }
 }
 
-impl From<rectangle::Fill> for Shader {
-    fn from(rectangle: rectangle::Fill) -> Self {
-        Shader::Quad {
-            transform: Transform::identity(),
-            shader: rectangle,
-        }
-    }
-}
-
-impl From<rectangle::Border> for Shader {
-    fn from(border: rectangle::Border) -> Self {
-        Shader::StrokeQuad {
-            transform: Transform::identity(),
-            shader: border,
-        }
-    }
-}
-
-impl From<TextBuffer> for Shader {
-    fn from(buf: TextBuffer) -> Self {
-        Shader::Text(buf)
-    }
-}
-
-impl From<ClearShader> for Shader {
-    fn from(_: ClearShader) -> Self {
-        Shader::Clear
-    }
-}
-
-impl Shader {
-    fn transform(&self) -> Transform {
-        match self {
-            Self::Quad { transform, .. } => *transform,
-            Self::StrokeQuad { transform, .. } => *transform,
-            _ => Transform::identity(),
-        }
-    }
-    pub fn as_shader<'a>(&self) -> &dyn SceneShader<Canvas<'a>> {
-        match self {
-            Self::Quad { shader, .. } => shader,
-            Self::StrokeQuad { shader, .. } => shader,
-            Self::Text(shader) => shader,
-            Self::Func(shader) => shader,
-            Self::Clear => &ClearShader,
-            // Self::Surface => &SurfaceShader,
-            Self::Empty => &(),
-        }
-    }
-}
-
-fn transform_rect(
-    rect: renderer::scene::rect::Rect,
-    transform: Transform,
-) -> renderer::scene::rect::Rect {
-    let mut points = rect
-        .points()
-        .map(|p| renderer::tiny_skia::Point::from_xy(p.x, p.y));
-    transform.map_points(&mut points);
-    renderer::tiny_skia::Rect::from_points(&points)
-        .map(|r| renderer::scene::rect::Rect::new(r.x(), r.y(), r.width(), r.height()))
-        .unwrap_or(rect)
-}
-
-impl SceneShader<Canvas<'_>> for Shader {
+impl Shader<Canvas<'_>> for SntkShader {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
         let old_transform = canvas.transform();
-        let transform = self.transform();
+        let transform = self.transform;
         // let invert_transform = transform.invert().unwrap();
 
         canvas.set_transform(canvas.transform().pre_concat(transform));
@@ -137,7 +139,7 @@ impl SceneShader<Canvas<'_>> for Shader {
     }
     fn paint(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
         let old_transform = canvas.transform();
-        let transform = self.transform();
+        let transform = self.transform;
         // let invert_transform = transform.invert().unwrap();
 
         canvas.set_transform(canvas.transform().pre_concat(transform));

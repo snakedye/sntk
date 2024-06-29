@@ -47,7 +47,7 @@ pub use Unit::*;
 
 use renderer::scene::rect::{Rect, Size, Vec2D};
 
-pub use sntk_core::shader::Shader;
+pub use sntk_core::shader::SntkShader;
 pub use sntk_core::{context::Context, style::Themeable, LensRef};
 pub use sntk_core::{style::identity::Identifiers, ChangeFlags, Event, LifeCycle};
 
