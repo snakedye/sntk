@@ -5,7 +5,7 @@ use scene::{alloc::Alloc, rect::Point, Scene};
 use sntk_core::{
     context::Context,
     platform::PlatformHandle,
-    shader::Shader,
+    shader::SntkShader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
     ChangeFlags, MouseButton, Pointer,
@@ -25,7 +25,7 @@ use super::context::WaylandContext;
 pub struct Popup<T> {
     size: Size<u32>,
     widget: Box<dyn Widget<T>>,
-    pub(super) scene: Scene<Shader>,
+    pub(super) scene: Scene<SntkShader>,
 }
 
 struct SntkPopupHandle<'a, T> {
@@ -66,7 +66,7 @@ impl<T> Popup<T> {
         let mut scene = Scene::new(Alloc::new());
         scene
             .builder()
-            .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
+            .push(scene::rect::Rect::default(), SntkShader::clear()); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
             widget,
@@ -226,7 +226,6 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             PointerEventKind::Axis {
                 horizontal,
                 vertical,
-                
                 ..
             } => {
                 if vertical.is_none() {

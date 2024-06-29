@@ -109,11 +109,23 @@ where
                 self.grabbed = false;
                 ChangeFlags::empty()
             }
-            Event::Pointer(_, Pointer::XAxisScroll { absolute: _, discrete: _ }) => {
+            Event::Pointer(
+                _,
+                Pointer::XAxisScroll {
+                    absolute: _,
+                    discrete: _,
+                },
+            ) => {
                 // println!("{:?}", event);
                 ChangeFlags::empty()
             }
-            Event::Pointer(_, Pointer::YAxisScroll { absolute: _, discrete: _ }) => {
+            Event::Pointer(
+                _,
+                Pointer::YAxisScroll {
+                    absolute: _,
+                    discrete: _,
+                },
+            ) => {
                 // println!("{:?}", event);
                 ChangeFlags::empty()
             }
@@ -149,7 +161,7 @@ where
         // The group's root node.
         scene.push(
             rect.pad(-handle_width / handle_ratio / 2.),
-            sntk_core::shader::Shader::Empty,
+            sntk_core::shader::SntkShader::empty(),
         );
 
         scene.map(|mut scene| {

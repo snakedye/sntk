@@ -143,12 +143,12 @@ where
             .unwrap_or_default();
         scene.push(
             Rect::new(rect.x, rect.y, 0., 0.),
-            sntk_core::shader::Shader::Empty,
+            sntk_core::shader::SntkShader::empty(),
         );
         scene.map(|mut scene| {
             scene.push(
                 *rect,
-                sntk_core::shader::Shader::Func(Function::new(queue, |queue, canvas, rect| {
+                sntk_core::shader::SntkShader::func(Function::new(queue, |queue, canvas, rect| {
                     let queue: &OnceLock<CallbackQueue> = queue.downcast_ref().unwrap();
                     if let Some(callback_queue) = queue.get() {
                         canvas.defer();
