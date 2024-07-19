@@ -64,9 +64,12 @@ where
         if self.len == 2 {
             self.top
                 .lifecycle(event, &idents.push_element("top"), cx, data)
-                | self.bottom.lifecycle(event, idents, cx, data)
+                | self
+                    .bottom
+                    .lifecycle(event, &idents.push_element(""), cx, data)
         } else if self.wrap == false {
-            self.top.lifecycle(event, &idents, cx, data)
+            self.top
+                .lifecycle(event, &idents.push_element(""), cx, data)
                 | self
                     .bottom
                     .lifecycle(event, &idents.push_element("bottom"), cx, data)

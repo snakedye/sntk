@@ -74,7 +74,7 @@ fn button() -> impl Widget<Count> {
 }
 
 fn toggle() -> impl Widget<Count> {
-    Toggle::new(RadioCountLens(10)).class("accent")
+    Toggle::new(RadioCountLens(10)).class("destructive")
 }
 
 fn radio(value: i32) -> impl Widget<Count> {

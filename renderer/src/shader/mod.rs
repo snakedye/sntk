@@ -85,6 +85,12 @@ impl From<(u8, u8, u8, f32)> for Color {
     }
 }
 
+impl From<(f32, f32, f32, f32)> for Color {
+    fn from(color: (f32, f32, f32, f32)) -> Self {
+        Color(tiny_skia::Color::from_rgba(color.0, color.1, color.2, color.3).unwrap())
+    }
+}
+
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub struct ClearShader;
 

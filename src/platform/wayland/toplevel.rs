@@ -14,7 +14,7 @@ use vanilla::{
     shell::toplevel::TopLevelHandler,
     smithay_client_toolkit::{
         reexports::{
-            client::Proxy, csd_frame::WindowState as XdgWindowState,
+            csd_frame::WindowState as XdgWindowState,
             protocols::xdg::shell::client::xdg_toplevel::ResizeEdge,
         },
         seat::pointer::{CursorIcon, PointerEventKind},
@@ -179,8 +179,12 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         toplevel: &vanilla::shell::toplevel::TopLevelHandle,
         configure: vanilla::smithay_client_toolkit::shell::xdg::window::WindowConfigure,
     ) {
-        let w = configure.new_size.0.map(|w| w.get()).unwrap_or(self.size.w);
-        let h = configure.new_size.1.map(|h| h.get()).unwrap_or(self.size.h);
+        let mut w = configure.new_size.0.map(|w| w.get()).unwrap_or(self.size.w);
+        let mut h = configure.new_size.1.map(|h| h.get()).unwrap_or(self.size.h);
+
+        if configure.is_fullscreen() {
+            (w, h) = configure.suggested_bounds.unwrap();
+        }
 
         toplevel.xdg_window.set_max_size(configure.suggested_bounds);
 
@@ -229,10 +233,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel);
         }
-
-        // if configure.is_resizing() {
-        //     toplevel.callback_queue.request_commit()
-        // }
 
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {

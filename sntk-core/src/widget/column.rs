@@ -62,9 +62,12 @@ where
         if self.len == 2 {
             self.left
                 .lifecycle(event, &idents.push_element("left"), cx, data)
-                | self.right.lifecycle(event, idents, cx, data)
+                | self
+                    .right
+                    .lifecycle(event, &idents.push_element(""), cx, data)
         } else if self.wrap == false {
-            self.left.lifecycle(event, &idents, cx, data)
+            self.left
+                .lifecycle(event, &idents.push_element(""), cx, data)
                 | self
                     .right
                     .lifecycle(event, &idents.push_element("right"), cx, data)

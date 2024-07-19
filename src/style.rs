@@ -127,7 +127,8 @@ fn and_match(iter: ClassIter, classes: &[&str]) -> bool {
     classes.iter().map(|c| iter.contains(c)).all(|b| b)
 }
 
-fn corners(identity: &Identity) -> [Unit; 4] {
+fn corners(idents: &Identifiers) -> [Unit; 4] {
+    let identity = idents.identities().next().unwrap();
     [
         ["top", "left"]
             .contains(&identity.element())
@@ -174,7 +175,7 @@ impl DefaultStyleSheet {
                     if identity.classes().matches(&["pill", "circular"]) {
                         [Unit::Percent(50.); 4]
                     } else if identity.classes().matches(&["list", "card"]) {
-                        corners(&identity)
+                        corners(&idents)
                     } else {
                         [Unit::Absolute(10.); 4]
                     }
@@ -225,7 +226,7 @@ impl DefaultStyleSheet {
                             _ => None,
                         })
                         .next()
-                        .unwrap_or_else(|| corners(&identity))
+                        .unwrap_or_else(|| corners(&idents))
                 }
             })
     }
@@ -239,7 +240,15 @@ impl DefaultStyleSheet {
                 .filter_map(|class| match class {
                     "card" => Some(light::CARD_SHADE_COLOR.into()),
                     "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
-                    "window" => Some(light::HEADERBAR_SHADE_COLOR.into()),
+                    "window" => Some({
+                        if is_tiled(idents) {
+                            let color: Color = light::HEADERBAR_SHADE_COLOR.into();
+                            let color = color.unwrap().premultiply();
+                            (color.red(), color.blue(), color.green(), 1.).into()
+                        } else {
+                            light::HEADERBAR_SHADE_COLOR.into()
+                        }
+                    }),
                     "popover" => Some(light::POPOVER_SHADE_COLOR.into()),
                     "sidebar" => Some(light::SIDEBAR_BORDER_COLOR.into()),
                     "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BORDER_COLOR.into()),

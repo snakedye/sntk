@@ -24,6 +24,7 @@ where
 
 fn content() -> impl Widget<Demo> {
     Label::new(|_: &_| "Launch popup!")
+        .class("")
         .padding([10.; 4])
         .button()
         .class("flat")
@@ -53,12 +54,19 @@ fn content() -> impl Widget<Demo> {
                 .padding([0., 0., 0., 10.]),
         )
         .min_size()
-        // .with_height(Absolute(100.))
-        .row(column_items().min_size())
+        .max_size()
+        .with_height(Absolute(100.))
+        .row(
+            column_items()
+                .min_size()
+                .max_size()
+                .with_height(Absolute(100.)),
+        )
+        .row(row_items().column(row_items()))
         .row(
             Label::new(|_: &_| "Close")
                 .class("")
-                .padding([10.; 4])
+                .padding([20.; 4])
                 .button()
                 // .class("raised")
                 .class("destructive-action")
@@ -70,7 +78,7 @@ fn content() -> impl Widget<Demo> {
 
 fn popup() -> impl Widget<Demo> {
     Label::new(|_: &_| "Hello Popup!")
-        .class("title1")
+        .class("bold")
         .min_size()
         .div(DivStyle::default())
         .class("popover")
@@ -83,8 +91,8 @@ fn separator() -> impl Widget<Demo> {
 
 fn list_item(text: &'static str) -> impl Widget<Demo> {
     Label::new(move |_: &_| text)
-        .fixed_size()
-        .with_height(Absolute(50.))
+        .class("")
+        .min_size()
         .button()
         .class("list")
 }
@@ -93,12 +101,22 @@ fn column_items() -> impl Widget<Demo> {
     list_item("1st Item")
         .column(list_item("2nd Item"))
         .column(list_item("3rd Item"))
+        .column(list_item("4th Item"))
+        .padding([10.; 4])
+}
+
+fn row_items() -> impl Widget<Demo> {
+    list_item("1st Item")
+        .row(list_item("2nd Item"))
+        .row(list_item("3rd Item"))
+        .row(list_item("4th Item"))
         .padding([10.; 4])
 }
 
 fn header() -> impl Widget<Demo> {
     Headerbar::new(
         Label::new(|_: &_| "Style Window")
+            .class("bold")
             .padding([10.; 4])
             .fixed_size()
             .with_height(sntk::widget::Unit::Absolute(50.))

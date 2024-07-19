@@ -125,20 +125,28 @@ impl<'a> Iterator for IdentityIter<'a> {
         match self.0.list() {
             List::Root => None,
             _ => {
-                let mut id = "";
-                let mut element = "";
+                let mut id = None;
+                let mut element = None;
                 let classes = self.0;
                 for ident in &mut self.0 {
                     match ident {
-                        Ident::Element(t_element) => element = t_element,
-                        Ident::Id(t_id) => id = t_id,
+                        Ident::Element(t_element) => {
+                            if element.is_none() {
+                                element = Some(*t_element)
+                            }
+                        }
+                        Ident::Id(t_id) => {
+                            if element.is_none() {
+                                id = Some(*t_id)
+                            }
+                        }
                         Ident::Quote => break,
                         _ => {}
                     }
                 }
                 Some(Identity {
-                    element,
-                    id,
+                    id: id.unwrap_or_default(),
+                    element: element.unwrap_or_default(),
                     classes: ClassIter(classes),
                 })
             }
