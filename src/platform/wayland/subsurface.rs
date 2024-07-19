@@ -177,11 +177,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         configure: vanilla::event::SubsurfaceConfigure,
     ) {
-        println!(
-            "{:?} => {:?}",
-            subsurface.surface_state.surface_id(),
-            configure.new_size
-        );
         if let Some((x, y)) = configure.position {
             subsurface.wl_subsurface.set_position(x, y);
         }
