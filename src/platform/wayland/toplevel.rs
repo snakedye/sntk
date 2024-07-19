@@ -195,10 +195,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             &mut cx.fonts,
         );
 
-        if configure.is_resizing() {
-            toplevel.callback_queue.request_commit()
-        }
-
         let state = WindowState::from_bits_retain(configure.state.bits());
 
         let size = Size::new(w, h);
@@ -233,6 +229,11 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, toplevel);
         }
+
+        // if configure.is_resizing() {
+        //     toplevel.callback_queue.request_commit()
+        // }
+
         // TO-DO: Properly implement animation
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()

@@ -158,6 +158,15 @@ impl<L, U> Memoize<L, U> {
         self.data.get().unwrap_or_default()
     }
 
+    /// Read the lensed data and cache it.
+    pub fn read<T>(&self, t: &T) -> Option<()>
+    where
+        U: Copy + PartialEq,
+        L: LensRef<T, U>,
+    {
+        self.with(t, |_| {})
+    }
+
     /// Reads the focused part ('U') from the larger data structure ('T') using a closure.
     pub fn with<T, V>(&self, t: &T, f: impl FnOnce(&U) -> V) -> Option<V>
     where

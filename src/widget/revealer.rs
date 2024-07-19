@@ -179,25 +179,24 @@ where
             if step > 1. {
                 self.animation = None;
             }
-
             step = (step.min(1.) * std::f32::consts::FRAC_PI_2).sin();
             match self.orientation {
                 Orientation::Horizontal => match self.lens.cache() {
-                    RevealerState::Revealed => Size::new((bc.max.w * step).round(), bc.max.h),
-                    RevealerState::Hidden => Size::new((bc.max.w * (1. - step)).round(), bc.max.h),
+                    RevealerState::Revealed => Size::new((bc.max.w * step).ceil(), bc.max.h),
+                    RevealerState::Hidden => Size::new((bc.max.w * (1. - step)).ceil(), bc.max.h),
                 },
                 Orientation::Vertical => match self.lens.cache() {
-                    RevealerState::Revealed => Size::new(bc.max.w, (bc.max.h * step).round()),
-                    RevealerState::Hidden => Size::new(bc.max.w, (bc.max.h * (1. - step)).round()),
+                    RevealerState::Revealed => Size::new(bc.max.w, (bc.max.h * step).ceil()),
+                    RevealerState::Hidden => Size::new(bc.max.w, (bc.max.h * (1. - step)).ceil()),
                 },
             }
         } else if RevealerState::Hidden == self.lens.cache() {
             match self.orientation {
-                Orientation::Horizontal => Size::new(0., bc.max.h),
-                Orientation::Vertical => Size::new(bc.max.w, 0.),
+                Orientation::Horizontal => Size::new(1., bc.max.h),
+                Orientation::Vertical => Size::new(bc.max.w, 1.),
             }
         } else {
-            self.widget.layout(bc, cx)
+            self.widget.layout(&bc.with_min(1., 1.), cx)
         }
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {

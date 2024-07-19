@@ -103,7 +103,8 @@ fn content() -> impl Widget<AppState> {
     .row(separator().fixed_size().with_height(Absolute(1.)))
     .row(toggle().min_size())
     .row(
-        Label::new(|_: &_| "Should be raised!")
+        Label::new(|_: &_| "Toggle Sidebar")
+            .class("normal")
             .padding([10.; 4])
             .button()
             .selected(|state: &AppState| state.0 == RevealerState::Revealed)

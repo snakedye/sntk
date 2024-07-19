@@ -1,9 +1,9 @@
-use std::str::FromStr;
+use std::{io::Write, str::FromStr};
 
 use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{
     context::Context,
-    platform::PlatformHandle,
+    platform::{PlatformHandle, SubsurfaceHandle},
     shader::SntkShader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
@@ -30,7 +30,7 @@ use super::WaylandContext;
 pub struct Subsurface<T> {
     widget: Box<dyn Widget<T>>,
     size: Size<u32>,
-    buffer_size: Size<u32>,
+    surface_size: Size<u32>,
     pub(super) scene: Scene<SntkShader>,
 }
 struct SntkSubsurfaceHandle<'a, T> {
@@ -77,8 +77,16 @@ impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
 }
 
 impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T> {
-    fn configure(&self, _configure: sntk_core::platform::Subsurface) {
-        todo!()
+    fn configure(&self, configure: sntk_core::platform::Subsurface) {
+        self.subsurface
+            .callback_queue
+            .request(vanilla::shell::Command::Subsurface(
+                vanilla::shell::SubsurfaceCommand::Configure(vanilla::event::SubsurfaceConfigure {
+                    position: Some(configure.position.into()),
+                    new_size: Some(configure.size.into()),
+                    parent_size: (None, None),
+                }),
+            ));
     }
     fn sync(&self) {
         self.subsurface
@@ -112,7 +120,7 @@ impl<T> Subsurface<T> {
             widget,
             scene: Scene::new(Alloc::new()),
             size: Size::default(),
-            buffer_size: Size::default(),
+            surface_size: Size::default(),
         }
     }
 }
@@ -136,7 +144,7 @@ impl<T> Subsurface<T> {
                     .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
         }
         if flags.contains(ChangeFlags::LAYOUT) {
-            let Size { w, h } = self.buffer_size;
+            let Size { w, h } = self.surface_size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
             self.size = self.widget.layout(&bc, cx).to_int();
         }
@@ -154,7 +162,7 @@ impl<T> Subsurface<T> {
             flags |= self.widget.update(cx, data)
         }
         if flags.contains(ChangeFlags::LAYOUT) {
-            let Size { w, h } = self.buffer_size;
+            let Size { w, h } = self.surface_size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
             self.size = self.widget.layout(&bc, cx).to_int();
         }
@@ -169,13 +177,21 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
         configure: vanilla::event::SubsurfaceConfigure,
     ) {
+        println!(
+            "{:?} => {:?}",
+            subsurface.surface_state.surface_id(),
+            configure.new_size
+        );
         if let Some((x, y)) = configure.position {
             subsurface.wl_subsurface.set_position(x, y);
         }
 
-        let new_size = configure.new_size.unwrap_or(self.buffer_size.into()).into();
+        let new_size = configure
+            .new_size
+            .unwrap_or(self.surface_size.into())
+            .into();
 
-        self.buffer_size = new_size;
+        self.surface_size = new_size;
 
         let handle = SntkSubsurfaceHandle {
             subsurface,
@@ -201,6 +217,15 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 &mut context,
                 &mut cx.data,
             );
+            // This is a hack to avoid artifacts.
+            handle.configure(sntk_core::platform::Subsurface {
+                position: configure
+                    .position
+                    .map(|(x, y)| Point::new(x, y))
+                    .unwrap_or_default(),
+                // The size needs to be non-nil.
+                size: Size::new(2, 2),
+            });
             subsurface.callback_queue.request_paint();
             return;
         };
@@ -220,12 +245,16 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         cx: &mut WaylandContext<T>,
         subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
     ) {
-        let Size { w, h } = self.buffer_size;
+        let Size { w, h } = self.surface_size;
 
         let mut scene = self.scene.builder();
 
-        let root =
-            scene::rect::Rect::new(0., 0., self.buffer_size.w as f32, self.buffer_size.h as f32);
+        let root = scene::rect::Rect::new(
+            0.,
+            0.,
+            self.surface_size.w as f32,
+            self.surface_size.h as f32,
+        );
 
         scene.push(root, SntkShader::clear());
 
@@ -237,21 +266,9 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             subsurface.surface_state.attach(None, 0, 0);
             subsurface.wl_surface().commit();
             return;
-        } else if !self.scene.has_damage()
-        // && self.buffer_size == self.size
-        // && subsurface.surface_state.wl_buffer.borrow().is_some()
-        {
-            // if let Ok((_, wl_buffer, _)) = cx.pool.create_buffer(
-            //     w as i32,
-            //     w as i32 * 4,
-            //     h as i32,
-            //     &subsurface.surface_state.surface_id(),
-            //     vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
-            // ) {
-            //     subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
+        } else if !self.scene.has_damage() {
             subsurface.wl_surface().commit();
             return;
-            // }
         }
 
         match cx.pool.create_buffer(
@@ -278,7 +295,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                         .damage_buffer(rect.x, rect.y, rect.w, rect.h);
                 }
 
-                subsurface.wl_surface().set_buffer_transform(vanilla::smithay_client_toolkit::reexports::client::protocol::wl_output::Transform::Normal);
                 subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 subsurface.wl_surface().commit();
                 if !canvas.is_defered() {

@@ -78,6 +78,10 @@ impl Size {
     pub fn to_int(&self) -> Size<u32> {
         Size::new(self.w.ceil() as u32, self.h.ceil() as u32)
     }
+
+    pub fn is_nil(&self) -> bool {
+        self.w * self.h == 0.
+    }
 }
 
 /// A rectangle.

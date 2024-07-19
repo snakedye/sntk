@@ -47,6 +47,10 @@ impl<W> Layer<W> {
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
         }
     }
+
+    pub fn is_alive(&self) -> bool {
+        self.callback_queue.get().is_some()
+    }
 }
 
 impl<T, W> Widget<T> for LayerInner<W>
@@ -142,16 +146,16 @@ where
             .map(|_| self.callback_queue.downgrade().unwrap())
             .unwrap_or_default();
         scene.push(
-            Rect::new(rect.x, rect.y, 0., 0.),
+            Rect::new(rect.x + rect.w / 2., rect.y + rect.h / 2., 0., 0.),
             sntk_core::shader::SntkShader::empty(),
         );
         scene.map(|mut scene| {
             scene.push(
                 *rect,
                 sntk_core::shader::SntkShader::func(Function::new(queue, |queue, canvas, rect| {
+                    canvas.defer();
                     let queue: &OnceLock<CallbackQueue> = queue.downcast_ref().unwrap();
                     if let Some(callback_queue) = queue.get() {
-                        canvas.defer();
                         callback_queue.request(vanilla::shell::Command::Subsurface(
                             vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {
                                 position: Some((rect.x as i32, rect.y as i32)),

@@ -597,7 +597,7 @@ impl<'a> Theme<Attrs<'a>> for DefaultStyleSheet {
                 attrs = attrs.weight(renderer::cosmic_text::Weight::THIN)
             }
         }
-        attrs.family = Family::Name("Cantarell");
+        attrs.family = Family::Name("Inter");
         Some(attrs)
     }
 }
