@@ -64,10 +64,10 @@ fn button() -> impl Widget<Count> {
         .padding([10.; 4])
         .button()
         .class("pill")
-        .on_left_click(|c: &mut Count, _, _| {
+        .on_left_click(|c: &mut Count, _| {
             c.0 += 1;
         })
-        .on_right_click(|c: &mut Count, _, _| {
+        .on_right_click(|c: &mut Count, _| {
             c.0 -= 1;
         })
         .min_size()

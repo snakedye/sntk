@@ -5,6 +5,7 @@ mod div;
 mod element;
 mod layer;
 mod onclick;
+mod popup;
 mod progress;
 mod radio;
 mod revealer;
@@ -20,6 +21,7 @@ mod toggle;
 mod window;
 
 pub use sntk_core::widget::*;
+use sntk_core::MouseButton;
 
 pub use {
     button::*,
@@ -122,7 +124,7 @@ pub trait WidgetBuilder<T>: Sized {
     /// Defines behavior on a right-click event.
     fn on_right_click<F>(self, f: F) -> Pod<onclick::OnClick<F, Self>>
     where
-        F: FnMut(&mut T, &mut Context<T>, u32),
+        F: FnMut(&mut T, &mut Context<T>),
     {
         Pod::new(onclick::OnClick::right_click(self, f))
     }
@@ -130,9 +132,23 @@ pub trait WidgetBuilder<T>: Sized {
     /// Defines behavior on a left-click event.
     fn on_left_click<F>(self, f: F) -> Pod<onclick::OnClick<F, Self>>
     where
-        F: FnMut(&mut T, &mut Context<T>, u32),
+        F: FnMut(&mut T, &mut Context<T>),
     {
         Pod::new(onclick::OnClick::left_click(self, f))
+    }
+
+    fn popup_on_click<F>(self, button: MouseButton, f: F) -> Pod<popup::Popup<F, Self>>
+    where
+        F: FnMut(&mut T) -> Box<dyn Widget<T>>,
+    {
+        Pod::new(popup::Popup::new_click(self, button, f))
+    }
+
+    fn popup_on_hover<F>(self, f: F) -> Pod<popup::Popup<F, Self>>
+    where
+        F: FnMut(&mut T) -> Box<dyn Widget<T>>,
+    {
+        Pod::new(popup::Popup::new_hover(self, f))
     }
 
     /// Arranges widgets in a horizontal row.

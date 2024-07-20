@@ -34,7 +34,6 @@ pub struct TopLevel<T> {
 }
 
 struct SntkToplevelHandle<'a, T> {
-    size: Size<u32>,
     toplevel: &'a vanilla::shell::toplevel::TopLevelHandle<'a>,
     adapter: &'a super::WindowAdapter<T>,
 }
@@ -190,7 +189,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let handle = SntkToplevelHandle {
             toplevel,
-            size: self.size,
             adapter: &cx.adapter,
         };
 
@@ -336,7 +334,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let handle = SntkToplevelHandle {
             toplevel,
-            size: self.size,
             adapter: &cx.adapter,
         };
 
@@ -453,7 +450,6 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
     ) {
         let handle = SntkToplevelHandle {
             toplevel,
-            size: self.size,
             adapter: &cx.adapter,
         };
 

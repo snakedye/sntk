@@ -1,4 +1,4 @@
-use std::{io::Write, str::FromStr};
+use std::str::FromStr;
 
 use renderer::{tiny_skia::PixmapMut, Canvas};
 use sntk_core::{

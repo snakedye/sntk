@@ -11,11 +11,11 @@ use sntk_core::{
     ChangeFlags, MouseButton, Pointer,
 };
 use vanilla::{
-    shell::popup::PopupHandler,
+    shell::{popup::PopupHandler, CallbackQueueWeak},
     smithay_client_toolkit::{
-        reexports::client::Proxy,
+        reexports::client::globals,
         seat::pointer::{CursorIcon, PointerEventKind},
-        shell::xdg::popup::ConfigureKind,
+        shell::xdg::{popup::ConfigureKind, XdgPositioner},
     },
 };
 
@@ -31,6 +31,11 @@ pub struct Popup<T> {
 struct SntkPopupHandle<'a, T> {
     popup: &'a vanilla::shell::popup::PopupHandle<'a>,
     adapter: &'a super::WindowAdapter<T>,
+}
+
+pub struct PopupParams {
+    pub callback_queue: CallbackQueueWeak,
+    pub config: sntk_core::platform::Popup,
 }
 
 impl<T> PlatformHandle<T> for SntkPopupHandle<'_, T> {
@@ -68,7 +73,7 @@ impl<T> Popup<T> {
             .builder()
             .push(scene::rect::Rect::default(), SntkShader::clear()); // We put a simple root shader so there's damage on the first frame.
         Self {
-            size: Size::new(500, 500),
+            size: Size::new(0, 0),
             widget,
             scene,
         }
@@ -134,9 +139,6 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         popup: &vanilla::shell::popup::PopupHandle,
         configure: vanilla::smithay_client_toolkit::shell::xdg::popup::PopupConfigure,
     ) {
-        let w = configure.width;
-        let h = configure.height;
-
         let handle = SntkPopupHandle {
             popup,
             adapter: &cx.adapter,
@@ -147,18 +149,26 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             &mut cx.fonts,
         );
 
-        let size = Size::new(w.max(0) as u32, h.max(0) as u32);
-
         let flags;
 
+        self.size = Size::new(
+            configure.width.max(0) as u32,
+            configure.height.max(0) as u32,
+        );
+
         if let ConfigureKind::Initial = configure.kind {
-            self.size = size;
             flags = self.lifecycle(
                 sntk_core::LifeCycle::WidgetAdded,
                 ChangeFlags::LAYOUT | ChangeFlags::PAINT,
                 &mut context,
                 &mut cx.data,
             );
+            popup
+                .xdg_positioner
+                .set_size(self.size.w as i32, self.size.h as i32);
+            popup
+                .xdg_popup
+                .reposition(&popup.xdg_positioner, ChangeFlags::PAINT.bits() as u32);
         } else {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);

@@ -1,0 +1,177 @@
+use std::cell::Cell;
+
+use super::*;
+use crate::platform::wayland::popup::PopupParams;
+use sntk_core::{platform::Popup as PopupConfig, ChangeFlags, MouseButton, Pointer};
+
+/// Represents a popup widget that can be triggered by specific events.
+pub struct Popup<F, W> {
+    f: F,
+    widget: W,
+    rect: Cell<Rect>,
+    trigger: Trigger,
+    callback_queue: vanilla::shell::CallbackQueueHandle,
+}
+
+/// Specifies the trigger type for the popup.
+enum Trigger {
+    Click(MouseButton),
+    Hover,
+}
+
+impl Trigger {
+    /// Checks if the trigger matches the given pointer event.
+    fn matches(&self, pointer: &Pointer) -> bool {
+        match (self, pointer) {
+            (Self::Hover, Pointer::Move) => true,
+            (Self::Click(trigger_button), Pointer::Press { button, .. }) => {
+                trigger_button == button
+            }
+            _ => false,
+        }
+    }
+
+    /// Checks if the trigger should cancel the popup based on the pointer event.
+    fn should_cancel(&self, pointer: &Pointer) -> bool {
+        match (self, pointer) {
+            (Self::Hover, Pointer::Leave) => true,
+            (Self::Click(trigger_button), Pointer::Press { button, .. }) => {
+                trigger_button == button
+            }
+            _ => false,
+        }
+    }
+}
+
+impl<F, W> Popup<F, W> {
+    /// Closes the popup by resetting the callback queue.
+    fn close(&mut self) {
+        self.callback_queue = vanilla::shell::CallbackQueueHandle::new();
+    }
+
+    /// Creates a new popup that is triggered by a mouse button click.
+    pub fn new_click(widget: W, button: MouseButton, f: F) -> Self {
+        Popup {
+            f,
+            widget,
+            trigger: Trigger::Click(button),
+            rect: Cell::default(),
+            callback_queue: vanilla::shell::CallbackQueueHandle::new(),
+        }
+    }
+
+    /// Creates a new popup that is triggered by hovering.
+    pub fn new_hover(widget: W, f: F) -> Self {
+        Popup {
+            f,
+            widget,
+            trigger: Trigger::Hover,
+            rect: Cell::default(),
+            callback_queue: vanilla::shell::CallbackQueueHandle::new(),
+        }
+    }
+
+    /// Checks if the popup is currently active.
+    fn is_active(&self) -> bool {
+        self.callback_queue.weak_count() > 0 || self.callback_queue.get().is_some()
+    }
+}
+
+impl<T, F, W> Widget<T> for Popup<F, W>
+where
+    W: Widget<T>,
+    F: FnMut(&mut T) -> Box<dyn Widget<T> + 'static>,
+{
+    /// Handles events and determines whether to show or hide the popup.
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+        match event {
+            Event::Pointer(position, pointer) => {
+                let rect = self.rect.get();
+                let mut pointer = *pointer;
+
+                // If the pointer is outside the widget's bounds and it's a move event, treat it as a leave event.
+                if !Rect::new(0., 0., rect.w, rect.h).contains(position) && pointer == Pointer::Move
+                {
+                    pointer = Pointer::Leave;
+                }
+
+                // Show the popup if the trigger matches and it's not already active.
+                if self.trigger.matches(&pointer) && !self.is_active() {
+                    let widget = (self.f)(data);
+                    cx.platform().spawn_window(
+                        &PopupParams {
+                            config: PopupConfig {
+                                offset: Vec2D::new(0, rect.h as i32 / 2),
+                                size: None,
+                                grab: None,
+                                gravity: Vec2D::new(Alignment::Center, Alignment::End),
+                                anchor_rect: Rect::new(
+                                    rect.x as i32,
+                                    rect.y as i32,
+                                    rect.w as i32,
+                                    rect.h as i32,
+                                ),
+                            },
+                            callback_queue: self.callback_queue.downgrade(),
+                        },
+                        widget,
+                    );
+                }
+                // Hide the popup if the trigger should cancel and it's currently active.
+                else if self.trigger.should_cancel(&pointer) && self.is_active() {
+                    self.close();
+                }
+
+                // Handle pointer leave event.
+                if !Rect::new(0., 0., rect.w, rect.h).contains(position) {
+                    return self
+                        .widget
+                        .event(&Event::Pointer(*position, Pointer::Leave), cx, data)
+                        | ChangeFlags::POINTER_FOCUS;
+                }
+            }
+            // Hide the popup on configure events.
+            Event::Configure(_) => {
+                if self.callback_queue.get().is_some() {
+                    self.close();
+                }
+            }
+            _ => {}
+        }
+
+        // Pass the event to the wrapped widget and update the change flags if the popup is active.
+        self.widget.event(event, cx, data)
+            | if self.is_active() {
+                ChangeFlags::POINTER_FOCUS
+            } else {
+                ChangeFlags::empty()
+            }
+    }
+
+    /// Updates the widget based on external flags and application context.
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
+    }
+
+    /// Performs layout for the widget based on given box constraints.
+    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        self.widget.layout(bc, cx)
+    }
+
+    /// Manages the lifecycle events of the widget.
+    fn lifecycle(
+        &mut self,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<T>,
+        data: &T,
+    ) -> ChangeFlags {
+        self.widget.lifecycle(event, idents, cx, data)
+    }
+
+    /// Paints the widget on the rendering scene.
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.rect.set(*rect);
+        self.widget.paint(rect, scene)
+    }
+}

@@ -108,7 +108,7 @@ fn content() -> impl Widget<AppState> {
             .padding([10.; 4])
             .button()
             .selected(|state: &AppState| state.0 == RevealerState::Revealed)
-            .on_left_click(|data, _, _| data.0 = !data.0)
+            .on_left_click(|data| data.0 = !data.0)
             .min_size(),
     )
 }

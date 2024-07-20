@@ -1,4 +1,4 @@
-use tiny_skia::{Mask, Paint, Path, PathBuilder, PixmapMut, Shader, Stroke, Transform};
+use tiny_skia::{Mask, Paint, Path, PathBuilder, PixmapMut, Stroke, Transform};
 
 use crate::FontCache;
 
