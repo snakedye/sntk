@@ -2,6 +2,7 @@ use std::cell::Cell;
 
 use super::*;
 use crate::platform::wayland::popup::PopupParams;
+use keyframe::num_traits::{One, Zero};
 use sntk_core::{platform::Popup as PopupConfig, ChangeFlags, MouseButton, Pointer};
 
 /// Represents a popup widget that can be triggered by specific events.
@@ -85,25 +86,24 @@ where
     /// Handles events and determines whether to show or hide the popup.
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
-            Event::Pointer(position, pointer) => {
+            Event::Pointer(_, pointer) => {
                 let rect = self.rect.get();
-                let mut pointer = *pointer;
-
-                // If the pointer is outside the widget's bounds and it's a move event, treat it as a leave event.
-                if !Rect::new(0., 0., rect.w, rect.h).contains(position) && pointer == Pointer::Move
-                {
-                    pointer = Pointer::Leave;
-                }
+                let pointer = *pointer;
 
                 // Show the popup if the trigger matches and it's not already active.
                 if self.trigger.matches(&pointer) && !self.is_active() {
                     let widget = (self.f)(data);
+                    let serial = if let Pointer::Press { serial, .. } = pointer {
+                        Some(serial)
+                    } else {
+                        None
+                    };
                     cx.platform().spawn_window(
                         &PopupParams {
                             config: PopupConfig {
                                 offset: Vec2D::new(0, rect.h as i32 / 2),
-                                size: None,
-                                grab: None,
+                                size: Some(Size::new(rect.w as u32, rect.h as u32)),
+                                grab: serial,
                                 gravity: Vec2D::new(Alignment::Center, Alignment::End),
                                 anchor_rect: Rect::new(
                                     rect.x as i32,
@@ -121,22 +121,23 @@ where
                 else if self.trigger.should_cancel(&pointer) && self.is_active() {
                     self.close();
                 }
-
-                // Handle pointer leave event.
-                if !Rect::new(0., 0., rect.w, rect.h).contains(position) {
-                    return self
-                        .widget
-                        .event(&Event::Pointer(*position, Pointer::Leave), cx, data)
-                        | ChangeFlags::POINTER_FOCUS;
+            }
+            Event::Animate { delay } => {
+                if self.is_active() && delay.is_zero() {
+                    self.close();
+                    return self.widget.event(
+                        &Event::Pointer(Vec2D::default(), Pointer::Leave),
+                        cx,
+                        data,
+                    );
                 }
             }
             // Hide the popup on configure events.
             Event::Configure(_) => {
-                if self.callback_queue.get().is_some() {
+                if self.is_active() {
                     self.close();
                 }
             }
-            _ => {}
         }
 
         // Pass the event to the wrapped widget and update the change flags if the popup is active.

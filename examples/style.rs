@@ -1,4 +1,3 @@
-use scene::rect::{Size, Vec2D};
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
@@ -25,7 +24,7 @@ where
 fn content() -> impl Widget<Demo> {
     Label::new(|_: &_| "Launch popup!")
         .class("")
-        .padding([10.; 4])
+        .padding([15.; 4])
         .button()
         .class("flat")
         .class("pill")
@@ -33,7 +32,7 @@ fn content() -> impl Widget<Demo> {
         .column(
             Label::new(|_: &_| "Clone window!")
                 .class("")
-                .padding([10.; 4])
+                .padding([15.; 4])
                 .button()
                 .class("success")
                 .on_left_click(|_, cx| {
@@ -76,7 +75,7 @@ fn popup() -> impl Widget<Demo> {
     Label::new(|_: &_| "Hello Popup!")
         .class("bold")
         .min_size()
-        .with_size(Some(Absolute(150.)), Some(Absolute(100.)))
+        .with_size(Some(Absolute(150.)), Some(Absolute(50.)))
         .div(DivStyle::default())
         .class("popover")
         .class("frame")

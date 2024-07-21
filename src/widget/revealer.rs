@@ -69,11 +69,7 @@ impl<W, L> Revealer<W, L> {
     where
         L: LensRef<T, RevealerState>,
     {
-        // let mut animation = keyframes![
-        //     (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 0.1
-        //     (1.0, DURATION as f32, keyframe::functions::EaseIn) // <-- EaseInOut used from 1.0 to 2.0
-        // ];
-        animation.advance_to(DURATION as f64);
+        animation.advance_to(f64::MAX);
         Self {
             orientation,
             widget: Layer::new(widget),
@@ -123,12 +119,8 @@ impl<W, L> Revealer<W, L> {
     {
         Revealer::new(Orientation::Vertical, lens, animation, widget)
     }
-    /// Checks if the animation is currently active.
-    fn is_animating(&self) -> bool {
-        !self.animation.finished()
-    }
 
-    /// Advances the animation by a given delay and returns the current progress.
+    /// Advances the animation by a given delay and returns the remaining time.
     fn advance_animation(&mut self, delay: u32) -> f64 {
         if self.animation.time() > 0. {
             self.animation.advance_by(delay as f64)
@@ -144,16 +136,14 @@ where
     L: LensRef<T, RevealerState> + 'static,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        if self.is_animating() {
-            if let Event::Animate { delay } = event {
-                if self.is_animating() {
-                    let _ = self.advance_animation(*delay);
-                }
+        if let Event::Animate { delay } = event {
+            if !self.animation.finished() {
+                let _ = self.advance_animation(*delay);
+                return ChangeFlags::ANIMATE
+                    | ChangeFlags::PAINT
+                    | ChangeFlags::LAYOUT
+                    | self.widget.event(event, cx, data);
             }
-            return ChangeFlags::ANIMATE
-                | ChangeFlags::PAINT
-                | ChangeFlags::LAYOUT
-                | self.widget.event(event, cx, data);
         }
 
         self.widget.event(event, cx, data)
@@ -180,7 +170,7 @@ where
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
-        if self.is_animating() {
+        if !self.animation.finished() {
             let step = self.animation.now();
             match self.orientation {
                 Orientation::Horizontal => match self.lens.cache() {

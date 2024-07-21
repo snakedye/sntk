@@ -413,7 +413,8 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 };
                 pointer = Pointer::Release { serial, button }
             }
-            PointerEventKind::Leave { serial: _ } => pointer = Pointer::Leave,
+            // To keep popup on hold.
+            PointerEventKind::Leave { serial } => pointer = Pointer::Move,
             PointerEventKind::Axis {
                 horizontal,
                 vertical,
