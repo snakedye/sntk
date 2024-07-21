@@ -1,3 +1,4 @@
+use keyframe::AnimationSequence;
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
@@ -50,12 +51,21 @@ fn content() -> impl Widget<AppState> {
     revealer().row(toggle().min_size())
 }
 
+fn animation_sequence() -> AnimationSequence<f32> {
+    keyframe::keyframes![
+        (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 1.0
+        (1.0, 500., keyframe::functions::EaseIn)  // <-- EaseInOut used from 1.0 to 2.0
+    ]
+}
+
 fn revealer() -> impl Widget<AppState> {
     // Layer::new(
     Revealer::y_axis(
         |state: &AppState| state.0,
+        animation_sequence(),
         Revealer::x_axis(
             |state: &AppState| state.0,
+            animation_sequence(),
             Label::new(|state: &AppState| format!("{:?}", state.0))
                 .min_size()
                 .div(

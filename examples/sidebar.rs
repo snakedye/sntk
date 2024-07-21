@@ -1,3 +1,4 @@
+use keyframe::AnimationSequence;
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
@@ -72,6 +73,10 @@ fn button_list(title: &'static str) -> impl Widget<AppState> {
 fn sidebar() -> impl Widget<AppState> {
     Revealer::x_axis(
         |state: &AppState| state.0,
+        keyframe::keyframes![
+            (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 1.0
+            (1.0, 500., keyframe::functions::EaseIn)  // <-- EaseInOut used from 1.0 to 2.0
+        ],
         Scroll::new(
             button_list("terminal_1")
                 .row(button_list("terminal_2"))

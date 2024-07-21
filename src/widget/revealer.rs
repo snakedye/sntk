@@ -96,14 +96,10 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget with a horizontal orientation.
-    pub fn x_axis<T>(lens: L, widget: W) -> Self
+    pub fn x_axis<T>(lens: L, animation: AnimationSequence<f32>, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
-        let animation = keyframes![
-            (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 0.1
-            (1.0, DURATION as f32, keyframe::functions::EaseIn) // <-- EaseInOut used from 1.0 to 2.0
-        ];
         Revealer::new(Orientation::Horizontal, lens, animation, widget)
     }
 
@@ -121,14 +117,10 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget with a vertical orientation.
-    pub fn y_axis<T>(lens: L, widget: W) -> Self
+    pub fn y_axis<T>(lens: L, animation: AnimationSequence<f32>, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
-        let animation = keyframes![
-            (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 0.1
-            (1.0, DURATION as f32, keyframe::functions::EaseIn) // <-- EaseInOut used from 1.0 to 2.0
-        ];
         Revealer::new(Orientation::Vertical, lens, animation, widget)
     }
     /// Checks if the animation is currently active.
