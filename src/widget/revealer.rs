@@ -1,8 +1,8 @@
 use std::ops::Not;
 
-use sntk_core::{LensRef, Memoize};
-
 use super::*;
+use keyframe::{keyframes, AnimationSequence};
+use sntk_core::{LensRef, Memoize};
 
 const DURATION: u32 = 500;
 
@@ -13,7 +13,7 @@ pub struct Revealer<W, L> {
     // The underlying widget with bounds, representing the content to be revealed or hidden.
     widget: Layer<W>,
     // An optional animation to control the reveal/hide transition.
-    animation: Option<Animation>,
+    animation: keyframe::AnimationSequence<f32>,
     // Memoized lens to manage and store the state of the revealer.
     lens: Memoize<L, RevealerState>,
 }
@@ -34,12 +34,6 @@ pub enum RevealerState {
     Hidden,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Animation {
-    step: u32,
-    duration: u32,
-}
-
 impl Not for RevealerState {
     type Output = Self;
     fn not(self) -> Self::Output {
@@ -47,20 +41,6 @@ impl Not for RevealerState {
             Self::Hidden => Self::Revealed,
             Self::Revealed => Self::Hidden,
         }
-    }
-}
-
-impl Animation {
-    fn new(duration: u32) -> Self {
-        Self { step: 0, duration }
-    }
-    fn forward(&mut self, step: u32) -> f32 {
-        if self.step < 1 {
-            self.step += step.min(1);
-        } else {
-            self.step += step
-        }
-        self.step as f32 / self.duration as f32
     }
 }
 
@@ -80,14 +60,24 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget.
-    fn new<T>(orientation: Orientation, lens: L, widget: W) -> Self
+    fn new<T>(
+        orientation: Orientation,
+        lens: L,
+        mut animation: AnimationSequence<f32>,
+        widget: W,
+    ) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
+        // let mut animation = keyframes![
+        //     (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 0.1
+        //     (1.0, DURATION as f32, keyframe::functions::EaseIn) // <-- EaseInOut used from 1.0 to 2.0
+        // ];
+        animation.advance_to(DURATION as f64);
         Self {
             orientation,
             widget: Layer::new(widget),
-            animation: None,
+            animation,
             lens: Memoize::new(lens),
         }
     }
@@ -110,7 +100,11 @@ impl<W, L> Revealer<W, L> {
     where
         L: LensRef<T, RevealerState>,
     {
-        Revealer::new(Orientation::Horizontal, lens, widget)
+        let animation = keyframes![
+            (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 0.1
+            (1.0, DURATION as f32, keyframe::functions::EaseIn) // <-- EaseInOut used from 1.0 to 2.0
+        ];
+        Revealer::new(Orientation::Horizontal, lens, animation, widget)
     }
 
     /// Creates a new `Revealer` widget with a vertical orientation.
@@ -131,7 +125,24 @@ impl<W, L> Revealer<W, L> {
     where
         L: LensRef<T, RevealerState>,
     {
-        Revealer::new(Orientation::Vertical, lens, widget)
+        let animation = keyframes![
+            (0.0, 0., keyframe::functions::EaseIn), // <-- EaseInOut used from 0.0 to 0.1
+            (1.0, DURATION as f32, keyframe::functions::EaseIn) // <-- EaseInOut used from 1.0 to 2.0
+        ];
+        Revealer::new(Orientation::Vertical, lens, animation, widget)
+    }
+    /// Checks if the animation is currently active.
+    fn is_animating(&self) -> bool {
+        !self.animation.finished()
+    }
+
+    /// Advances the animation by a given delay and returns the current progress.
+    fn advance_animation(&mut self, delay: u32) -> f64 {
+        if self.animation.time() > 0. {
+            self.animation.advance_by(delay as f64)
+        } else {
+            self.animation.advance_by(1.)
+        }
     }
 }
 
@@ -141,9 +152,11 @@ where
     L: LensRef<T, RevealerState> + 'static,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        if let Some(animation) = self.animation.as_mut() {
+        if self.is_animating() {
             if let Event::Animate { delay } = event {
-                animation.forward(*delay);
+                if self.is_animating() {
+                    let _ = self.advance_animation(*delay);
+                }
             }
             return ChangeFlags::ANIMATE
                 | ChangeFlags::PAINT
@@ -156,7 +169,7 @@ where
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
             .with(data, |_state| {
-                self.animation = Some(Animation::new(DURATION));
+                self.animation.advance_to(0.);
                 ChangeFlags::ANIMATE | ChangeFlags::PAINT | ChangeFlags::LAYOUT
             })
             .unwrap_or_default()
@@ -175,11 +188,8 @@ where
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
-        if let Some(mut step) = self.animation.map(|mut animation| animation.forward(0)) {
-            if step > 1. {
-                self.animation = None;
-            }
-            step = (step.min(1.) * std::f32::consts::FRAC_PI_2).sin();
+        if self.is_animating() {
+            let step = self.animation.now();
             match self.orientation {
                 Orientation::Horizontal => match self.lens.cache() {
                     RevealerState::Revealed => Size::new((bc.max.w * step).ceil(), bc.max.h),

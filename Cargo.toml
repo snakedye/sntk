@@ -6,12 +6,12 @@ edition = "2021"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 #
 [workspace]
-members=["./sntk-core", "./scene", "./renderer"]
+members = ["./sntk-core", "./scene", "./renderer"]
 
 [dependencies]
 bitflags = "2.4.1"
-scene = { path="./scene/" }
-renderer = { path="./renderer/" }
-sntk-core = { path="./sntk-core/" }
-vanilla = { path="../vanilla/" }
-# vanilla = { git="https://gitlab.com/snakedye/vanilla.git" }
+scene = { path = "./scene/" }
+renderer = { path = "./renderer/" }
+sntk-core = { path = "./sntk-core/" }
+keyframe = "1.1.1"
+vanilla = { git = "https://gitlab.com/snakedye/vanilla.git" }
