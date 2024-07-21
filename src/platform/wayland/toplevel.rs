@@ -244,6 +244,8 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
     ) {
         let Size { w, h } = self.size;
 
+        let surface_scale = toplevel.surface_state.scale;
+
         let mut scene = self.scene.builder();
 
         scene.push(
@@ -272,18 +274,26 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
             return;
         }
 
+        let (buffer_width, buffer_height) = (
+            (w + 2 * WINDOW_PADDING) * surface_scale,
+            (h + 2 * WINDOW_PADDING) * surface_scale,
+        );
+
         match cx.pool.create_buffer(
-            (w + 2 * WINDOW_PADDING) as i32,
-            (w + 2 * WINDOW_PADDING) as i32 * 4,
-            (h + 2 * WINDOW_PADDING) as i32,
+            buffer_width as i32,
+            buffer_width as i32 * 4,
+            buffer_height as i32,
             &toplevel.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buffer, buf)) => {
-                let pixmap =
-                    PixmapMut::from_bytes(buf, w + 2 * WINDOW_PADDING, h + 2 * WINDOW_PADDING)
-                        .unwrap();
+                let pixmap = PixmapMut::from_bytes(buf, buffer_width, buffer_height).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
+
+                canvas.set_transform(renderer::tiny_skia::Transform::from_scale(
+                    surface_scale as f32,
+                    surface_scale as f32,
+                ));
 
                 if toplevel.surface_state.wl_buffer.borrow().as_ref() != Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
@@ -296,9 +306,13 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                     toplevel.wl_surface().damage(rect.x, rect.y, rect.w, rect.h);
                 }
 
-                toplevel
-                    .xdg_window
-                    .set_window_geometry(WINDOW_PADDING, WINDOW_PADDING, w, h);
+                toplevel.xdg_window.set_window_geometry(
+                    WINDOW_PADDING * surface_scale,
+                    WINDOW_PADDING * surface_scale,
+                    w * surface_scale,
+                    h * surface_scale,
+                );
+                toplevel.wl_surface().set_buffer_scale(surface_scale as i32);
                 toplevel.surface_state.attach(Some(wl_buffer), 0, 0);
 
                 if !canvas.is_defered() {

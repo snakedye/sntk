@@ -96,6 +96,7 @@ impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T>
     }
 
     fn transform(&self, source: scene::rect::Rect<i32>, destination: Size<i32>) {
+        let surface_scale = self.subsurface.surface_state.scale as i32;
         self.subsurface.viewport.set_source(
             source.x as f64,
             source.y as f64,
@@ -105,9 +106,12 @@ impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T>
         self.subsurface
             .viewport
             .set_destination(destination.w, destination.h);
-        self.subsurface
-            .wl_surface()
-            .damage_buffer(0, 0, destination.w, destination.h);
+        self.subsurface.wl_surface().damage_buffer(
+            0,
+            0,
+            destination.w * surface_scale,
+            destination.h * surface_scale,
+        );
         self.subsurface.callback_queue.request_commit();
         // self.subsurface.wl_surface().commit();
     }
@@ -242,6 +246,8 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
     ) {
         let Size { w, h } = self.surface_size;
 
+        let surface_scale = subsurface.surface_state.scale;
+
         let mut scene = self.scene.builder();
 
         let root = scene::rect::Rect::new(
@@ -266,16 +272,23 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             return;
         }
 
+        let (buffer_width, buffer_height) = (w * surface_scale, h * surface_scale);
+
         match cx.pool.create_buffer(
-            w as i32,
-            w as i32 * 4,
-            h as i32,
+            buffer_width as i32,
+            buffer_width as i32 * 4,
+            buffer_height as i32,
             &subsurface.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buffer, buf)) => {
-                let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
+                let pixmap = PixmapMut::from_bytes(buf, buffer_width, buffer_height).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
+
+                canvas.set_transform(renderer::tiny_skia::Transform::from_scale(
+                    surface_scale as f32,
+                    surface_scale as f32,
+                ));
 
                 if subsurface.surface_state.wl_buffer.borrow().as_ref() != Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
@@ -285,11 +298,17 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
                 }
 
                 for rect in self.scene.drain_damage().map(|r| r.to_int()) {
-                    subsurface
-                        .wl_surface()
-                        .damage_buffer(rect.x, rect.y, rect.w, rect.h);
+                    subsurface.wl_surface().damage_buffer(
+                        rect.x * surface_scale as i32,
+                        rect.y * surface_scale as i32,
+                        rect.w * surface_scale as i32,
+                        rect.h * surface_scale as i32,
+                    );
                 }
 
+                subsurface
+                    .wl_surface()
+                    .set_buffer_scale(surface_scale as i32);
                 subsurface.surface_state.attach(Some(wl_buffer), 0, 0);
                 subsurface.wl_surface().commit();
                 if !canvas.is_defered() {

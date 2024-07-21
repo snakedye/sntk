@@ -2,7 +2,6 @@ use sntk_core::widget::{Alignment, Widget};
 use vanilla::{
     shell::{
         popup::PopupBuilder, subsurface::SubsurfaceBuilder, toplevel::TopLevelBuilder, Anchor,
-        CallbackQueue, CallbackQueueWeak,
     },
     smithay_client_toolkit::{
         reexports::{calloop::channel::Sender, client::protocol::wl_surface::WlSurface},
