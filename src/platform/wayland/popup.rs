@@ -11,9 +11,8 @@ use sntk_core::{
     ChangeFlags, MouseButton, Pointer,
 };
 use vanilla::{
-    shell::popup::PopupHandler,
+    shell::{popup::PopupHandler, CallbackQueueWeak},
     smithay_client_toolkit::{
-        reexports::client::Proxy,
         seat::pointer::{CursorIcon, PointerEventKind},
         shell::xdg::popup::ConfigureKind,
     },
@@ -31,6 +30,11 @@ pub struct Popup<T> {
 struct SntkPopupHandle<'a, T> {
     popup: &'a vanilla::shell::popup::PopupHandle<'a>,
     adapter: &'a super::WindowAdapter<T>,
+}
+
+pub struct PopupParams {
+    pub callback_queue: CallbackQueueWeak,
+    pub config: sntk_core::platform::Popup,
 }
 
 impl<T> PlatformHandle<T> for SntkPopupHandle<'_, T> {
@@ -68,7 +72,7 @@ impl<T> Popup<T> {
             .builder()
             .push(scene::rect::Rect::default(), SntkShader::clear()); // We put a simple root shader so there's damage on the first frame.
         Self {
-            size: Size::new(500, 500),
+            size: Size::new(0, 0),
             widget,
             scene,
         }
@@ -134,9 +138,6 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         popup: &vanilla::shell::popup::PopupHandle,
         configure: vanilla::smithay_client_toolkit::shell::xdg::popup::PopupConfigure,
     ) {
-        let w = configure.width;
-        let h = configure.height;
-
         let handle = SntkPopupHandle {
             popup,
             adapter: &cx.adapter,
@@ -147,18 +148,26 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             &mut cx.fonts,
         );
 
-        let size = Size::new(w.max(0) as u32, h.max(0) as u32);
-
         let flags;
 
+        self.size = Size::new(
+            configure.width.max(0) as u32,
+            configure.height.max(0) as u32,
+        );
+
         if let ConfigureKind::Initial = configure.kind {
-            self.size = size;
             flags = self.lifecycle(
                 sntk_core::LifeCycle::WidgetAdded,
                 ChangeFlags::LAYOUT | ChangeFlags::PAINT,
                 &mut context,
                 &mut cx.data,
             );
+            popup
+                .xdg_positioner
+                .set_size(self.size.w as i32, self.size.h as i32);
+            popup
+                .xdg_popup
+                .reposition(&popup.xdg_positioner, ChangeFlags::PAINT.bits() as u32);
         } else {
             let Size { w, h } = self.size;
             let bc = BoxConstraints::tight(w as f32, h as f32);
@@ -261,6 +270,8 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
     fn paint(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::shell::popup::PopupHandle) {
         let Size { w, h } = self.size;
 
+        let surface_scale = popup.surface_state.scale;
+
         let mut scene = self.scene.builder();
 
         scene.push(
@@ -279,16 +290,23 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
             return;
         }
 
+        let (buffer_width, buffer_height) = (w * surface_scale, h * surface_scale);
+
         match cx.pool.create_buffer(
-            w as i32,
-            w as i32 * 4,
-            h as i32,
+            buffer_width as i32,
+            buffer_width as i32 * 4,
+            buffer_height as i32,
             &popup.surface_state.surface_id(),
             vanilla::smithay_client_toolkit::reexports::client::protocol::wl_shm::Format::Abgr8888,
         ) {
             Ok((_, wl_buffer, buf)) => {
-                let pixmap = PixmapMut::from_bytes(buf, w, h).unwrap();
+                let pixmap = PixmapMut::from_bytes(buf, buffer_width, buffer_height).unwrap();
                 let mut canvas = Canvas::new(pixmap, Some(&mut cx.fonts));
+
+                canvas.set_transform(renderer::tiny_skia::Transform::from_scale(
+                    surface_scale as f32,
+                    surface_scale as f32,
+                ));
 
                 if popup.surface_state.wl_buffer.borrow().as_ref() == Some(wl_buffer) {
                     self.scene.full_paint(&mut canvas);
@@ -301,6 +319,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
                     popup.wl_surface().damage(rect.x, rect.y, rect.w, rect.h);
                 }
 
+                popup.wl_surface().set_buffer_scale(surface_scale as i32);
                 popup.surface_state.attach(Some(wl_buffer), 0, 0);
 
                 if !canvas.is_defered() {

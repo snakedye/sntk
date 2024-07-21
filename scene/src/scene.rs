@@ -531,7 +531,7 @@ mod tests {
         for i in 0..3 {
             scene_builder.push(Rect::UNBOUNDED, i);
         }
-        for i in 3..5 {
+        for _ in 3..5 {
             scene_builder.push(Rect::UNBOUNDED, 1);
         }
 

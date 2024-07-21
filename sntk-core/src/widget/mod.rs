@@ -95,7 +95,7 @@ where
     fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
         ChangeFlags::empty()
     }
-    fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
+    fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
         ChangeFlags::empty()
     }
     fn lifecycle(
@@ -103,7 +103,7 @@ where
         _event: &LifeCycle,
         _idents: &Identifiers,
         _cx: &mut Context<T>,
-        data: &T,
+        _data: &T,
     ) -> ChangeFlags {
         ChangeFlags::empty()
     }

@@ -31,12 +31,14 @@ pub struct Popup {
     pub offset: Point<i32>,
     /// An optional size indicating the dimensions of the popup.
     pub size: Option<Size<u32>>,
+    /// The anchor rectangle relative to the top-left corner.
+    pub anchor_rect: Rect<i32>,
     /// An optional value used for grab behavior (e.g., indicating a button press).
     ///
     /// Note: experimental
     pub grab: Option<u32>,
-    /// The anchor alignment.
-    pub anchor: Point<Alignment>,
+    /// The gravity inside the anchor rectangle.
+    pub gravity: Point<Alignment>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]

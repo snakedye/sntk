@@ -52,6 +52,27 @@ pub enum Ident<'a> {
     Element(&'a str),
 }
 
+impl<'a> Ident<'a> {
+    pub fn class(&self) -> Option<&str> {
+        if let Ident::Class(class) = self {
+            return Some(class);
+        }
+        None
+    }
+    pub fn element(&self) -> Option<&str> {
+        if let Ident::Element(element) = self {
+            return Some(element);
+        }
+        None
+    }
+    pub fn id(&self) -> Option<&str> {
+        if let Ident::Id(id) = self {
+            return Some(id);
+        }
+        None
+    }
+}
+
 /// An [`Iterator`] over an [`Identity`] classes.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct ClassIter<'a>(ListIter<'a, Ident<'a>>);

@@ -1,7 +1,8 @@
 use sntk_core::widget::{Alignment, Widget};
 use vanilla::{
-    shell::{popup::PopupBuilder, subsurface::SubsurfaceBuilder},
-    shell::{toplevel::TopLevelBuilder, Anchor},
+    shell::{
+        popup::PopupBuilder, subsurface::SubsurfaceBuilder, toplevel::TopLevelBuilder, Anchor,
+    },
     smithay_client_toolkit::{
         reexports::{calloop::channel::Sender, client::protocol::wl_surface::WlSurface},
         shell::xdg::XdgSurface,
@@ -71,17 +72,23 @@ fn spawn_toplevel<T>(
 fn spawn_popup<T>(
     adapter: &WindowAdapter<T>,
     toplevel: &vanilla::shell::toplevel::TopLevelHandle,
-    popup: &sntk_core::platform::Popup,
+    popup: &popup::PopupParams,
     widget: Box<dyn Widget<T>>,
 ) {
-    let mut builder = PopupBuilder::new(Popup::new_inner(widget));
-    builder.parent_id = vanilla::surface::SurfaceId::new(toplevel.wl_surface());
-    builder.size = popup.size.map(|size| size.into());
-    builder.offset = (popup.offset.x, popup.offset.y);
-    builder.parent = Some(toplevel.xdg_window.xdg_surface().clone());
-    builder.grab = popup.grab;
-    builder.gravity = align_to_gravity(popup.anchor.x, popup.anchor.y).into();
-    // builder.parent_size = Some(size.into());
+    let config = popup.config;
+    let anchor_rect = config.anchor_rect;
+    let builder = PopupBuilder {
+        grab: config.grab,
+        callback_queue: popup.callback_queue.clone(),
+        offset: Some(config.offset.into()),
+        size: config.size.map(|size| size.into()),
+        parent: Some(toplevel.xdg_window.xdg_surface().clone()),
+        parent_id: vanilla::surface::SurfaceId::new(toplevel.wl_surface()),
+        anchor_rect: Some((anchor_rect.x, anchor_rect.y, anchor_rect.w, anchor_rect.h)),
+        gravity: align_to_gravity(config.gravity.x, config.gravity.y).into(),
+        inner: Popup::new_inner(widget),
+    };
+
     adapter
         .send(WindowBuilder::Popup(builder))
         .expect("Failed to create popup!");
@@ -96,7 +103,7 @@ fn spawn_subsurface<T>(
     let builder = SubsurfaceBuilder {
         parent: wl_surface.clone(),
         z_order: subsurface.zorder.clone(),
-        callback: subsurface.callback_queue.clone(),
+        callback_queue: subsurface.callback_queue.clone(),
         inner: Subsurface::new_inner(widget),
     };
     adapter

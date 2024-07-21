@@ -29,25 +29,21 @@ fn content() -> impl Widget<Demo> {
         .button()
         .class("flat")
         .class("pill")
-        .on_left_click(|_, cx, serial| {
-            let mut builder = sntk_core::platform::Popup::default();
-            builder.grab = Some(serial);
-            builder.size = Some(Size::new(200, 200));
-            builder.anchor = Vec2D::new(
-                sntk_core::widget::Alignment::Center,
-                sntk_core::widget::Alignment::Center,
-            );
-            cx.platform().spawn_window(&builder, Box::new(popup()))
-        })
+        .popup_on_click(sntk_core::MouseButton::Left, |_| Box::new(popup()))
         .column(
             Label::new(|_: &_| "Clone window!")
                 .class("")
                 .padding([10.; 4])
                 .button()
                 .class("success")
-                .on_left_click(|_, cx, _| {
+                .on_left_click(|_, cx| {
                     cx.platform().spawn_window(
-                        &sntk_core::platform::Toplevel::default(),
+                        &sntk_core::platform::Toplevel {
+                            app_id: "sntk.org.Window",
+                            title: "Style Window",
+                            min_size: None,
+                            max_size: None,
+                        },
                         Box::new(window()),
                     )
                 })
@@ -70,7 +66,7 @@ fn content() -> impl Widget<Demo> {
                 .button()
                 // .class("raised")
                 .class("destructive-action")
-                .on_left_click(|_, cx, _| cx.platform().close())
+                .on_left_click(|_, cx| cx.platform().close())
                 .min_size(),
         )
         .min_size()
@@ -80,6 +76,7 @@ fn popup() -> impl Widget<Demo> {
     Label::new(|_: &_| "Hello Popup!")
         .class("bold")
         .min_size()
+        .with_size(Some(Absolute(150.)), Some(Absolute(100.)))
         .div(DivStyle::default())
         .class("popover")
         .class("frame")
@@ -135,7 +132,7 @@ fn main() {
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))
-            .min_size((300, 300))
+            .min_size((200, 200))
             .into_any(),
     );
 

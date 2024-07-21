@@ -10,7 +10,7 @@ pub use tiny_skia;
 
 #[cfg(test)]
 mod tests {
-    use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
+    use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
     use crate::{
         canvas::Canvas,

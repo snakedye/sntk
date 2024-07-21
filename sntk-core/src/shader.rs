@@ -134,7 +134,6 @@ impl Shader<Canvas<'_>> for SntkShader {
 
         canvas.set_transform(canvas.transform().pre_concat(transform));
         self.as_shader().clear(canvas, rect);
-        assert_eq!(old_transform, Transform::identity());
         canvas.set_transform(old_transform);
     }
     fn paint(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
@@ -144,7 +143,6 @@ impl Shader<Canvas<'_>> for SntkShader {
 
         canvas.set_transform(canvas.transform().pre_concat(transform));
         self.as_shader().paint(canvas, rect);
-        assert_eq!(old_transform, Transform::identity());
         canvas.set_transform(old_transform);
     }
     fn is_opaque(&self) -> bool {
