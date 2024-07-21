@@ -1,10 +1,8 @@
 use std::ops::Not;
 
 use super::*;
-use keyframe::{keyframes, AnimationSequence};
+use keyframe::AnimationSequence;
 use sntk_core::{LensRef, Memoize};
-
-const DURATION: u32 = 500;
 
 /// A widget that reveals or hides its content with animation.
 pub struct Revealer<W, L> {

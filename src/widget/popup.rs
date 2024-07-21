@@ -2,7 +2,6 @@ use std::cell::Cell;
 
 use super::*;
 use crate::platform::wayland::popup::PopupParams;
-use keyframe::num_traits::{One, Zero};
 use sntk_core::{platform::Popup as PopupConfig, ChangeFlags, MouseButton, Pointer};
 
 /// Represents a popup widget that can be triggered by specific events.
@@ -123,7 +122,7 @@ where
                 }
             }
             Event::Animate { delay } => {
-                if self.is_active() && delay.is_zero() {
+                if self.is_active() && *delay == 0 {
                     self.close();
                     return self.widget.event(
                         &Event::Pointer(Vec2D::default(), Pointer::Leave),

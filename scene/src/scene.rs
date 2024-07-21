@@ -31,12 +31,12 @@ pub struct Scene<T> {
     damage: Vec<Damage>,
 }
 
-fn root_group<T>(alloc: &Alloc<T>, id: Id) -> Option<Id> {
-    alloc
-        .get(id)
-        .filter(|parent| parent.group && id.raw() > 0)
-        .map(|parent| root_group(alloc, parent.parent()).unwrap_or(id))
-}
+// fn root_group<T>(alloc: &Alloc<T>, id: Id) -> Option<Id> {
+//     alloc
+//         .get(id)
+//         .filter(|parent| parent.group && id.raw() > 0)
+//         .map(|parent| root_group(alloc, parent.parent()).unwrap_or(id))
+// }
 
 impl<T> Scene<T> {
     pub fn new(alloc: Alloc<T>) -> Self {
@@ -50,7 +50,7 @@ impl<T> Scene<T> {
     where
         T: PartialEq,
     {
-        let damage = if let Some(root) = root_group(&self.alloc, node.parent()) {
+        let damage = if let Some(root) = self.alloc.get(node.parent()).and_then(|node| node.root) {
             let rect = node.rect();
 
             match self.alloc.get(id) {
@@ -237,8 +237,11 @@ impl<'a, T> SceneBuilder<'a, T> {
         }
     }
     pub fn set_group(&mut self) {
-        self.scene.alloc.get_mut(self.parent).unwrap().group = true;
+        self.scene.alloc.get_mut(self.parent).unwrap().root = Some(self.parent);
     }
+    // pub fn set_group(&mut self) {
+    //     self.scene.alloc.get_mut(self.parent).unwrap().group = true;
+    // }
     pub fn map<'c, F, U>(&'c mut self, f: F) -> U
     where
         'a: 'c,
@@ -258,7 +261,7 @@ impl<'a, T> SceneBuilder<'a, T> {
         let id = self.current_id();
         let mut node = Node::new(self.parent, rect.ceil(), texture);
         if let Some(parent) = self.scene.alloc.get(self.parent) {
-            node.group = parent.group;
+            node.root = parent.root;
         }
         let (id, damage) = self.scene.insert(id, node);
         if let Some(damage) =
@@ -339,17 +342,19 @@ mod tests {
             scene_builder.push(Rect::UNBOUNDED, i);
         }
         let mut builder_a = scene_builder.fork_at(Id::new(3));
-        builder_a.push(Rect::UNBOUNDED, 2);
+        builder_a.push(Rect::UNBOUNDED, 4);
 
+        scene.damage.clear();
         let mut scene_builder = scene.builder();
 
         scene_builder.push(Rect::UNBOUNDED, 0);
         scene_builder.push(Rect::UNBOUNDED, 1);
+        scene_builder.push(Rect::UNBOUNDED, 2);
         scene_builder.push(Rect::UNBOUNDED, 1);
         scene_builder.push(Rect::UNBOUNDED, 5);
 
-        assert_eq!(Id::new(2), scene.damage[0].id);
-        assert_eq!(Id::new(3), scene.damage[1].id);
+        assert_eq!(Id::new(3), scene.damage[0].id);
+        assert_eq!(Id::new(4), scene.damage[1].id);
     }
 
     #[test]
@@ -357,9 +362,9 @@ mod tests {
         let alloc = Alloc::new();
         let mut scene = Scene::new(alloc);
 
-        let bounds = Rect::new(0., 0., 1000., 1000.);
-
         let mut scene_builder = scene.builder();
+
+        let test_rect = Rect::new(0., 0., 100., 100.);
 
         for i in 0..4 {
             scene_builder.push(Rect::default(), i);
@@ -368,12 +373,12 @@ mod tests {
         let mut scene_builder = scene.builder();
 
         for i in 0..4 {
-            scene_builder.push(bounds, i);
+            scene_builder.push(test_rect, i);
         }
 
         let rect = scene.damage().next().unwrap().clone();
 
-        assert_eq!(rect, bounds)
+        assert_eq!(rect, test_rect)
     }
 
     #[test]
@@ -421,9 +426,6 @@ mod tests {
         scene_builder.push(Rect::UNBOUNDED, 5);
 
         let id = Id::new(4);
-
-        println!("{:?}", scene.damage);
-        println!("{:#?}", scene.alloc.get(id));
 
         assert_eq!(true, scene.is_dirty(id));
     }
@@ -526,6 +528,7 @@ mod tests {
             scene_builder.push(Rect::UNBOUNDED, i);
         }
 
+        scene.damage.clear();
         let mut scene_builder = scene.builder();
 
         for i in 0..3 {
