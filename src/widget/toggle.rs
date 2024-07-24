@@ -75,18 +75,15 @@ impl<T> Widget<T> for HandleRenderer<'_> {
         bc.max
     }
     fn paint(&self, bounds: &Rect, scene: &mut Scene) {
-        use std::f32::consts;
-
         let rect;
         let Size { w, h } = bounds.size();
 
         let len = w.min(h);
-        if self.state && self.animation.step >= 0 {
-            let r = (self.animation.eval() * consts::FRAC_PI_2).sin();
-            rect = Rect::new(bounds.x + (w - len) * r, bounds.y, len, len);
+        let step = self.animation.value();
+        if self.state || step.is_sign_negative() {
+            rect = Rect::new(bounds.x + (w - len) * step, bounds.y, len, len);
         } else {
-            let r = (self.animation.eval() * consts::FRAC_PI_2).sin();
-            rect = Rect::new(bounds.x + (w - len) * (1. - r), bounds.y, len, len);
+            rect = Rect::new(bounds.x + (w - len) * (1. - step), bounds.y, len, len);
         }
 
         Widget::<()>::paint(&self.style.finish(()), &rect, scene)
@@ -94,7 +91,7 @@ impl<T> Widget<T> for HandleRenderer<'_> {
 }
 
 impl Animation {
-    fn forward(&mut self, step: u32) -> f32 {
+    fn advance_by(&mut self, step: u32) -> f32 {
         if self.step <= 1 {
             self.step += 1;
         } else {
@@ -102,8 +99,11 @@ impl Animation {
         }
         (self.step as f32 / self.duration as f32).clamp(0., 1.)
     }
-    fn eval(&self) -> f32 {
+    fn progress(&self) -> f32 {
         (self.step as f32 / self.duration as f32).clamp(0., 1.)
+    }
+    fn value(&self) -> f32 {
+        (self.progress() * std::f32::consts::FRAC_PI_2).sin()
     }
 }
 
@@ -140,13 +140,16 @@ where
                     .with_mut(data, |state| *state = !*state)
                     .map(|_| {
                         self.animation.step = 0;
-                        ChangeFlags::STYLE | ChangeFlags::UPDATE | ChangeFlags::ANIMATE
+                        ChangeFlags::STYLE
+                            | ChangeFlags::UPDATE
+                            | ChangeFlags::ANIMATE
+                            | ChangeFlags::READ
                     })
                     .unwrap_or(ChangeFlags::READ);
             }
             Event::Animate { delay } => {
-                if self.animation.forward(0) < 1. {
-                    self.animation.forward(*delay);
+                if self.animation.progress() < 1. {
+                    self.animation.advance_by(*delay);
                     return ChangeFlags::PAINT | ChangeFlags::ANIMATE;
                 }
             }
@@ -162,25 +165,29 @@ where
     }
     fn lifecycle(
         &mut self,
-        _event: &LifeCycle,
+        event: &LifeCycle,
         idents: &Identifiers,
         _cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.lens.with(data, |_| ());
+        self.lens.read(data);
         let class = if self.lens.cache() {
             "activated"
         } else {
             "deactivated"
         };
-        if let Some(style) = data
+        let flags = data
             .get_theme()
             .get_style(&idents.push_class(class).push_id(self.id()))
-        {
-            self.style = style;
-            return ChangeFlags::PAINT;
+            .map(|style| {
+                self.style = style;
+                ChangeFlags::STYLE | ChangeFlags::READ
+            })
+            .unwrap_or(ChangeFlags::READ);
+        if let LifeCycle::WidgetAdded = event {
+            return flags | ChangeFlags::ANIMATE;
         }
-        ChangeFlags::empty()
+        return flags;
     }
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
         bc.max

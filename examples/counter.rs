@@ -28,7 +28,7 @@ pub struct SliderCountLens;
 
 impl LensRef<Count, bool> for RadioCountLens {
     fn with<F: FnOnce(&bool)>(&self, data: &Count, f: F) {
-        f(&(data.0 == self.0))
+        f(&(data.0.round() == self.0.round()))
     }
 }
 
@@ -36,7 +36,7 @@ impl LensMut<Count, bool> for RadioCountLens {
     fn with_mut<F: FnOnce(&mut bool)>(&self, data: &mut Count, f: F) {
         let mut this = data.0 == self.0;
         f(&mut this);
-        data.0 = if this { self.0 } else { data.0 };
+        data.0 = if this { self.0 } else { 0. };
     }
 }
 
