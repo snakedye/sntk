@@ -13,6 +13,7 @@ impl<A, B> Stack<A, B> {
     pub fn new(below: A, above: B) -> Self {
         Self { below, above }
     }
+    /// Stack another widget above the base one.
     pub fn stack<C>(self, above: C) -> Stack<Self, C> {
         Stack { below: self, above }
     }

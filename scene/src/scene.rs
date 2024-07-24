@@ -31,13 +31,6 @@ pub struct Scene<T> {
     damage: Vec<Damage>,
 }
 
-// fn root_group<T>(alloc: &Alloc<T>, id: Id) -> Option<Id> {
-//     alloc
-//         .get(id)
-//         .filter(|parent| parent.group && id.raw() > 0)
-//         .map(|parent| root_group(alloc, parent.parent()).unwrap_or(id))
-// }
-
 impl<T> Scene<T> {
     pub fn new(alloc: Alloc<T>) -> Self {
         Self {
@@ -210,9 +203,7 @@ pub struct SceneBuilder<'a, T> {
 }
 
 impl<'a, T> SceneBuilder<'a, T> {
-    // pub fn is_dirty(&self) -> bool {
-    //     !self.scene.damage.is_empty()
-    // }
+    /// Get the current [`Id`] of the [`SceneBuilder`].
     fn current_id(&self) -> Id {
         Id::new(self.index.get())
     }
@@ -226,6 +217,7 @@ impl<'a, T> SceneBuilder<'a, T> {
             scene: self.scene,
         }
     }
+    /// Fork the [`SceneBuilder`].
     pub fn fork<'c>(&'c mut self) -> SceneBuilder<'c, T>
     where
         'a: 'c,
@@ -236,12 +228,22 @@ impl<'a, T> SceneBuilder<'a, T> {
             scene: self.scene,
         }
     }
-    pub fn set_group(&mut self) {
-        self.scene.alloc.get_mut(self.parent).unwrap().root = Some(self.parent);
+    /// Mark the parent [`Element`] as root of the group.
+    pub fn group<'c>(&'c mut self) -> SceneBuilder<'c, T>
+    where
+        'a: 'c,
+    {
+        let scene_builder = self.fork();
+        if let Some(parent) = scene_builder
+            .scene
+            .alloc
+            .get_mut(scene_builder.parent)
+            .filter(|node| node.root.is_none())
+        {
+            parent.root = Some(scene_builder.parent);
+        }
+        scene_builder
     }
-    // pub fn set_group(&mut self) {
-    //     self.scene.alloc.get_mut(self.parent).unwrap().group = true;
-    // }
     pub fn map<'c, F, U>(&'c mut self, f: F) -> U
     where
         'a: 'c,
@@ -254,6 +256,7 @@ impl<'a, T> SceneBuilder<'a, T> {
         };
         f(sb)
     }
+    /// Push a new [`Element`] to the [`Scene`].
     pub fn push(&mut self, rect: Rect, texture: T) -> Id
     where
         T: PartialEq,
@@ -459,10 +462,9 @@ mod tests {
 
         scene_builder.push(Rect::new(0., 0., 2000., 2000.), i32::MAX);
         scene_builder.push(rect, i32::MIN);
-        let mut group = scene_builder.fork();
+        let mut group = scene_builder.group();
 
         for i in 0..5 {
-            group.set_group();
             group.push(rect, i);
         }
 
@@ -472,10 +474,9 @@ mod tests {
 
         scene_builder.push(Rect::new(0., 0., 2000., 2000.), i32::MAX);
         scene_builder.push(rect, i32::MIN);
-        let mut group = scene_builder.fork();
+        let mut group = scene_builder.group();
 
         for i in 0..6 {
-            group.set_group();
             group.push(rect, i);
         }
 
@@ -494,10 +495,9 @@ mod tests {
 
         scene_builder.push(Rect::UNBOUNDED, i32::MAX);
         scene_builder.push(rect, i32::MIN);
-        let mut group = scene_builder.fork();
+        let mut group = scene_builder.group();
 
         for i in 0..5 {
-            group.set_group();
             group.push(rect, i);
         }
 
@@ -507,10 +507,9 @@ mod tests {
 
         scene_builder.push(Rect::UNBOUNDED, i32::MAX);
         scene_builder.push(rect, i32::MIN);
-        let mut group = scene_builder.fork();
+        let mut group = scene_builder.group();
 
         for i in 0..5 {
-            group.set_group();
             group.push(rect, i);
         }
 

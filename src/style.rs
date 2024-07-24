@@ -149,22 +149,6 @@ fn corners(idents: &Identifiers) -> [Unit; 4] {
     ]
 }
 
-fn button_background(identity: &Identity) -> Option<Color> {
-    identity
-        .classes()
-        .flat_map(|class| match class {
-            "accent" => Some(light::ACCENT_BG_COLOR),
-            "destructive-action" => Some(light::DESTRUCTIVE_BG_COLOR),
-            "success" => Some(light::SUCCESS_BG_COLOR),
-            "warning" => Some(light::WARNING_BG_COLOR),
-            "error" => Some(light::ERROR_BG_COLOR),
-            _ => None,
-        })
-        .next()
-        .map(Color::from)
-        .or(Some((0, 0, 0, 0.08).into()))
-}
-
 impl DefaultStyleSheet {
     fn radii(&self, idents: &Identifiers) -> Option<[Unit; 4]> {
         idents
@@ -237,22 +221,24 @@ impl DefaultStyleSheet {
             }
             identity
                 .classes()
-                .filter_map(|class| match class {
-                    "card" => Some(light::CARD_SHADE_COLOR.into()),
-                    "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
-                    "window" => Some({
-                        if is_tiled(idents) {
-                            let color: Color = light::HEADERBAR_SHADE_COLOR.into();
-                            let color = color.unwrap().premultiply();
-                            (color.red(), color.blue(), color.green(), 1.).into()
-                        } else {
-                            light::HEADERBAR_SHADE_COLOR.into()
-                        }
-                    }),
-                    "popover" => Some(light::POPOVER_SHADE_COLOR.into()),
-                    "sidebar" => Some(light::SIDEBAR_BORDER_COLOR.into()),
-                    "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BORDER_COLOR.into()),
-                    _ => None,
+                .filter_map(|class| match self {
+                    Self::Light => match class {
+                        "card" => Some(light::CARD_SHADE_COLOR.into()),
+                        "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
+                        "window" => Some({
+                            if is_tiled(idents) {
+                                let color: Color = light::HEADERBAR_SHADE_COLOR.into();
+                                let color = color.unwrap().premultiply();
+                                (color.red(), color.blue(), color.green(), 1.).into()
+                            } else {
+                                light::HEADERBAR_SHADE_COLOR.into()
+                            }
+                        }),
+                        "popover" => Some(light::POPOVER_SHADE_COLOR.into()),
+                        "sidebar" => Some(light::SIDEBAR_BORDER_COLOR.into()),
+                        "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BORDER_COLOR.into()),
+                        _ => None,
+                    },
                 })
                 .next()
         })
@@ -292,11 +278,28 @@ impl DefaultStyleSheet {
             })
             .next()
     }
+    fn accent_color_background(&self, identity: &Identity) -> Option<Color> {
+        identity
+            .classes()
+            .flat_map(|class| match self {
+                Self::Light => match class {
+                    "accent" => Some(light::ACCENT_BG_COLOR),
+                    "destructive-action" => Some(light::DESTRUCTIVE_BG_COLOR),
+                    "success" => Some(light::SUCCESS_BG_COLOR),
+                    "warning" => Some(light::WARNING_BG_COLOR),
+                    "error" => Some(light::ERROR_BG_COLOR),
+                    _ => None,
+                },
+            })
+            .next()
+            .map(Color::from)
+    }
     fn button_background(&self, idents: &Identifiers) -> Option<Color> {
         let identity = idents.identities().next().unwrap();
 
-        button_background(&identity)
-            .or(self.background(idents))
+        self.accent_color_background(&identity)
+            .or(Some((0, 0, 0, 0.08).into()))
+            .or(self.palette(idents))
             .map(|color| {
                 if identity.classes().matches(&["hover", "onclick", "release"]) {
                     let ts_color = color.unwrap();
@@ -316,7 +319,7 @@ impl DefaultStyleSheet {
                 }
             })
     }
-    fn background(&self, idents: &Identifiers) -> Option<Color> {
+    fn palette(&self, idents: &Identifiers) -> Option<Color> {
         let mut identities = idents.identities();
 
         identities
@@ -329,22 +332,27 @@ impl DefaultStyleSheet {
                         "blue_2" => Some(palette::BLUE_2),
                         "blue_3" => Some(palette::BLUE_3),
                         "blue_4" => Some(palette::BLUE_4),
-                        "blue_5" => Some(palette::BLUE_4),
+                        "blue_5" => Some(palette::BLUE_5),
                         "green_1" => Some(palette::GREEN_1),
                         "green_2" => Some(palette::GREEN_2),
                         "green_3" => Some(palette::GREEN_3),
                         "green_4" => Some(palette::GREEN_4),
-                        "green_5" => Some(palette::GREEN_4),
+                        "green_5" => Some(palette::GREEN_5),
                         "yellow_1" => Some(palette::YELLOW_1),
                         "yellow_2" => Some(palette::YELLOW_2),
                         "yellow_3" => Some(palette::YELLOW_3),
                         "yellow_4" => Some(palette::YELLOW_4),
-                        "yellow_5" => Some(palette::YELLOW_4),
+                        "yellow_5" => Some(palette::YELLOW_5),
                         "orange_1" => Some(palette::ORANGE_1),
                         "orange_2" => Some(palette::ORANGE_2),
                         "orange_3" => Some(palette::ORANGE_3),
                         "orange_4" => Some(palette::ORANGE_4),
-                        "orange_5" => Some(palette::ORANGE_4),
+                        "orange_5" => Some(palette::ORANGE_5),
+                        "accent" => Some(light::ACCENT_COLOR),
+                        "destructive" => Some(light::DESTRUCTIVE_COLOR),
+                        "warning" => Some(light::WARNING_COLOR),
+                        "success" => Some(light::SUCCESS_COLOR),
+                        "error" => Some(light::ERROR_COLOR),
                         "headerbar" => Some(light::HEADERBAR_BG_COLOR),
                         "view" => Some(light::VIEW_BG_COLOR),
                         "card" => Some(light::CARD_BG_COLOR),
@@ -389,7 +397,7 @@ impl Theme<Fill> for DefaultStyleSheet {
                         .next(),
                 };
                 fill.color = color.unwrap_or(fill.color);
-            } else if let Some(background) = self.background(idents) {
+            } else if let Some(background) = self.palette(idents) {
                 fill.color = background;
             }
         }
@@ -403,7 +411,7 @@ impl Theme<Fill> for DefaultStyleSheet {
 impl Theme<DivStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<DivStyle> {
         let mut div = DivStyle::default();
-        if let Some(background) = self.background(idents) {
+        if let Some(background) = self.palette(idents) {
             div.background = background;
         }
         if let Some(border_color) = self.border(idents) {
@@ -411,7 +419,10 @@ impl Theme<DivStyle> for DefaultStyleSheet {
         }
         if let Some(identity) = idents.identities().next() {
             if identity.classes().contains("frame") {
-                if identity.classes().matches(&["window", "sidebar"]) {
+                if identity
+                    .classes()
+                    .matches(&["window", "sidebar", "popover"])
+                {
                     div.border_width = 2.;
                 } else {
                     div.border_width = 1.;
@@ -483,14 +494,11 @@ impl Theme<SeparatorStyle> for DefaultStyleSheet {
 impl Theme<ProgressStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<ProgressStyle> {
         idents.identities().next().map(|identity| {
-            let color = match identity.classes().next().unwrap_or_default() {
-                "accent" => light::ACCENT_COLOR,
-                "warning" => light::WARNING_COLOR,
-                "error" => light::ERROR_COLOR,
-                "success" => light::SUCCESS_COLOR,
-                "destructive" => light::DESTRUCTIVE_COLOR,
-                _ => light::ACCENT_BG_COLOR,
-            };
+            let color = self
+                .accent_color_background(&identity)
+                .unwrap_or_else(|| match self {
+                    Self::Light => light::ACCENT_BG_COLOR.into(),
+                });
             let radii = if identity.classes().contains("osd") {
                 [Unit::default(); 4]
             } else {

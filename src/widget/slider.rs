@@ -1,5 +1,3 @@
-use std::cell::Cell;
-
 use renderer::shader::Color;
 use scene::rect::Point;
 use sntk_core::{Lens, MouseButton, Pointer};
@@ -12,7 +10,7 @@ pub struct Slider<L> {
     grabbed: bool,
     handle: DivStyle,
     /// The size of the slider widget.
-    size: Cell<Size>,
+    size: Size,
     /// The progress indicator associated with the slider, indicating the selected value.
     progress: Progress<L>,
 }
@@ -39,8 +37,19 @@ impl<L> Slider<L> {
             handle: DivStyle::default(),
             progress: Progress::new(lens),
             grabbed: false,
-            size: Cell::default(),
+            size: Default::default(),
         })
+    }
+
+    fn scroll<T>(&mut self, data: &mut T, step: f32) -> ChangeFlags
+    where
+        L: Lens<T, f32>,
+    {
+        self.progress
+            .lens
+            .with_mut(data, |f| *f += step)
+            .map(|_| ChangeFlags::UPDATE)
+            .unwrap_or(ChangeFlags::READ)
     }
 }
 
@@ -79,23 +88,21 @@ where
             }
             Event::Pointer(Point { x, y }, Pointer::Move) => {
                 if self.grabbed {
-                    let Size { w, h } = self.size.get();
+                    let Size { w, h } = self.size;
 
                     if w > h {
                         self.progress
                             .lens
                             .with_mut(data, |f| *f = (*x / w).clamp(0., 1.))
-                            .map(|_| ChangeFlags::UPDATE | ChangeFlags::POINTER_FOCUS)
-                            .unwrap_or(ChangeFlags::empty())
                     } else {
                         self.progress
                             .lens
                             .with_mut(data, |f| *f = (*y / h).clamp(0., 1.))
-                            .map(|_| ChangeFlags::UPDATE | ChangeFlags::POINTER_FOCUS)
-                            .unwrap_or(ChangeFlags::empty())
                     }
+                    .map(|_| ChangeFlags::UPDATE | ChangeFlags::POINTER_FOCUS)
+                    .unwrap_or(ChangeFlags::READ)
                 } else {
-                    ChangeFlags::empty()
+                    ChangeFlags::READ
                 }
             }
             Event::Pointer(
@@ -107,33 +114,27 @@ where
             ) => {
                 cx.platform().set_cursor("default");
                 self.grabbed = false;
-                ChangeFlags::empty()
+                ChangeFlags::READ
             }
-            Event::Pointer(
-                _,
-                Pointer::XAxisScroll {
-                    absolute: _,
-                    discrete: _,
-                },
-            ) => {
-                // println!("{:?}", event);
-                ChangeFlags::empty()
+            Event::Pointer(_, Pointer::XAxisScroll { absolute, discrete }) => {
+                if *discrete == 0 {
+                    self.scroll(data, *absolute / self.size.h)
+                } else {
+                    self.scroll(data, *absolute / (*discrete as f32 * 100.))
+                }
             }
-            Event::Pointer(
-                _,
-                Pointer::YAxisScroll {
-                    absolute: _,
-                    discrete: _,
-                },
-            ) => {
-                // println!("{:?}", event);
-                ChangeFlags::empty()
+            Event::Pointer(_, Pointer::YAxisScroll { absolute, discrete }) => {
+                if *discrete == 0 {
+                    self.scroll(data, *absolute / self.size.w)
+                } else {
+                    self.scroll(data, *absolute / (*discrete as f32 * 100.))
+                }
             }
             // Event::Pointer(_, Pointer::Leave) => {
             //     cx.platform().set_cursor("default");
             //     ChangeFlags::empty()
             // }
-            _ => ChangeFlags::empty(),
+            _ => ChangeFlags::READ,
         };
         self.progress.event(event, cx, data) | flags
     }
@@ -150,35 +151,33 @@ where
         self.progress.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        self.size = bc.max;
         self.progress.layout(bc, cx)
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        self.size.set(rect.size());
         // We'll add the handle later
         let handle_ratio = 1.5;
         let handle_width = rect.w.min(rect.h);
 
         // The group's root node.
-        scene.push(
+        let _ = scene.push(
             rect.pad(-handle_width / handle_ratio / 2.),
             sntk_core::shader::SntkShader::empty(),
         );
 
-        scene.map(|mut scene| {
-            scene.set_group();
-            self.progress
-                .paint(&rect.pad(handle_width / handle_ratio / 2.), &mut scene);
+        let mut scene = scene.group();
+        self.progress
+            .paint(&rect.pad(handle_width / handle_ratio / 2.), &mut scene);
 
-            let (x, y) = if rect.w > rect.h {
-                (
-                    rect.x + self.progress.lens.cache() * (rect.w - handle_width),
-                    rect.y,
-                )
-            } else {
-                (rect.x, rect.y + self.progress.lens.cache() * rect.h)
-            };
-            let handle_rect = Rect::new(x, y, handle_width, handle_width);
-            Widget::<()>::paint(&self.handle.finish(()), &handle_rect, &mut scene);
-        })
+        let (x, y) = if rect.w > rect.h {
+            (
+                rect.x + self.progress.lens.cache() * (rect.w - handle_width),
+                rect.y,
+            )
+        } else {
+            (rect.x, rect.y + self.progress.lens.cache() * rect.h)
+        };
+        let handle_rect = Rect::new(x, y, handle_width, handle_width);
+        Widget::<()>::paint(&self.handle.finish(()), &handle_rect, &mut scene);
     }
 }

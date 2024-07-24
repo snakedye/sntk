@@ -27,7 +27,10 @@ where
     L: LensMut<T, f32>,
 {
     fn with_mut<F: FnOnce(&mut f32)>(&self, data: &mut T, f: F) {
-        self.0.with_mut(data, |float| f(float))
+        self.0.with_mut(data, |float| {
+            f(float);
+            *float = float.clamp(0., 1.);
+        })
     }
 }
 
@@ -123,16 +126,14 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.push(*rect, Fill::default().into());
-        scene.map(|mut scene| {
-            scene.set_group();
-            scene.push(*rect, self.style.background(rect).into());
-            scene.push(
-                throught_rect(self.lens.cache(), rect),
-                self.style
-                    .throught(&throught_rect(self.lens.cache(), rect))
-                    .into(),
-            );
-        });
+        scene.push(*rect, SntkShader::empty());
+        let mut scene = scene.group();
+        scene.push(*rect, self.style.background(rect).into());
+        scene.push(
+            throught_rect(self.lens.cache(), rect),
+            self.style
+                .throught(&throught_rect(self.lens.cache(), rect))
+                .into(),
+        );
     }
 }

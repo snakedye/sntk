@@ -195,10 +195,7 @@ where
             .style
             .background
             .finish(Padding::new(handle_renderer).padding(self.style.padding.map(|u| u as f32)));
-        scene.push(*rect, sntk_core::shader::SntkShader::empty());
-        scene.map(|mut scene| {
-            scene.set_group();
-            Widget::<()>::paint(&toggle, rect, &mut scene)
-        })
+        scene.push(*rect, SntkShader::empty());
+        Widget::<()>::paint(&toggle, rect, &mut scene.group())
     }
 }

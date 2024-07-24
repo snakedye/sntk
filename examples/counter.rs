@@ -10,7 +10,7 @@ use sntk_core::{
 };
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
 
-pub struct Count(i32);
+pub struct Count(f32);
 
 impl<T> ThemeProvider<T> for Count
 where
@@ -22,7 +22,7 @@ where
     }
 }
 
-pub struct RadioCountLens(i32);
+pub struct RadioCountLens(f32);
 
 pub struct SliderCountLens;
 
@@ -36,11 +36,7 @@ impl LensMut<Count, bool> for RadioCountLens {
     fn with_mut<F: FnOnce(&mut bool)>(&self, data: &mut Count, f: F) {
         let mut this = data.0 == self.0;
         f(&mut this);
-        if this {
-            data.0 = self.0;
-        } else {
-            data.0 = 0;
-        }
+        data.0 = if this { self.0 } else { data.0 };
     }
 }
 
@@ -52,9 +48,9 @@ impl LensRef<Count, f32> for SliderCountLens {
 
 impl LensMut<Count, f32> for SliderCountLens {
     fn with_mut<F: FnOnce(&mut f32)>(&self, data: &mut Count, f: F) {
-        let mut float = data.0 as f32 / 20.;
+        let mut float = data.0 / 10.;
         f(&mut float);
-        data.0 = (float * 10.).round() as i32;
+        data.0 = float * 10.;
     }
 }
 
@@ -64,21 +60,17 @@ fn button() -> impl Widget<Count> {
         .padding([10.; 4])
         .button()
         .class("pill")
-        .on_left_click(|c: &mut Count, _| {
-            c.0 += 1;
-        })
-        .on_right_click(|c: &mut Count, _| {
-            c.0 -= 1;
-        })
+        .on_left_click(|c: &mut Count, _| c.0 += 1.)
+        .on_right_click(|c: &mut Count, _| c.0 -= 1.)
         .min_size()
 }
 
 fn toggle() -> impl Widget<Count> {
-    Toggle::new(RadioCountLens(10)).class("destructive")
+    Toggle::new(RadioCountLens(10.)).class("destructive")
 }
 
 fn radio(value: i32) -> impl Widget<Count> {
-    Radio::new(RadioCountLens(value))
+    Radio::new(RadioCountLens(value as f32))
         .fixed_size()
         .with_width(Absolute(20.))
         .with_height(Absolute(20.))
@@ -97,7 +89,7 @@ fn radio_list() -> impl Widget<Count> {
 fn window() -> impl Widget<Count> {
     DivStyle::default()
         .finish(
-            Label::new(|c: &Count| c.0.to_string())
+            Label::new(|c: &Count| format!("{}", c.0 as i32))
                 .padding([10.; 4])
                 .min_size()
                 .row(
@@ -122,7 +114,7 @@ fn window() -> impl Widget<Count> {
 }
 
 fn main() {
-    let (mut event_loop, mut client) = init_client(Count(0));
+    let (mut event_loop, mut client) = init_client(Count(0.));
 
     client.create_window(
         TopLevelBuilder::new(TopLevel::new(window()))

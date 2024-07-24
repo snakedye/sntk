@@ -28,7 +28,7 @@ fn plus_button() -> impl Widget<u32> {
     DivStyle::default()
         .background((0, 0, 0, 0.1))
         .finish(Label::new(|_: &_| "+").padding([10.; 4]).min_size())
-        .on_left_click(|count, _, _| {
+        .on_left_click(|count, _| {
             *count += 1;
         })
 }
@@ -37,7 +37,7 @@ fn minus_button() -> impl Widget<u32> {
     DivStyle::default()
         .background((0, 0, 0, 0.1))
         .finish(Label::new(|_: &_| "-").padding([10.; 4]).min_size())
-        .on_left_click(|count, _, _| {
+        .on_left_click(|count, _| {
             *count -= 1;
         })
 }

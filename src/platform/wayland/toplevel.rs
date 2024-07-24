@@ -108,9 +108,6 @@ impl<T> TopLevel<T> {
     /// Create a new [`TopLevel`].
     pub(crate) fn new_inner(widget: Box<dyn Widget<T>>) -> Self {
         let scene = Scene::new(Alloc::new());
-        // scene
-        // .builder()
-        // .push(scene::rect::Rect::default(), Shader::Clear); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(500, 500),
             widget,
@@ -420,13 +417,13 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 vertical,
                 ..
             } => {
-                if vertical.is_none() {
-                    pointer = Pointer::XAxisScroll {
+                if horizontal.is_none() {
+                    pointer = Pointer::YAxisScroll {
                         absolute: vertical.absolute as f32,
                         discrete: vertical.discrete,
                     }
                 } else {
-                    pointer = Pointer::YAxisScroll {
+                    pointer = Pointer::XAxisScroll {
                         absolute: horizontal.absolute as f32,
                         discrete: horizontal.discrete,
                     }

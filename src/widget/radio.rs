@@ -1,4 +1,3 @@
-use renderer::shader::rectangle::Fill;
 use sntk_core::{
     style::{Theme, ThemeProvider},
     Lens, Memoize, MouseButton, Pointer,
@@ -98,10 +97,7 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.push(*rect, Fill::default().into());
-        scene.map(|mut scene| {
-            scene.set_group();
-            Widget::<()>::paint(&self.style.finish(()), rect, &mut scene)
-        })
+        scene.push(*rect, SntkShader::empty());
+        Widget::<()>::paint(&self.style.finish(()), rect, &mut scene.group())
     }
 }

@@ -8,6 +8,7 @@ use sntk_core::{platform::Popup as PopupConfig, ChangeFlags, MouseButton, Pointe
 pub struct Popup<F, W> {
     f: F,
     widget: W,
+    size: Size<i32>,
     rect: Cell<Rect>,
     trigger: Trigger,
     callback_queue: vanilla::shell::CallbackQueueHandle,
@@ -50,21 +51,23 @@ impl<F, W> Popup<F, W> {
     }
 
     /// Creates a new popup that is triggered by a mouse button click.
-    pub fn new_click(widget: W, button: MouseButton, f: F) -> Self {
+    pub fn new_click(widget: W, button: MouseButton, size: Size<i32>, f: F) -> Self {
         Popup {
             f,
             widget,
-            trigger: Trigger::Click(button),
+            size,
             rect: Cell::default(),
+            trigger: Trigger::Click(button),
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
         }
     }
 
     /// Creates a new popup that is triggered by hovering.
-    pub fn new_hover(widget: W, f: F) -> Self {
+    pub fn new_hover(widget: W, size: Size<i32>, f: F) -> Self {
         Popup {
             f,
             widget,
+            size,
             trigger: Trigger::Hover,
             rect: Cell::default(),
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
@@ -100,8 +103,8 @@ where
                     cx.platform().spawn_window(
                         &PopupParams {
                             config: PopupConfig {
-                                offset: Vec2D::new(0, rect.h as i32 / 2),
-                                size: Some(Size::new(rect.w as u32, rect.h as u32)),
+                                offset: Vec2D::new(0, self.size.h / 2),
+                                size: Some(Size::new(self.size.w as u32, self.size.h as u32)),
                                 grab: serial,
                                 gravity: Vec2D::new(Alignment::Center, Alignment::End),
                                 anchor_rect: Rect::new(

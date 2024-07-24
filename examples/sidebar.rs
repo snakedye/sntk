@@ -73,7 +73,7 @@ fn button_list(title: &'static str) -> impl Widget<AppState> {
 fn sidebar() -> impl Widget<AppState> {
     Revealer::x_axis(
         |state: &AppState| state.0,
-        keyframe::keyframes![(0.0, 0., keyframe::functions::EaseOutQuad), (1.0, 500.,)],
+        keyframe::keyframes![(0.0, 0., keyframe::functions::EaseIn), (1.0, 200.,)],
         Scroll::new(
             button_list("terminal_1")
                 .row(button_list("terminal_2"))

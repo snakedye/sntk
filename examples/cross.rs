@@ -14,34 +14,31 @@ impl Paintable for Cross {
         let width = 10.;
         let len = rect.w.max(rect.h);
         scene.push(*rect, sntk_core::shader::SntkShader::empty());
-        scene.map(|mut scene| {
-            scene.set_group();
+        let mut scene = scene.group();
+        let fill = Fill::default().color((0, 0, 0, 1.)).radii([5.; 4]);
 
-            let fill = Fill::default().color((0, 0, 0, 1.)).radii([5.; 4]);
+        let bar = Rect::new(rect.x, rect.y, width, len);
 
-            let bar = Rect::new(rect.x, rect.y, width, len);
+        let transform = Transform::from_translate((rect.w - width) / 2., (rect.h - len) / 2.);
 
-            let transform = Transform::from_translate((rect.w - width) / 2., (rect.h - len) / 2.);
+        let angle = 90. - (rect.h / rect.w).atan() * 180. / std::f32::consts::PI;
 
-            let angle = 90. - (rect.h / rect.w).atan() * 180. / std::f32::consts::PI;
-
-            scene.push(
-                bar,
-                sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
-                    angle,
-                    rect.x + (rect.w / 2.),
-                    rect.y + rect.h / 2.,
-                )),
-            );
-            scene.push(
-                bar,
-                sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
-                    -angle,
-                    rect.x + (rect.w / 2.),
-                    rect.y + rect.h / 2.,
-                )),
-            );
-        })
+        scene.push(
+            bar,
+            sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
+                angle,
+                rect.x + (rect.w / 2.),
+                rect.y + rect.h / 2.,
+            )),
+        );
+        scene.push(
+            bar,
+            sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
+                -angle,
+                rect.x + (rect.w / 2.),
+                rect.y + rect.h / 2.,
+            )),
+        );
     }
 }
 
