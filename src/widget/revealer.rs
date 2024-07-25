@@ -1,10 +1,8 @@
 use std::ops::Not;
 
 use super::*;
-use keyframe::{keyframes, AnimationSequence};
+use keyframe::AnimationSequence;
 use sntk_core::{LensRef, Memoize};
-
-const DURATION: u32 = 500;
 
 /// A widget that reveals or hides its content with animation.
 pub struct Revealer<W, L> {
@@ -63,17 +61,17 @@ impl<W, L> Revealer<W, L> {
     fn new<T>(
         orientation: Orientation,
         lens: L,
-        mut animation: AnimationSequence<f32>,
+        mut ease_in: AnimationSequence<f32>,
         widget: W,
     ) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
-        animation.advance_to(f64::MAX);
+        ease_in.advance_to(f64::MAX);
         Self {
             orientation,
             widget: Layer::new(widget),
-            animation,
+            animation: ease_in,
             lens: Memoize::new(lens),
         }
     }
@@ -83,6 +81,7 @@ impl<W, L> Revealer<W, L> {
     /// # Arguments
     ///
     /// * `lens` - The lens used to manage the state of the revealer.
+    /// * `ease_in` - The animation sequence used to reveal or hide the content.
     /// * `widget` - The underlying widget whose content will be revealed or hidden.
     ///
     /// # Type Constraints
@@ -92,11 +91,11 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget with a horizontal orientation.
-    pub fn x_axis<T>(lens: L, animation: AnimationSequence<f32>, widget: W) -> Self
+    pub fn x_axis<T>(lens: L, ease_in: AnimationSequence<f32>, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
-        Revealer::new(Orientation::Horizontal, lens, animation, widget)
+        Revealer::new(Orientation::Horizontal, lens, ease_in, widget)
     }
 
     /// Creates a new `Revealer` widget with a vertical orientation.
@@ -104,6 +103,7 @@ impl<W, L> Revealer<W, L> {
     /// # Arguments
     ///
     /// * `lens` - The lens used to manage the state of the revealer.
+    /// * `ease_in` - The animation sequence used to reveal or hide the content.
     /// * `widget` - The underlying widget whose content will be revealed or hidden.
     ///
     /// # Type Constraints
@@ -113,11 +113,11 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget with a vertical orientation.
-    pub fn y_axis<T>(lens: L, animation: AnimationSequence<f32>, widget: W) -> Self
+    pub fn y_axis<T>(lens: L, ease_in: AnimationSequence<f32>, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
-        Revealer::new(Orientation::Vertical, lens, animation, widget)
+        Revealer::new(Orientation::Vertical, lens, ease_in, widget)
     }
 
     /// Advances the animation by a given delay and returns the remaining time.
@@ -146,7 +146,13 @@ where
             }
         }
 
-        self.widget.event(event, cx, data)
+        let flags = !self
+            .animation
+            .finished()
+            .then_some(ChangeFlags::ANIMATE)
+            .unwrap_or_default();
+
+        self.widget.event(event, cx, data) | flags
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens

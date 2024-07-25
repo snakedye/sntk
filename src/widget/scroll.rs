@@ -2,6 +2,7 @@ use sntk_core::{platform::SubsurfaceHandle, Pointer};
 
 use super::*;
 
+/// A widget whose content can be scrolled.
 pub struct Scroll<W> {
     widget: W,
     offset: Vec2D<i32>,
@@ -9,6 +10,7 @@ pub struct Scroll<W> {
 }
 
 impl<W> Scroll<W> {
+    /// Creates a new `Scroll` widget with the specified widget.
     pub fn new(widget: W) -> Layer<Self> {
         Layer::new(Scroll {
             widget,
@@ -16,6 +18,7 @@ impl<W> Scroll<W> {
             size: Default::default(),
         })
     }
+    /// Configures the subsurface with the current offset and size.
     fn configure<T>(&self, subsurface: &dyn SubsurfaceHandle<T>) {
         subsurface.transform(
             Rect::new(

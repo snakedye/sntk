@@ -5,7 +5,7 @@ pub struct Node<T> {
     parent: Id,
     shader: T,
     rect: Rect,
-    pub(crate) group: bool,
+    pub(crate) root: Option<Id>,
 }
 
 impl<T> PartialEq for Node<T>
@@ -29,20 +29,14 @@ impl<T> Node<T> {
             parent,
             shader,
             rect,
-            group: false,
+            root: None,
         }
-    }
-    pub(crate) fn shader(&self) -> &T {
-        &self.shader
     }
     pub fn rect(&self) -> Rect {
         self.rect
     }
     pub fn parent(&self) -> Id {
         self.parent
-    }
-    pub(crate) fn map<U>(self, f: impl FnOnce(T) -> U) -> Node<U> {
-        Node::new(self.parent, self.rect, f(self.shader))
     }
 }
 
@@ -119,7 +113,7 @@ mod tests {
         fn is_opaque(&self) -> bool {
             true
         }
-        fn paint(&self, canvas: &mut &'a (), _rect: Rect) {}
+        fn paint(&self, _canvas: &mut &'a (), _rect: Rect) {}
     }
 
     #[test]

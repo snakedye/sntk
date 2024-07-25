@@ -3,7 +3,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Scroll, Separator, Toggle,
+        label, Class, DivStyle, Headerbar, Revealer, RevealerState, Scroll, Separator, Toggle,
         Unit::*, WidgetBuilder, Window,
     },
 };
@@ -59,7 +59,7 @@ fn separator() -> impl Widget<AppState> {
 }
 
 fn button_list(title: &'static str) -> impl Widget<AppState> {
-    Label::new(move |_: &_| title)
+    label(title)
         .class("normal")
         .padding([10.; 4])
         .min_size()
@@ -73,7 +73,7 @@ fn button_list(title: &'static str) -> impl Widget<AppState> {
 fn sidebar() -> impl Widget<AppState> {
     Revealer::x_axis(
         |state: &AppState| state.0,
-        keyframe::keyframes![(0.0, 0., keyframe::functions::EaseOutQuad), (1.0, 500.,)],
+        keyframe::keyframes![(0.0, 0., keyframe::functions::EaseIn), (1.0, 200.,)],
         Scroll::new(
             button_list("terminal_1")
                 .row(button_list("terminal_2"))
@@ -97,7 +97,7 @@ fn sidebar() -> impl Widget<AppState> {
 
 fn content() -> impl Widget<AppState> {
     Headerbar::new(
-        Label::new(|_: &_| "Sidebar")
+        label("Sidebar")
             .class("bold")
             .fixed_size()
             .with_height(Absolute(50.)),
@@ -105,7 +105,7 @@ fn content() -> impl Widget<AppState> {
     .row(separator().fixed_size().with_height(Absolute(1.)))
     .row(toggle().min_size())
     .row(
-        Label::new(|_: &_| "Toggle Sidebar")
+        label("Toggle Sidebar")
             .class("normal")
             .padding([10.; 4])
             .button()

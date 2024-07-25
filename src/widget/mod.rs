@@ -137,18 +137,25 @@ pub trait WidgetBuilder<T>: Sized {
         Pod::new(onclick::OnClick::left_click(self, f))
     }
 
-    fn popup_on_click<F>(self, button: MouseButton, f: F) -> Pod<popup::Popup<F, Self>>
+    /// Creates a popup that appears when the widget is clicked.
+    fn popup_on_click<F>(
+        self,
+        button: MouseButton,
+        size: Size<i32>,
+        f: F,
+    ) -> Pod<popup::Popup<F, Self>>
     where
         F: FnMut(&mut T) -> Box<dyn Widget<T>>,
     {
-        Pod::new(popup::Popup::new_click(self, button, f))
+        Pod::new(popup::Popup::new_click(self, button, size, f))
     }
 
-    fn popup_on_hover<F>(self, f: F) -> Pod<popup::Popup<F, Self>>
+    /// Creates a popup that appears when the widget is hovered over.
+    fn popup_on_hover<F>(self, size: Size<i32>, f: F) -> Pod<popup::Popup<F, Self>>
     where
         F: FnMut(&mut T) -> Box<dyn Widget<T>>,
     {
-        Pod::new(popup::Popup::new_hover(self, f))
+        Pod::new(popup::Popup::new_hover(self, size, f))
     }
 
     /// Arranges widgets in a horizontal row.

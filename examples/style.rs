@@ -28,7 +28,11 @@ fn content() -> impl Widget<Demo> {
         .button()
         .class("flat")
         .class("pill")
-        .popup_on_click(sntk_core::MouseButton::Left, |_| Box::new(popup()))
+        .popup_on_click(
+            sntk_core::MouseButton::Left,
+            scene::rect::Size::new(150, 50),
+            |_| Box::new(popup()),
+        )
         .column(
             Label::new(|_: &_| "Clone window!")
                 .class("")
@@ -75,7 +79,6 @@ fn popup() -> impl Widget<Demo> {
     Label::new(|_: &_| "Hello Popup!")
         .class("bold")
         .min_size()
-        .with_size(Some(Absolute(150.)), Some(Absolute(50.)))
         .div(DivStyle::default())
         .class("popover")
         .class("frame")

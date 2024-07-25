@@ -2,6 +2,7 @@ use super::*;
 
 use sntk_core::{style::ThemeProvider, LensRef, Memoize};
 
+/// A widget that toggles the selection state of its content.
 pub struct Selector<L, W> {
     lens: Memoize<L, bool>,
     widget: Class<W>,
