@@ -51,6 +51,11 @@ fn size(buf: &Buffer) -> Size {
     Size::new(w, line_height * lines as f32)
 }
 
+// A helper function to create a label with a static string.
+pub fn label<T>(string: &'static str) -> Label<impl LensRef<T, str>> {
+    Label::<_>::new(move |_: &T| string)
+}
+
 impl<F> Label<F> {
     pub fn new<T, U>(lens: F) -> Label<impl LensRef<T, str>>
     where

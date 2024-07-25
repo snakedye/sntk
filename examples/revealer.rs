@@ -3,8 +3,8 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle, Unit::*,
-        WidgetBuilder, Window,
+        label, Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle,
+        Unit::*, WidgetBuilder, Window,
     },
 };
 use sntk_core::{
@@ -56,7 +56,6 @@ fn animation_sequence() -> AnimationSequence<f32> {
 }
 
 fn revealer() -> impl Widget<AppState> {
-    // Layer::new(
     Revealer::y_axis(
         |state: &AppState| state.0,
         animation_sequence(),
@@ -74,7 +73,6 @@ fn revealer() -> impl Widget<AppState> {
         ),
     )
     .max_size()
-    // .align(sntk::widget::Alignment::Start)
     .with_height(Absolute(100.))
 }
 
@@ -91,7 +89,7 @@ fn separator() -> impl Widget<AppState> {
 
 fn header() -> impl Widget<AppState> {
     Headerbar::new(
-        Label::new(|_: &_| "Revealer Window")
+        label("Revealer Window")
             .class("bold")
             .padding([10.; 4])
             .fixed_size()
