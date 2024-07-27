@@ -14,5 +14,4 @@ scene = { path = "./scene/" }
 renderer = { path = "./renderer/" }
 sntk-core = { path = "./sntk-core/" }
 keyframe = "1.1.1"
-vanilla = { path = "../vanilla/" }
-# vanilla = { git = "https://gitlab.com/snakedye/vanilla.git" }
+vanilla = { git = "https://gitlab.com/snakedye/vanilla.git" }
