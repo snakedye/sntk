@@ -241,7 +241,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
     ) {
         let Size { w, h } = self.size;
 
-        let surface_scale = toplevel.surface_state.scale;
+        let surface_scale = toplevel.surface_state.scale_factor;
 
         let mut scene = self.scene.builder();
 
@@ -267,7 +267,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         scene.finish();
 
-        if !self.scene.has_damage() {
+        if !self.scene.has_damage() && toplevel.surface_state.wl_buffer.borrow().is_some() {
             return;
         }
 
@@ -483,5 +483,13 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if flags.contains(ChangeFlags::ANIMATE) {
             toplevel.callback_queue.request_frame()
         }
+    }
+
+    fn close(
+        &mut self,
+        cx: &mut WaylandContext<T>,
+        toplevel: &vanilla::shell::toplevel::TopLevelHandle,
+    ) {
+        cx.pool.remove(&toplevel.surface_state.surface_id());
     }
 }

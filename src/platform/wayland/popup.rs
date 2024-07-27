@@ -270,7 +270,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
     fn paint(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::shell::popup::PopupHandle) {
         let Size { w, h } = self.size;
 
-        let surface_scale = popup.surface_state.scale;
+        let surface_scale = popup.surface_state.scale_factor;
 
         let mut scene = self.scene.builder();
 
@@ -286,7 +286,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         scene.finish();
 
-        if !self.scene.has_damage() {
+        if !self.scene.has_damage() && popup.surface_state.wl_buffer.borrow().is_some() {
             return;
         }
 
@@ -368,5 +368,9 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
         if flags.contains(ChangeFlags::ANIMATE) {
             popup.callback_queue.request_frame()
         }
+    }
+
+    fn close(&mut self, cx: &mut WaylandContext<T>, popup: &vanilla::shell::popup::PopupHandle) {
+        cx.pool.remove(&popup.surface_state.surface_id());
     }
 }

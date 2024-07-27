@@ -96,7 +96,7 @@ impl<T> sntk_core::platform::SubsurfaceHandle<T> for SntkSubsurfaceHandle<'_, T>
     }
 
     fn transform(&self, source: scene::rect::Rect<i32>, destination: Size<i32>) {
-        let surface_scale = self.subsurface.surface_state.scale as i32;
+        let surface_scale = self.subsurface.surface_state.scale_factor as i32;
         self.subsurface.viewport.set_source(
             source.x as f64,
             source.y as f64,
@@ -246,7 +246,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
     ) {
         let Size { w, h } = self.surface_size;
 
-        let surface_scale = subsurface.surface_state.scale;
+        let surface_scale = subsurface.surface_state.scale_factor;
 
         let mut scene = self.scene.builder();
 
@@ -448,5 +448,13 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
         if flags.contains(ChangeFlags::PAINT) {
             self.paint(cx, subsurface);
         }
+    }
+
+    fn close(
+        &mut self,
+        cx: &mut WaylandContext<T>,
+        subsurface: &vanilla::shell::subsurface::SubsurfaceHandle,
+    ) {
+        cx.pool.remove(&subsurface.surface_state.surface_id());
     }
 }
