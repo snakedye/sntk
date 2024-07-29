@@ -31,7 +31,7 @@ struct ToggleLens;
 
 impl LensRef<AppState, bool> for ToggleLens {
     fn with<F: FnOnce(&bool)>(&self, data: &AppState, f: F) {
-        f(&(data.0 == RevealerState::Hidden))
+        f(&(data.0 == RevealerState::Revealed))
     }
 }
 
@@ -67,7 +67,7 @@ fn revealer() -> impl Widget<AppState> {
                 .div(
                     DivStyle::default()
                         .background("#D0D9EB")
-                        .border(" #169873")
+                        .border("#169873")
                         .border_width(2.),
                 ),
         ),
@@ -95,9 +95,9 @@ fn header() -> impl Widget<AppState> {
             .fixed_size()
             .with_height(sntk::widget::Unit::Absolute(50.))
             .div(DivStyle::default())
-            .class("headerbar")
-            .row(separator().max_size().with_height(Absolute(1.))),
+            .class("headerbar"),
     )
+    .row(separator().max_size().with_height(Absolute(1.)))
 }
 
 fn window() -> impl Widget<AppState> {

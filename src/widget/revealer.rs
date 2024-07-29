@@ -58,16 +58,10 @@ impl<W, L> Revealer<W, L> {
     /// # Returns
     ///
     /// A new instance of the `Revealer` widget.
-    fn new<T>(
-        orientation: Orientation,
-        lens: L,
-        mut ease_in: AnimationSequence<f32>,
-        widget: W,
-    ) -> Self
+    fn new<T>(orientation: Orientation, lens: L, ease_in: AnimationSequence<f32>, widget: W) -> Self
     where
         L: LensRef<T, RevealerState>,
     {
-        ease_in.advance_to(f64::MAX);
         Self {
             orientation,
             widget: Layer::new(widget),
@@ -171,6 +165,7 @@ where
         data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::WidgetAdded = event {
+            self.animation.advance_to(f64::MAX);
             self.lens.with(data, |_state| {});
         }
         self.widget.lifecycle(event, idents, cx, data)
@@ -190,8 +185,8 @@ where
             }
         } else if RevealerState::Hidden == self.lens.cache() {
             match self.orientation {
-                Orientation::Horizontal => Size::new(1., bc.max.h),
-                Orientation::Vertical => Size::new(bc.max.w, 1.),
+                Orientation::Horizontal => Size::new(0., bc.max.h),
+                Orientation::Vertical => Size::new(bc.max.w, 0.),
             }
         } else {
             self.widget.layout(&bc.with_min(1., 1.), cx)

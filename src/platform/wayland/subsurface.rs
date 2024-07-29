@@ -265,7 +265,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         if w * h == 0 {
             subsurface.surface_state.attach(None, 0, 0);
-            subsurface.wl_surface().commit();
+            subsurface.callback_queue.request_commit();
             return;
         } else if !self.scene.has_damage() {
             subsurface.wl_surface().commit();

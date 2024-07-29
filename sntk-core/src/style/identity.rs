@@ -81,8 +81,12 @@ impl<'a> ClassIter<'a> {
     pub fn matches(&self, classes: &[&str]) -> bool {
         self.clone().any(|class| classes.contains(&class))
     }
+    /// Check if the class is contained in the [`Identity`].
+    ///
+    /// NOTE: The class name is not case sensitive.
     pub fn contains(&self, class: &str) -> bool {
-        self.clone().any(|t_class| t_class == class)
+        self.clone()
+            .any(|t_class| t_class.eq_ignore_ascii_case(class))
     }
 }
 

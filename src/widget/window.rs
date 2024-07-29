@@ -6,8 +6,8 @@ use super::*;
 
 /// A window which may have a tiled or non-tiled layout.
 pub struct Window<W> {
-    /// Indicates whether the window is tiled (true) or not (false).
-    tiled: bool,
+    /// The state of the window.
+    state: WindowState,
     /// The underlying widget contained within the window.
     widget: W,
 }
@@ -32,7 +32,7 @@ impl<W> Headerbar<W> {
 impl<W> Window<W> {
     pub fn new(window: W) -> Window<Class<Class<Div<W>>>> {
         Window {
-            tiled: false,
+            state: WindowState::empty(),
             widget: Class::new(
                 Class::new(DivStyle::default().finish(window), "window"),
                 "frame",
@@ -57,6 +57,9 @@ where
                 }
                 _ => cx.toplevel().unwrap().maximize(),
             },
+            Event::Configure(_) => {
+                return self.widget.event(event, cx, data) | ChangeFlags::STYLE;
+            }
             _ => {}
         }
         self.widget.event(event, cx, data)
@@ -82,6 +85,23 @@ where
     }
 }
 
+fn append_class<'a, F, U>(
+    idents: &Identifiers,
+    mut classes: impl Iterator<Item = &'a str>,
+    f: F,
+) -> U
+where
+    F: FnOnce(&Identifiers) -> U,
+{
+    match classes.next() {
+        Some(name) => {
+            let idents = idents.push_class(name);
+            append_class(&idents, classes, f)
+        }
+        None => f(&idents.push_id("Window").quote()),
+    }
+}
+
 impl<T, W> Widget<T> for Window<W>
 where
     W: Widget<T>,
@@ -89,8 +109,8 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         match event {
             Event::Configure(state) => {
-                if self.tiled != state.intersects(WindowState::TILED) {
-                    self.tiled = !self.tiled;
+                if self.state.ne(state) {
+                    self.state = *state;
                     return self.widget.event(event, cx, data) | ChangeFlags::STYLE;
                 }
             }
@@ -108,17 +128,11 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        if self.tiled {
-            self.widget.lifecycle(
-                event,
-                &idents.push_class("tiled").push_id("Window").quote(),
-                cx,
-                data,
-            )
-        } else {
-            self.widget
-                .lifecycle(event, &idents.push_id("Window").quote(), cx, data)
-        }
+        append_class(
+            idents,
+            self.state.iter_names().map(|(class, _)| class),
+            |idents| self.widget.lifecycle(event, idents, cx, data),
+        )
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx)

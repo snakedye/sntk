@@ -66,18 +66,15 @@ mod light {
     pub const WINDOW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
 
     pub const HEADERBAR_BG_COLOR: &str = "#ffffff";
-    pub const HEADERBAR_BACKDROP_COLOR: &str = "#fafafa";
     pub const HEADERBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
     pub const SIDEBAR_BG_COLOR: &str = "#ebebeb";
-    pub const SIDEBAR_BACKDROP_COLOR: &str = "#f2f2f2";
     pub const SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
     pub const SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
     pub const SECONDARY_SIDEBAR_BG_COLOR: &str = "#f3f3f3";
-    pub const SECONDARY_SIDEBAR_BACKDROP_COLOR: &str = "#f6f6f6";
     pub const SECONDARY_SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const SECONDARY_SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
     pub const SECONDARY_SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
@@ -120,7 +117,14 @@ fn is_tiled(idents: &Identifiers) -> bool {
     idents
         .identities()
         .filter(|identity| identity.id() == "Window")
-        .any(|identity| identity.classes().contains("tiled"))
+        .any(|identity| identity.classes().any(|class| class.starts_with("TILED")))
+}
+
+fn window_is(idents: &Identifiers, class: &str) -> bool {
+    idents
+        .identities()
+        .filter(|identity| identity.id() == "Window")
+        .any(|identity| identity.classes().contains(class))
 }
 
 fn and_match(iter: ClassIter, classes: &[&str]) -> bool {
@@ -419,14 +423,18 @@ impl Theme<DivStyle> for DefaultStyleSheet {
         }
         if let Some(identity) = idents.identities().next() {
             if identity.classes().contains("frame") {
-                if identity
+                div.border_width = if identity
                     .classes()
                     .matches(&["window", "sidebar", "popover"])
                 {
-                    div.border_width = 2.;
+                    if window_is(idents, "maximized") {
+                        0.
+                    } else {
+                        2.
+                    }
                 } else {
-                    div.border_width = 1.;
-                }
+                    1.
+                };
             }
         }
         if let Some(radii) = self.radii(idents) {

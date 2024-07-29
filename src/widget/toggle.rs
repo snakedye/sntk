@@ -1,9 +1,34 @@
+use keyframe::{keyframes, AnimationSequence};
 use sntk_core::{
     style::{Theme, ThemeProvider},
     Lens, Memoize,
 };
 
 use super::*;
+
+#[derive(Clone, Copy)]
+struct HandleRenderer<'a> {
+    state: bool,
+    style: &'a DivStyle,
+    animation: &'a AnimationSequence<f32>,
+}
+
+impl Paintable for HandleRenderer<'_> {
+    fn paint(&self, bounds: &Rect, scene: &mut Scene) {
+        let rect;
+        let Size { w, h } = bounds.size();
+
+        let len = w.min(h);
+        let step = self.animation.now();
+        if self.state {
+            rect = Rect::new(bounds.x + (w - len) * step, bounds.y, len, len);
+        } else {
+            rect = Rect::new(bounds.x + (w - len) * (1. - step), bounds.y, len, len);
+        }
+
+        Widget::<()>::paint(&self.style.finish(()), &rect, scene)
+    }
+}
 
 /// A toggle switch, allowing users to change between two states.
 pub struct Toggle<L> {
@@ -12,7 +37,7 @@ pub struct Toggle<L> {
     /// The visual style configuration for rendering the toggle switch.
     style: ToggleStyle,
     /// Animation configuration for transitions in the toggle switch.
-    animation: Animation,
+    animation: AnimationSequence<f32>,
 }
 
 /// The visual style configuration for a toggle switch.
@@ -26,19 +51,6 @@ pub struct ToggleStyle {
     pub handle: DivStyle,
 }
 
-#[derive(Debug, Clone, Copy)]
-struct Animation {
-    step: i32,
-    duration: u32,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct HandleRenderer<'a> {
-    state: bool,
-    style: &'a DivStyle,
-    animation: Animation,
-}
-
 impl<L> Toggle<L> {
     pub fn new<T>(lens: L) -> Pod<Self>
     where
@@ -47,63 +59,17 @@ impl<L> Toggle<L> {
         Pod::new(Self {
             style: ToggleStyle::default(),
             lens: Memoize::new(lens),
-            animation: Animation {
-                step: -1,
-                duration: 150,
-            },
+            animation: keyframes![(0.0, 0., keyframe::functions::EaseInCubic), (1.0, 150.,)],
         })
     }
-}
 
-impl<T> Widget<T> for HandleRenderer<'_> {
-    fn event(&mut self, _event: &Event, _cx: &mut Context<T>, _data: &mut T) -> ChangeFlags {
-        todo!()
-    }
-    fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
-        todo!()
-    }
-    fn lifecycle(
-        &mut self,
-        _event: &LifeCycle,
-        _idents: &Identifiers,
-        _cx: &mut Context<T>,
-        _data: &T,
-    ) -> ChangeFlags {
-        todo!()
-    }
-    fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
-        bc.max
-    }
-    fn paint(&self, bounds: &Rect, scene: &mut Scene) {
-        let rect;
-        let Size { w, h } = bounds.size();
-
-        let len = w.min(h);
-        let step = self.animation.value();
-        if self.state || step.is_sign_negative() {
-            rect = Rect::new(bounds.x + (w - len) * step, bounds.y, len, len);
+    /// Advances the animation by a given delay and returns the remaining time.
+    fn advance_animation(&mut self, delay: u32) -> f64 {
+        if self.animation.time() > 0. {
+            self.animation.advance_by(delay as f64)
         } else {
-            rect = Rect::new(bounds.x + (w - len) * (1. - step), bounds.y, len, len);
+            self.animation.advance_by(1.)
         }
-
-        Widget::<()>::paint(&self.style.finish(()), &rect, scene)
-    }
-}
-
-impl Animation {
-    fn advance_by(&mut self, step: u32) -> f32 {
-        if self.step <= 1 {
-            self.step += 1;
-        } else {
-            self.step += step as i32
-        }
-        (self.step as f32 / self.duration as f32).clamp(0., 1.)
-    }
-    fn progress(&self) -> f32 {
-        (self.step as f32 / self.duration as f32).clamp(0., 1.)
-    }
-    fn value(&self) -> f32 {
-        (self.progress() * std::f32::consts::FRAC_PI_2).sin()
     }
 }
 
@@ -139,7 +105,7 @@ where
                     .lens
                     .with_mut(data, |state| *state = !*state)
                     .map(|_| {
-                        self.animation.step = 0;
+                        self.animation.advance_to(0.);
                         ChangeFlags::STYLE
                             | ChangeFlags::UPDATE
                             | ChangeFlags::ANIMATE
@@ -148,8 +114,8 @@ where
                     .unwrap_or(ChangeFlags::READ);
             }
             Event::Animate { delay } => {
-                if self.animation.progress() < 1. {
-                    self.animation.advance_by(*delay);
+                if !self.animation.finished() {
+                    let _ = self.advance_animation(*delay);
                     return ChangeFlags::PAINT | ChangeFlags::ANIMATE;
                 }
             }
@@ -159,7 +125,7 @@ where
     }
     fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
-            .with(data, |_| {})
+            .with(data, |_| self.animation.advance_to(0.))
             .map(|_| ChangeFlags::STYLE | ChangeFlags::READ)
             .unwrap_or(ChangeFlags::READ)
     }
@@ -185,6 +151,7 @@ where
             })
             .unwrap_or(ChangeFlags::READ);
         if let LifeCycle::WidgetAdded = event {
+            self.animation.advance_to(f64::MAX);
             return flags | ChangeFlags::ANIMATE;
         }
         return flags;
@@ -195,13 +162,13 @@ where
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         let handle_renderer = HandleRenderer {
             state: self.lens.cache(),
-            animation: self.animation,
+            animation: &self.animation,
             style: &self.style.handle,
         };
-        let toggle = self
-            .style
-            .background
-            .finish(Padding::new(handle_renderer).padding(self.style.padding.map(|u| u as f32)));
+        let toggle = self.style.background.finish(
+            Padding::new(Painter::new(handle_renderer))
+                .padding(self.style.padding.map(|u| u as f32)),
+        );
         scene.push(*rect, SntkShader::empty());
         Widget::<()>::paint(&toggle, rect, &mut scene.group())
     }
