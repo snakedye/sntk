@@ -2,6 +2,7 @@ use crate::{style::Themeable, ChangeFlags};
 
 use super::*;
 
+/// A widget that controls the event flow of its child.
 pub struct Pod<W> {
     widget: W,
     size: Size,

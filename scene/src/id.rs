@@ -1,4 +1,4 @@
-/// An identifier.
+/// A unique identifier for a node in the tree.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Id(usize);
 

@@ -10,7 +10,7 @@ pub struct Painter<P> {
 /// The color of an Icon.
 pub struct IconStyle(pub renderer::shader::Color);
 
-/// Objects that can be painted on a rendering scene.
+/// Objects that can be painted on the scene.
 pub trait Paintable {
     /// Paints the object on the rendering scene within the specified rectangle.
     fn paint(&self, rect: &Rect, scene: &mut Scene);

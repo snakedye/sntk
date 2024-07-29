@@ -3,8 +3,8 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        label, Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle,
-        Unit::*, WidgetBuilder, Window,
+        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Separator, Toggle, Unit::*,
+        WidgetBuilder, Window,
     },
 };
 use sntk_core::{
@@ -89,7 +89,7 @@ fn separator() -> impl Widget<AppState> {
 
 fn header() -> impl Widget<AppState> {
     Headerbar::new(
-        label("Revealer Window")
+        Label::fixed("Revealer Window")
             .class("bold")
             .padding([10.; 4])
             .fixed_size()

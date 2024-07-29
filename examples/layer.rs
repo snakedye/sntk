@@ -1,6 +1,6 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
-    widget::{label, DivStyle, Label, Layer, Unit::*, WidgetBuilder},
+    widget::{DivStyle, Label, Layer, Unit::*, WidgetBuilder},
 };
 use sntk_core::widget::Widget;
 use vanilla::{shell::toplevel::TopLevelBuilder, ShellBuilder};
@@ -27,7 +27,7 @@ fn count_label() -> impl Widget<u32> {
 fn plus_button() -> impl Widget<u32> {
     DivStyle::default()
         .background((0, 0, 0, 0.1))
-        .finish(label("+").padding([10.; 4]).min_size())
+        .finish(Label::fixed("+").padding([10.; 4]).min_size())
         .on_left_click(|count, _| {
             *count += 1;
         })
@@ -36,7 +36,7 @@ fn plus_button() -> impl Widget<u32> {
 fn minus_button() -> impl Widget<u32> {
     DivStyle::default()
         .background((0, 0, 0, 0.1))
-        .finish(label("-").padding([10.; 4]).min_size())
+        .finish(Label::fixed("-").padding([10.; 4]).min_size())
         .on_left_click(|count, _| {
             *count -= 1;
         })

@@ -1,6 +1,7 @@
 use crate::{id::Id, rect::Rect};
 
 #[derive(Debug, Clone, Copy)]
+/// A node in the scene graph.
 pub struct Node<T> {
     parent: Id,
     shader: T,
@@ -32,15 +33,18 @@ impl<T> Node<T> {
             root: None,
         }
     }
+    /// The bounding [`Rect`] of the [`Node`].
     pub fn rect(&self) -> Rect {
         self.rect
     }
+    /// The parent [`Id`] of the [`Node`].
     pub fn parent(&self) -> Id {
         self.parent
     }
 }
 
 #[derive(Debug, Clone)]
+/// A list of [`Node`]s.
 pub struct Alloc<T> {
     pub(crate) alloc: Vec<Node<T>>,
 }
@@ -71,19 +75,19 @@ impl<T> Alloc<T> {
     pub fn insert(&mut self, id: Id, node: Node<T>) {
         self.alloc[id.raw()] = node;
     }
-    /// Get an [`Element`].
+    /// Get a reference to a [`Node`].
     pub fn get(&self, id: Id) -> Option<&Node<T>> {
         self.alloc.get(id.raw())
     }
-    /// Get a mutable reference to an [`Element`].
+    /// Get a mutable reference to a [`Node`].
     pub fn get_mut(&mut self, id: Id) -> Option<&mut Node<T>> {
         self.alloc.get_mut(id.raw())
     }
-    /// An [`Iterator`] over all [`Element`] of the [`Alloc`].
+    /// An [`Iterator`] over all [`Node`] of the [`Alloc`].
     pub fn iter(&self) -> impl Iterator<Item = &Node<T>> {
         self.alloc.iter()
     }
-    /// An [`Iterator`] over an [`Element`] an its children.
+    /// An [`Iterator`] over a [`Node`] and its children.
     pub fn branch_iter(&self, root: Id) -> impl Iterator<Item = &Node<T>> {
         let mut i = 0;
         self.alloc[root.raw().min(self.alloc.len().saturating_sub(1))..]
@@ -94,7 +98,7 @@ impl<T> Alloc<T> {
                 parent.raw() >= root.raw() || i == 1
             })
     }
-    /// Shortens the allocation, keeping the first len nodes and dropping the rest.
+    /// Truncate the [`Alloc`] to a certain length.
     pub(crate) fn truncate(&mut self, len: usize) {
         self.alloc.truncate(len)
     }

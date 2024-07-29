@@ -14,6 +14,10 @@ pub struct Label<L> {
     buf: Rc<RefCell<Buffer>>,
 }
 
+/// A basic lens for static text content.
+pub struct OwnedString(String);
+
+/// A lens for string content.
 struct StringLens<F, T> {
     lens: F,
     _t: PhantomData<T>,
@@ -41,6 +45,12 @@ where
     }
 }
 
+impl<T> LensRef<T, str> for OwnedString {
+    fn with<F: FnOnce(&str)>(&self, _: &T, f: F) {
+        f(&self.0)
+    }
+}
+
 fn size(buf: &Buffer) -> Size {
     let line_height = buf.metrics().line_height;
     let (w, lines) = buf
@@ -51,12 +61,22 @@ fn size(buf: &Buffer) -> Size {
     Size::new(w, line_height * lines as f32)
 }
 
-// A helper function to create a label with a static string.
-pub fn label<T>(string: &'static str) -> Label<impl LensRef<T, str>> {
-    Label::<_>::new(move |_: &T| string)
+impl Label<OwnedString> {
+    /// A new label with a static string.
+    pub fn fixed<T, S>(string: S) -> Label<impl LensRef<T, str>>
+    where
+        S: Into<String>,
+    {
+        Label {
+            lens: MemoizeHash::new(OwnedString(string.into())),
+            attrs: AttrsOwned::new(Attrs::new()),
+            buf: Rc::new(RefCell::new(Buffer::new_empty(Metrics::new(16., 16.)))),
+        }
+    }
 }
 
 impl<F> Label<F> {
+    /// A new dynamic label.
     pub fn new<T, U>(lens: F) -> Label<impl LensRef<T, str>>
     where
         F: LensRef<T, U>,

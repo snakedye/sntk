@@ -23,7 +23,8 @@ impl Damage {
 }
 
 #[derive(Debug)]
-/// Represents a rendering scene.
+/// A linear scene graph.
+/// It is a collection of [`Node`]s, each with a unique [`Id`].
 pub struct Scene<T> {
     /// Allocator for managing [`Shader`] in the scene.
     alloc: Alloc<T>,
@@ -38,7 +39,7 @@ impl<T> Scene<T> {
             damage: Vec::new(),
         }
     }
-
+    /// Insert a [`Node`] into the scene.
     fn insert(&mut self, mut id: Id, node: Node<T>) -> (Id, Option<Damage>)
     where
         T: PartialEq,
@@ -79,6 +80,7 @@ impl<T> Scene<T> {
 
         (id, damage)
     }
+    /// Check if a [`Node`] is dirty.
     fn is_dirty(&self, id: Id) -> bool {
         if let Some((damage_id, node)) = self.damage.last().map(|d| d.id).zip(self.alloc.get(id)) {
             if id.raw() > damage_id.raw() {
@@ -118,15 +120,19 @@ impl<T> Scene<T> {
             shader.clear(canvas, rect);
         }
     }
+    /// Check if the scene has any damage.
     pub fn has_damage(&self) -> bool {
         !self.damage.is_empty()
     }
+    /// Get an iterator over the damaged areas.
     pub fn damage(&self) -> impl Iterator<Item = Rect> + '_ {
         self.damage.iter().map(|d| d.rect)
     }
+    /// Get a draining iterator over the damaged areas.
     pub fn drain_damage(&mut self) -> impl Iterator<Item = Rect> + '_ {
         self.damage.drain(0..).map(|d| d.rect)
     }
+    /// Clear the damaged areas.
     pub fn clear<C>(&self, canvas: &mut C)
     where
         T: Shader<C>,
@@ -135,6 +141,7 @@ impl<T> Scene<T> {
             self.clear_inner(damage.id, canvas, damage.rect)
         }
     }
+    /// Paint the damaged areas.
     pub fn paint<C>(&self, canvas: &mut C)
     where
         T: Shader<C>,
@@ -145,6 +152,7 @@ impl<T> Scene<T> {
             }
         }
     }
+    /// Paint the entire scene.
     pub fn full_paint<C>(&self, canvas: &mut C)
     where
         T: Shader<C>,

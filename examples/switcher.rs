@@ -41,21 +41,21 @@ fn window() -> impl Widget<ViewManager> {
 }
 
 fn main_view() -> impl Widget<ViewManager> {
-    Label::new(|_: &_| "View A")
+    Label::fixed("View A")
         .padding([5.; 4])
         .min_size()
         .div(DivStyle::default().background("#E6F8F3"))
 }
 
 fn second_view() -> impl Widget<ViewManager> {
-    Label::new(|_: &_| "View B")
+    Label::fixed("View B")
         .padding([5.; 4])
         .min_size()
         .div(DivStyle::default().background("#EAABB5"))
 }
 
 fn third_view() -> impl Widget<ViewManager> {
-    Label::new(|_: &_| "View C")
+    Label::fixed("View C")
         .padding([5.; 4])
         .min_size()
         .div(DivStyle::default().background("#E0D89A"))

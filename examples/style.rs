@@ -22,7 +22,7 @@ where
 }
 
 fn content() -> impl Widget<Demo> {
-    Label::new(|_: &_| "Launch popup!")
+    Label::fixed("Launch popup!")
         .class("")
         .padding([15.; 4])
         .button()
@@ -34,7 +34,7 @@ fn content() -> impl Widget<Demo> {
             |_| Box::new(popup()),
         )
         .column(
-            Label::new(|_: &_| "Clone window!")
+            Label::fixed("Clone window!")
                 .class("")
                 .padding([15.; 4])
                 .button()
@@ -63,7 +63,7 @@ fn content() -> impl Widget<Demo> {
         )
         .row(row_items().column(row_items()))
         .row(
-            Label::new(|_: &_| "Close")
+            Label::fixed("Close")
                 .class("")
                 .padding([20.; 4])
                 .button()
@@ -76,7 +76,7 @@ fn content() -> impl Widget<Demo> {
 }
 
 fn popup() -> impl Widget<Demo> {
-    Label::new(|_: &_| "Hello Popup!")
+    Label::fixed("Hello Popup!")
         .class("bold")
         .min_size()
         .div(DivStyle::default())

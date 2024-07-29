@@ -3,7 +3,7 @@ use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
     widget::{
-        label, Class, DivStyle, Headerbar, Revealer, RevealerState, Scroll, Separator, Toggle,
+        Class, DivStyle, Headerbar, Label, Revealer, RevealerState, Scroll, Separator, Toggle,
         Unit::*, WidgetBuilder, Window,
     },
 };
@@ -59,7 +59,7 @@ fn separator() -> impl Widget<AppState> {
 }
 
 fn button_list(title: &'static str) -> impl Widget<AppState> {
-    label(title)
+    Label::fixed(title)
         .class("normal")
         .padding([10.; 4])
         .min_size()
@@ -71,33 +71,35 @@ fn button_list(title: &'static str) -> impl Widget<AppState> {
 }
 
 fn sidebar() -> impl Widget<AppState> {
-    Revealer::x_axis(
-        |state: &AppState| state.0,
-        keyframe::keyframes![(0.0, 0., keyframe::functions::EaseIn), (1.0, 200.,)],
-        Scroll::new(
-            button_list("terminal_1")
-                .row(button_list("terminal_2"))
-                .row(button_list("terminal_3"))
-                .row(button_list("terminal_4"))
-                .padding([10.; 4])
-                .min_size()
-                .y_align(Alignment::Start),
+    Headerbar::new(
+        Revealer::x_axis(
+            |state: &AppState| state.0,
+            keyframe::keyframes![(0.0, 0., keyframe::functions::EaseIn), (1.0, 200.,)],
+            Scroll::new(
+                button_list("terminal_1")
+                    .row(button_list("terminal_2"))
+                    .row(button_list("terminal_3"))
+                    .row(button_list("terminal_4"))
+                    .padding([10.; 4])
+                    .min_size()
+                    .y_align(Alignment::Start),
+            )
+            .min_size()
+            .y_align(Alignment::Start)
+            .div(DivStyle::default())
+            .class("sidebar")
+            // .class("frame")
+            .element("left")
+            .rev_column(separator().fixed_size().with_width(Absolute(1.))),
         )
-        .min_size()
-        .y_align(Alignment::Start)
-        .div(DivStyle::default())
-        .class("sidebar")
-        // .class("frame")
-        .element("left")
-        .rev_column(separator().fixed_size().with_width(Absolute(1.))),
+        .max_size()
+        .with_width(Absolute(250.)),
     )
-    .max_size()
-    .with_width(Absolute(250.))
 }
 
 fn content() -> impl Widget<AppState> {
     Headerbar::new(
-        label("Sidebar")
+        Label::fixed("Sidebar")
             .class("bold")
             .fixed_size()
             .with_height(Absolute(50.)),
@@ -105,7 +107,7 @@ fn content() -> impl Widget<AppState> {
     .row(separator().fixed_size().with_height(Absolute(1.)))
     .row(toggle().min_size())
     .row(
-        label("Toggle Sidebar")
+        Label::fixed("Toggle Sidebar")
             .class("normal")
             .padding([10.; 4])
             .button()

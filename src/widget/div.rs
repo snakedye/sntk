@@ -24,22 +24,27 @@ pub struct DivStyle {
 }
 
 impl DivStyle {
+    /// Set the background color of the div.
     pub fn background(mut self, color: impl Into<Color>) -> Self {
         self.background = color.into();
         self
     }
+    /// Set the border color of the div.
     pub fn border(mut self, color: impl Into<Color>) -> Self {
         self.border = color.into();
         self
     }
+    /// Set the border width of the div.
     pub fn border_width(mut self, width: f32) -> Self {
         self.border_width = width;
         self
     }
+    /// Set the radii for the corners of the div.
     pub fn radii(mut self, radii: [Unit; 4]) -> Self {
         self.radii = radii;
         self
     }
+    /// Finish the style configuration and return the div widget.
     pub fn finish<W>(self, widget: W) -> Div<W> {
         Div {
             widget,

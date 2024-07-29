@@ -66,15 +66,18 @@ mod light {
     pub const WINDOW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
 
     pub const HEADERBAR_BG_COLOR: &str = "#ffffff";
+    // pub const HEADERBAR_BACKDROP_COLOR: &str = "#fafafa";
     pub const HEADERBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
     pub const SIDEBAR_BG_COLOR: &str = "#ebebeb";
+    // pub const SIDEBAR_BACKDROP_COLOR: &str = "#f2f2f2";
     pub const SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
     pub const SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
     pub const SECONDARY_SIDEBAR_BG_COLOR: &str = "#f3f3f3";
+    // pub const SECONDARY_SIDEBAR_BACKDROP_COLOR: &str = "#f6f6f6";
     pub const SECONDARY_SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const SECONDARY_SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
     pub const SECONDARY_SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);

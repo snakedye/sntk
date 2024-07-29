@@ -96,7 +96,7 @@ where
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.left.paint(rect, scene);
-        // Ajust Rect for offset
+        // Translate the right widget to the right side of the column.
         self.right.paint(
             &rect.translate(Vec2D::new(self.x_offset, 0.)).crop(rect),
             scene,
