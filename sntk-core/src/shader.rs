@@ -122,7 +122,7 @@ impl Shader<Canvas<'_>> for Function {
         }
     }
     fn is_opaque(&self) -> bool {
-        false
+        true
     }
 }
 

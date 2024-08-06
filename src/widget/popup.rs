@@ -1,16 +1,22 @@
-use std::cell::Cell;
+use std::{cell::Cell, marker::PhantomData};
 
 use super::*;
 use crate::platform::wayland::popup::PopupParams;
 use sntk_core::{platform::Popup as PopupConfig, ChangeFlags, MouseButton, Pointer};
 
 /// Represents a popup widget that can be triggered by specific events.
-pub struct Popup<F, W> {
+pub struct Popup<F, W, P> {
     f: F,
     widget: W,
     size: Size<i32>,
     rect: Cell<Rect>,
     trigger: Trigger,
+    _popup: PhantomData<P>,
+    callback_queue: vanilla::shell::CallbackQueueHandle,
+}
+
+pub struct PopupInner<W> {
+    widget: W,
     callback_queue: vanilla::shell::CallbackQueueHandle,
 }
 
@@ -44,9 +50,10 @@ impl Trigger {
     }
 }
 
-impl<F, W> Popup<F, W> {
+impl<F, W, P> Popup<F, W, P> {
     /// Closes the popup by resetting the callback queue.
     fn close(&mut self) {
+        self.callback_queue.get().unwrap().request_close();
         self.callback_queue = vanilla::shell::CallbackQueueHandle::new();
     }
 
@@ -56,6 +63,7 @@ impl<F, W> Popup<F, W> {
             f,
             widget,
             size,
+            _popup: PhantomData,
             rect: Cell::default(),
             trigger: Trigger::Click(button),
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
@@ -68,6 +76,7 @@ impl<F, W> Popup<F, W> {
             f,
             widget,
             size,
+            _popup: PhantomData,
             trigger: Trigger::Hover,
             rect: Cell::default(),
             callback_queue: vanilla::shell::CallbackQueueHandle::new(),
@@ -80,10 +89,47 @@ impl<F, W> Popup<F, W> {
     }
 }
 
-impl<T, F, W> Widget<T> for Popup<F, W>
+impl<T, W: Widget<T>> Widget<T> for PopupInner<W> {
+    fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
+        self.widget.event(event, cx, data)
+    }
+    fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
+        self.widget.update(cx, data)
+    }
+    fn lifecycle(
+        &mut self,
+        event: &LifeCycle,
+        idents: &Identifiers,
+        cx: &mut Context<T>,
+        data: &T,
+    ) -> ChangeFlags {
+        if let LifeCycle::WidgetAdded = event {
+            if let Some(popup) = cx
+                .platform()
+                .raw_handle()
+                .downcast_ref::<vanilla::shell::popup::PopupState>()
+            {
+                self.callback_queue
+                    .set(popup.callback_queue.clone())
+                    .expect("Failed to set callback queue.");
+            }
+        }
+        self.widget.lifecycle(event, idents, cx, data)
+    }
+    fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
+        self.widget.layout(bc, cx)
+    }
+    fn paint(&self, rect: &Rect, scene: &mut Scene) {
+        self.widget.paint(rect, scene)
+    }
+}
+
+impl<T, F, W, P> Widget<T> for Popup<F, W, P>
 where
+    T: 'static,
     W: Widget<T>,
-    F: FnMut(&mut T) -> Box<dyn Widget<T> + 'static>,
+    P: Widget<T> + 'static,
+    F: FnMut(&mut T) -> P,
 {
     /// Handles events and determines whether to show or hide the popup.
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
@@ -114,9 +160,11 @@ where
                                     rect.h as i32,
                                 ),
                             },
-                            callback_queue: self.callback_queue.downgrade(),
                         },
-                        widget,
+                        Box::new(PopupInner {
+                            widget,
+                            callback_queue: self.callback_queue.clone(),
+                        }),
                     );
                 }
                 // Hide the popup if the trigger should cancel and it's currently active.

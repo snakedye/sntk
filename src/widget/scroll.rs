@@ -80,7 +80,6 @@ impl<T, W: Widget<T>> Widget<T> for Scroll<W> {
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        // println!("{:?}", event);
         self.widget.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {

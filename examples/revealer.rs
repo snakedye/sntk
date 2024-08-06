@@ -23,7 +23,7 @@ where
 {
     type ThemeType = DefaultStyleSheet;
     fn get_theme(&self) -> Self::ThemeType {
-        DefaultStyleSheet::Light
+        DefaultStyleSheet::Dark
     }
 }
 
@@ -92,11 +92,12 @@ fn header() -> impl Widget<AppState> {
         Label::fixed("Revealer Window")
             .class("bold")
             .padding([10.; 4])
-            .fixed_size()
-            .with_height(sntk::widget::Unit::Absolute(50.))
+            .min_size()
             .div(DivStyle::default())
             .class("headerbar"),
     )
+    .fixed_size()
+    .with_height(sntk::widget::Unit::Absolute(50.))
     .row(separator().max_size().with_height(Absolute(1.)))
 }
 

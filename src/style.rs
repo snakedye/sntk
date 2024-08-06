@@ -41,7 +41,7 @@ mod palette {
     pub const ORANGE_5: &str = "#c64600";
 }
 
-mod light {
+pub mod light {
     pub const ACCENT_COLOR: &str = "#1c71d8";
     pub const ACCENT_BG_COLOR: &str = "#3584e4";
     pub const ACCENT_FG_COLOR: &str = "#ffffff";
@@ -66,18 +66,19 @@ mod light {
     pub const WINDOW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
 
     pub const HEADERBAR_BG_COLOR: &str = "#ffffff";
-    // pub const HEADERBAR_BACKDROP_COLOR: &str = "#fafafa";
+    pub const HEADERBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+    pub const HEADERBAR_BACKDROP_COLOR: &str = "#fafafa";
     pub const HEADERBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
     pub const SIDEBAR_BG_COLOR: &str = "#ebebeb";
-    // pub const SIDEBAR_BACKDROP_COLOR: &str = "#f2f2f2";
+    pub const SIDEBAR_BACKDROP_COLOR: &str = "#f2f2f2";
     pub const SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
     pub const SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.12);
 
     pub const SECONDARY_SIDEBAR_BG_COLOR: &str = "#f3f3f3";
-    // pub const SECONDARY_SIDEBAR_BACKDROP_COLOR: &str = "#f6f6f6";
+    pub const SECONDARY_SIDEBAR_BACKDROP_COLOR: &str = "#f6f6f6";
     pub const SECONDARY_SIDEBAR_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const SECONDARY_SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
     pub const SECONDARY_SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
@@ -86,12 +87,72 @@ mod light {
     pub const CARD_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const CARD_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
 
+    pub const DIALOG_BG_COLOR: &str = "#fafafa";
+    pub const DIALOG_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+
     pub const POPOVER_BG_COLOR: &str = "#ffffff";
     pub const POPOVER_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
     pub const POPOVER_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.07);
 
     pub const VIEW_BG_COLOR: &str = "#ffffff";
     pub const VIEW_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+}
+
+pub mod dark {
+    pub const ACCENT_COLOR: &str = "#78aeed";
+    pub const ACCENT_BG_COLOR: &str = "#3584e4";
+    pub const ACCENT_FG_COLOR: &str = "#ffffff";
+
+    pub const DESTRUCTIVE_COLOR: &str = "#ff7b63";
+    pub const DESTRUCTIVE_BG_COLOR: &str = "#c01c28";
+    pub const DESTRUCTIVE_FG_COLOR: &str = "#ffffff";
+
+    pub const SUCCESS_COLOR: &str = "#8ff0a4";
+    pub const SUCCESS_BG_COLOR: &str = "#26a269";
+    pub const SUCCESS_FG_COLOR: &str = "#ffffff";
+
+    pub const WARNING_COLOR: &str = "#f8e45c";
+    pub const WARNING_BG_COLOR: &str = "#cd9309";
+    pub const WARNING_FG_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.8);
+
+    pub const ERROR_COLOR: &str = "#ff7b63";
+    pub const ERROR_BG_COLOR: &str = "#c01c28";
+    pub const ERROR_FG_COLOR: &str = "#ffffff";
+
+    pub const WINDOW_BG_COLOR: &str = "#242424";
+    pub const WINDOW_FG_COLOR: &str = "#ffffff";
+
+    pub const VIEW_BG_COLOR: &str = "#1e1e1e";
+    pub const VIEW_FG_COLOR: &str = "#ffffff";
+
+    pub const HEADERBAR_BG_COLOR: &str = "#303030";
+    pub const HEADERBAR_FG_COLOR: &str = "#ffffff";
+    pub const HEADERBAR_BORDER_COLOR: &str = "#111111";
+    pub const HEADERBAR_BACKDROP_COLOR: &str = "#242424";
+    pub const HEADERBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.36);
+
+    pub const SIDEBAR_BG_COLOR: &str = "#303030";
+    pub const SIDEBAR_FG_COLOR: &str = "#ffffff";
+    pub const SIDEBAR_BACKDROP_COLOR: &str = "#2a2a2a";
+    pub const SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.36);
+    pub const SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.25);
+
+    pub const SECONDARY_SIDEBAR_BG_COLOR: &str = "#2a2a2a";
+    pub const SECONDARY_SIDEBAR_FG_COLOR: &str = "#ffffff";
+    pub const SECONDARY_SIDEBAR_BACKDROP_COLOR: &str = "#272727";
+    pub const SECONDARY_SIDEBAR_BORDER_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.36);
+    pub const SECONDARY_SIDEBAR_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.25);
+
+    pub const CARD_BG_COLOR: &str = "#ffffff14";
+    pub const CARD_FG_COLOR: &str = "#ffffff";
+    pub const CARD_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.36);
+
+    pub const DIALOG_BG_COLOR: &str = "#383838";
+    pub const DIALOG_FG_COLOR: &str = "#ffffff";
+
+    pub const POPOVER_BG_COLOR: &str = "#383838";
+    pub const POPOVER_FG_COLOR: &str = "#ffffff";
+    pub const POPOVER_SHADE_COLOR: (u8, u8, u8, f32) = (0, 0, 0, 0.25);
 }
 
 /// The default style options for user interface elements.
@@ -113,7 +174,7 @@ pub enum DefaultStyleSheet {
     #[default]
     /// The light theme.
     Light,
-    // Dark,
+    Dark,
 }
 
 fn is_tiled(idents: &Identifiers) -> bool {
@@ -189,7 +250,9 @@ impl DefaultStyleSheet {
                                     ]
                                 }
                             }),
-                            "sidebar" => Some({
+                            "sidebar" => Some(if is_tiled(idents) {
+                                [Unit::Absolute(0.); 4]
+                            } else {
                                 match identity.element() {
                                     "left" => [
                                         Unit::Absolute(10.),
@@ -231,12 +294,10 @@ impl DefaultStyleSheet {
                 .filter_map(|class| match self {
                     Self::Light => match class {
                         "card" => Some(light::CARD_SHADE_COLOR.into()),
-                        "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
+                        "headerbar" => Some(light::HEADERBAR_BORDER_COLOR.into()),
                         "window" => Some({
                             if is_tiled(idents) {
-                                let color: Color = light::HEADERBAR_SHADE_COLOR.into();
-                                let color = color.unwrap().premultiply();
-                                (color.red(), color.blue(), color.green(), 1.).into()
+                                light::HEADERBAR_BORDER_COLOR.into()
                             } else {
                                 light::HEADERBAR_SHADE_COLOR.into()
                             }
@@ -244,6 +305,21 @@ impl DefaultStyleSheet {
                         "popover" => Some(light::POPOVER_SHADE_COLOR.into()),
                         "sidebar" => Some(light::SIDEBAR_BORDER_COLOR.into()),
                         "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BORDER_COLOR.into()),
+                        _ => None,
+                    },
+                    Self::Dark => match class {
+                        "card" => Some(dark::CARD_SHADE_COLOR.into()),
+                        "headerbar" => Some(dark::HEADERBAR_BORDER_COLOR.into()),
+                        "window" => Some({
+                            if is_tiled(idents) {
+                                dark::HEADERBAR_BORDER_COLOR.into()
+                            } else {
+                                dark::HEADERBAR_SHADE_COLOR.into()
+                            }
+                        }),
+                        "popover" => Some(dark::POPOVER_SHADE_COLOR.into()),
+                        "sidebar" => Some(dark::SIDEBAR_BORDER_COLOR.into()),
+                        "secondary-sidebar" => Some(dark::SECONDARY_SIDEBAR_BORDER_COLOR.into()),
                         _ => None,
                     },
                 })
@@ -259,7 +335,7 @@ impl DefaultStyleSheet {
             })
             .next()
     }
-    fn foreground(&self, idents: &Identifiers) -> Option<Color> {
+    fn foreground(&self, idents: &Identifiers) -> Color {
         idents
             .identities()
             .filter_map(|identity| match self {
@@ -269,6 +345,7 @@ impl DefaultStyleSheet {
                         "window" => Some(light::WINDOW_FG_COLOR.into()),
                         "popover" => Some(light::POPOVER_FG_COLOR.into()),
                         "headerbar" => Some(light::HEADERBAR_FG_COLOR.into()),
+                        "dialog" => Some(light::DIALOG_FG_COLOR.into()),
                         "sidebar" => Some(light::SIDEBAR_FG_COLOR.into()),
                         "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_FG_COLOR.into()),
                         "card" => Some(light::CARD_FG_COLOR.into()),
@@ -282,8 +359,35 @@ impl DefaultStyleSheet {
                     })
                     .next()
                     .filter(|_| !identity.classes().contains("flat")),
+                Self::Dark => identity
+                    .classes()
+                    .filter_map(|class| match class {
+                        "window" => Some(dark::WINDOW_FG_COLOR.into()),
+                        "popover" => Some(dark::POPOVER_FG_COLOR.into()),
+                        "headerbar" => Some(dark::HEADERBAR_FG_COLOR.into()),
+                        "dialog" => Some(dark::DIALOG_FG_COLOR.into()),
+                        "sidebar" => Some(dark::SIDEBAR_FG_COLOR.into()),
+                        "secondary-sidebar" => Some(dark::SECONDARY_SIDEBAR_FG_COLOR.into()),
+                        "card" => Some(dark::CARD_FG_COLOR.into()),
+                        "view" => Some(dark::VIEW_FG_COLOR.into()),
+                        "warning" => Some(dark::WARNING_FG_COLOR.into()),
+                        "accent" => Some(dark::ACCENT_FG_COLOR.into()),
+                        "destructive-action" => Some(dark::DESTRUCTIVE_FG_COLOR.into()),
+                        "success" => Some(dark::SUCCESS_FG_COLOR.into()),
+                        "error" => Some(dark::ERROR_FG_COLOR.into()),
+                        _ => None,
+                    })
+                    .next()
+                    .filter(|_| !identity.classes().contains("flat")),
             })
             .next()
+            .unwrap_or_else(|| {
+                if self == &Self::Light {
+                    light::WINDOW_FG_COLOR.into()
+                } else {
+                    dark::WINDOW_FG_COLOR.into()
+                }
+            })
     }
     fn accent_color_background(&self, identity: &Identity) -> Option<Color> {
         identity
@@ -297,6 +401,14 @@ impl DefaultStyleSheet {
                     "error" => Some(light::ERROR_BG_COLOR),
                     _ => None,
                 },
+                Self::Dark => match class {
+                    "accent" => Some(dark::ACCENT_BG_COLOR),
+                    "destructive-action" => Some(dark::DESTRUCTIVE_BG_COLOR),
+                    "success" => Some(dark::SUCCESS_BG_COLOR),
+                    "warning" => Some(dark::WARNING_BG_COLOR),
+                    "error" => Some(dark::ERROR_BG_COLOR),
+                    _ => None,
+                },
             })
             .next()
             .map(Color::from)
@@ -305,7 +417,10 @@ impl DefaultStyleSheet {
         let identity = idents.identities().next().unwrap();
 
         self.accent_color_background(&identity)
-            .or(Some((0, 0, 0, 0.08).into()))
+            .or_else(|| match self {
+                Self::Light => Some((0, 0, 0, 0.08).into()),
+                Self::Dark => Some((u8::MAX, u8::MAX, u8::MAX, 0.08).into()),
+            })
             .or(self.palette(idents))
             .map(|color| {
                 if identity.classes().matches(&["hover", "onclick", "release"]) {
@@ -331,8 +446,8 @@ impl DefaultStyleSheet {
 
         identities
             .next()
-            .and_then(|identity| match self {
-                Self::Light => identity
+            .and_then(|identity| {
+                identity
                     .classes()
                     .filter_map(|class| match class {
                         "blue_1" => Some(palette::BLUE_1),
@@ -360,17 +475,49 @@ impl DefaultStyleSheet {
                         "warning" => Some(light::WARNING_COLOR),
                         "success" => Some(light::SUCCESS_COLOR),
                         "error" => Some(light::ERROR_COLOR),
-                        "headerbar" => Some(light::HEADERBAR_BG_COLOR),
-                        "view" => Some(light::VIEW_BG_COLOR),
-                        "card" => Some(light::CARD_BG_COLOR),
-                        "window" => Some(light::WINDOW_BG_COLOR),
-                        "popover" => Some(light::POPOVER_BG_COLOR),
-                        "sidebar" => Some(light::SIDEBAR_BG_COLOR),
-                        "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BG_COLOR),
                         // "shade" | "separator" => Some("#12000000"),
-                        _ => None,
+                        _ => match self {
+                            Self::Light => match class {
+                                "headerbar" => Some(if window_is(idents, "activated") {
+                                    light::HEADERBAR_BG_COLOR
+                                } else {
+                                    light::HEADERBAR_BACKDROP_COLOR
+                                }),
+                                "dialog" => Some(light::DIALOG_BG_COLOR),
+                                "view" => Some(light::VIEW_BG_COLOR),
+                                "card" => Some(light::CARD_BG_COLOR),
+                                "window" => Some(light::WINDOW_BG_COLOR),
+                                "popover" => Some(light::POPOVER_BG_COLOR),
+                                "sidebar" => Some(if window_is(idents, "activated") {
+                                    light::SIDEBAR_BG_COLOR
+                                } else {
+                                    light::SIDEBAR_BACKDROP_COLOR
+                                }),
+                                "secondary-sidebar" => Some(light::SECONDARY_SIDEBAR_BG_COLOR),
+                                _ => None,
+                            },
+                            Self::Dark => match class {
+                                "headerbar" => Some(if window_is(idents, "activated") {
+                                    dark::HEADERBAR_BG_COLOR
+                                } else {
+                                    dark::HEADERBAR_BACKDROP_COLOR
+                                }),
+                                "dialog" => Some(dark::DIALOG_BG_COLOR),
+                                "view" => Some(dark::VIEW_BG_COLOR),
+                                "card" => Some(dark::CARD_BG_COLOR),
+                                "window" => Some(dark::WINDOW_BG_COLOR),
+                                "popover" => Some(dark::POPOVER_BG_COLOR),
+                                "sidebar" => Some(if window_is(idents, "activated") {
+                                    dark::SIDEBAR_BG_COLOR
+                                } else {
+                                    dark::SIDEBAR_BACKDROP_COLOR
+                                }),
+                                "secondary-sidebar" => Some(dark::SECONDARY_SIDEBAR_BG_COLOR),
+                                _ => None,
+                            },
+                        },
                     })
-                    .next(),
+                    .next()
             })
             .filter(|c| !c.is_empty())
             .map(Color::from)
@@ -387,26 +534,8 @@ impl Theme<Fill> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<Fill> {
         let mut fill = Fill::default();
 
-        if let Some(identity) = idents.identities().next() {
-            if identity.element() == "separator" {
-                let color = match self {
-                    Self::Light => idents
-                        .classes()
-                        .filter_map(|class| match class {
-                            "sidebar" => Some(light::SIDEBAR_SHADE_COLOR.into()),
-                            "secondary-sidebar" => {
-                                Some(light::SECONDARY_SIDEBAR_SHADE_COLOR.into())
-                            }
-                            "headerbar" => Some(light::HEADERBAR_SHADE_COLOR.into()),
-                            "card" | "list" => Some(light::CARD_SHADE_COLOR.into()),
-                            _ => None,
-                        })
-                        .next(),
-                };
-                fill.color = color.unwrap_or(fill.color);
-            } else if let Some(background) = self.palette(idents) {
-                fill.color = background;
-            }
+        if let Some(background) = self.palette(idents) {
+            fill.color = background;
         }
         if let Some(radii) = self.radii(idents) {
             fill.radii = radii.map(|r| r.to_absolute(0.));
@@ -426,17 +555,10 @@ impl Theme<DivStyle> for DefaultStyleSheet {
         }
         if let Some(identity) = idents.identities().next() {
             if identity.classes().contains("frame") {
-                div.border_width = if identity
-                    .classes()
-                    .matches(&["window", "sidebar", "popover"])
-                {
-                    if window_is(idents, "maximized") {
-                        0.
-                    } else {
-                        2.
-                    }
+                div.border_width = if window_is(idents, "maximized") {
+                    0.
                 } else {
-                    1.
+                    2.
                 };
             }
         }
@@ -466,7 +588,7 @@ impl Theme<ButtonStyle> for DefaultStyleSheet {
 
 impl Theme<IconStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<IconStyle> {
-        self.foreground(idents).map(IconStyle)
+        Some(IconStyle(self.foreground(idents)))
     }
 }
 
@@ -482,9 +604,9 @@ impl Theme<PaddingStyle> for DefaultStyleSheet {
 
 impl Theme<SeparatorStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<SeparatorStyle> {
-        idents.identities().next().map(|identity| match self {
-            Self::Light => {
-                let color = identity
+        idents.identities().next().map(|identity| {
+            let color = match self {
+                Self::Light => identity
                     .classes()
                     .filter_map(|class| match class {
                         "headerbar" => Some(light::HEADERBAR_SHADE_COLOR),
@@ -495,9 +617,21 @@ impl Theme<SeparatorStyle> for DefaultStyleSheet {
                         _ => None,
                     })
                     .next()
-                    .unwrap_or(light::CARD_SHADE_COLOR);
-                SeparatorStyle::Color(color.into())
-            }
+                    .unwrap_or(light::CARD_SHADE_COLOR),
+                Self::Dark => identity
+                    .classes()
+                    .filter_map(|class| match class {
+                        "headerbar" => Some(dark::HEADERBAR_SHADE_COLOR),
+                        "card" => Some(dark::CARD_SHADE_COLOR),
+                        "popover" => Some(dark::POPOVER_SHADE_COLOR),
+                        "sidebar" => Some(dark::SIDEBAR_BORDER_COLOR),
+                        "secondary-sidebar" => Some(dark::SECONDARY_SIDEBAR_BORDER_COLOR),
+                        _ => None,
+                    })
+                    .next()
+                    .unwrap_or((255, 255, 255, 0.15)),
+            };
+            SeparatorStyle::Color(color.into())
         })
     }
 }
@@ -509,6 +643,7 @@ impl Theme<ProgressStyle> for DefaultStyleSheet {
                 .accent_color_background(&identity)
                 .unwrap_or_else(|| match self {
                     Self::Light => light::ACCENT_BG_COLOR.into(),
+                    Self::Dark => dark::ACCENT_BG_COLOR.into(),
                 });
             let radii = if identity.classes().contains("osd") {
                 [Unit::default(); 4]
@@ -519,6 +654,11 @@ impl Theme<ProgressStyle> for DefaultStyleSheet {
                 Self::Light => ProgressStyle {
                     throught: Color::from(color),
                     background: Color::from((0, 0, 0, 0.12)),
+                    radii,
+                },
+                Self::Dark => ProgressStyle {
+                    throught: Color::from(color),
+                    background: Color::from((255, 255, 255, 0.12)),
                     radii,
                 },
             }
@@ -535,43 +675,57 @@ impl Theme<SliderStyle> for DefaultStyleSheet {
             throught: progress.throught,
             background: progress.background,
             radii: progress.radii,
-            handle: match self {
-                Self::Light => handle
-                    .background((255, 255, 255, 1.))
-                    .border_width(2.)
-                    .border((0, 0, 0, 0.12)),
-            },
+            handle: handle
+                .background((255, 255, 255, 1.))
+                .border_width(2.)
+                .border((0, 0, 0, 0.12)),
         })
     }
 }
 
 impl Theme<ToggleStyle> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<ToggleStyle> {
-        idents.identities().next().map(|identity| match self {
-            Self::Light => {
-                let background: Color;
-                let handle = "#ffffff";
-                let radii = [Unit::Percent(50.); 4];
-                if identity.classes().contains("activated") {
-                    match identity.classes().nth(1).unwrap_or_default() {
-                        "warning" => background = light::WARNING_BG_COLOR.into(),
-                        "error" => background = light::ERROR_BG_COLOR.into(),
-                        "success" => background = light::SUCCESS_BG_COLOR.into(),
-                        "destructive" => background = light::DESTRUCTIVE_BG_COLOR.into(),
-                        "accent" | _ => background = light::ACCENT_BG_COLOR.into(),
+        idents.identities().next().map(|identity| {
+            let background: Color;
+            let handle = "#ffffff";
+            let radii = [Unit::Percent(50.); 4];
+            match self {
+                Self::Light => {
+                    if identity.classes().contains("activated") {
+                        match identity.classes().nth(1).unwrap_or_default() {
+                            "warning" => background = light::WARNING_BG_COLOR.into(),
+                            "error" => background = light::ERROR_BG_COLOR.into(),
+                            "success" => background = light::SUCCESS_BG_COLOR.into(),
+                            "destructive" => background = light::DESTRUCTIVE_BG_COLOR.into(),
+                            "accent" | _ => background = light::ACCENT_BG_COLOR.into(),
+                        }
+                    } else {
+                        background = (0, 0, 0, 0.08).into()
                     }
-                } else {
-                    background = (0, 0, 0, 0.08).into()
                 }
-                ToggleStyle {
-                    padding: [2; 4],
-                    background: DivStyle::default().background(background).radii(radii),
-                    handle: DivStyle::default()
-                        .background(handle)
-                        .border((0, 0, 0, 0.2))
-                        .border_width(2.)
-                        .radii(radii),
+                Self::Dark => {
+                    if identity.classes().contains("activated") {
+                        match identity.classes().nth(1).unwrap_or_default() {
+                            "warning" => background = dark::WARNING_BG_COLOR.into(),
+                            "error" => background = dark::ERROR_BG_COLOR.into(),
+                            "success" => background = dark::SUCCESS_BG_COLOR.into(),
+                            "destructive" => background = dark::DESTRUCTIVE_BG_COLOR.into(),
+                            "accent" | _ => background = dark::ACCENT_BG_COLOR.into(),
+                        }
+                    } else {
+                        background = (255, 255, 255, 0.08).into()
+                    }
                 }
+            }
+
+            ToggleStyle {
+                padding: [2; 4],
+                background: DivStyle::default().background(background).radii(radii),
+                handle: DivStyle::default()
+                    .background(handle)
+                    .border((0, 0, 0, 0.2))
+                    .border_width(2.)
+                    .radii(radii),
             }
         })
     }
@@ -596,6 +750,16 @@ impl Theme<RadioStyle> for DefaultStyleSheet {
                             style.border((0, 0, 0, 0.12)).border_width(2.)
                         }
                     }
+                    Self::Dark => {
+                        if identity.classes().contains("selected") {
+                            style
+                                .border(dark::ACCENT_COLOR)
+                                .background(dark::ACCENT_FG_COLOR)
+                                .border_width(6.)
+                        } else {
+                            style.border((255, 255, 255, 0.12)).border_width(2.)
+                        }
+                    }
                 }
             })
             .map(RadioStyle)
@@ -605,14 +769,13 @@ impl Theme<RadioStyle> for DefaultStyleSheet {
 impl<'a> Theme<Attrs<'a>> for DefaultStyleSheet {
     fn get_style(&self, idents: &Identifiers) -> Option<Attrs<'a>> {
         let mut attrs = Attrs::new();
-        if let Some(color) = self.foreground(idents).map(|c| c.unwrap().to_color_u8()) {
-            attrs.color_opt = Some(renderer::cosmic_text::Color::rgba(
-                color.red(),
-                color.green(),
-                color.blue(),
-                color.alpha(),
-            ));
-        }
+        let color = self.foreground(idents).unwrap().to_color_u8();
+        attrs.color_opt = Some(renderer::cosmic_text::Color::rgba(
+            color.red(),
+            color.green(),
+            color.blue(),
+            color.alpha(),
+        ));
         if let Some(identity) = idents.identities().next() {
             if identity.classes().contains("italic") {
                 attrs = attrs.style(renderer::cosmic_text::Style::Italic)

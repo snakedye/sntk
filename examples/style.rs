@@ -17,26 +17,26 @@ where
 {
     type ThemeType = DefaultStyleSheet;
     fn get_theme(&self) -> Self::ThemeType {
-        DefaultStyleSheet::Light
+        DefaultStyleSheet::Dark
     }
 }
 
 fn content() -> impl Widget<Demo> {
     Label::fixed("Launch popup!")
         .class("")
-        .padding([15.; 4])
+        .min_size()
         .button()
         .class("flat")
         .class("pill")
         .popup_on_click(
             sntk_core::MouseButton::Left,
             scene::rect::Size::new(150, 50),
-            |_| Box::new(popup()),
+            |_| popup(),
         )
         .column(
             Label::fixed("Clone window!")
                 .class("")
-                .padding([15.; 4])
+                .min_size()
                 .button()
                 .class("success")
                 .on_left_click(|_, cx| {
@@ -52,7 +52,7 @@ fn content() -> impl Widget<Demo> {
                 })
                 .padding([0., 0., 0., 10.]),
         )
-        .min_size()
+        .padding([20.; 4])
         .max_size()
         .with_height(Absolute(100.))
         .row(
@@ -65,12 +65,12 @@ fn content() -> impl Widget<Demo> {
         .row(
             Label::fixed("Close")
                 .class("")
-                .padding([20.; 4])
+                .min_size()
                 .button()
                 // .class("raised")
                 .class("destructive-action")
                 .on_left_click(|_, cx| cx.platform().close())
-                .min_size(),
+                .padding([20.; 4]),
         )
         .min_size()
 }
@@ -112,21 +112,22 @@ fn row_items() -> impl Widget<Demo> {
         .padding([10.; 4])
 }
 
-fn header() -> impl Widget<Demo> {
+fn headerbar() -> impl Widget<Demo> {
     Headerbar::new(
-        Label::new(|_: &_| "Style Window")
+        Label::fixed("Style Window")
             .class("bold")
             .padding([10.; 4])
-            .fixed_size()
-            .with_height(sntk::widget::Unit::Absolute(50.))
+            .min_size()
             .div(DivStyle::default())
-            .class("headerbar")
-            .row(separator().max_size().with_height(Absolute(1.))),
+            .class("headerbar"),
     )
+    .fixed_size()
+    .with_height(sntk::widget::Unit::Absolute(50.))
+    .row(separator().max_size().with_height(Absolute(1.)))
 }
 
 fn window() -> impl Widget<Demo> {
-    Window::new(header().row(content()))
+    Window::new(headerbar().row(content()))
 }
 
 fn main() {

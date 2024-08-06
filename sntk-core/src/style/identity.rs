@@ -35,6 +35,26 @@ impl<'a> Identifiers<'a> {
     }
 }
 
+/// An ownable version of [`Ident`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum OwnedIdent {
+    Class(String),
+    Id(String),
+    Element(String),
+    Quote,
+}
+
+impl OwnedIdent {
+    pub fn borrow(&self) -> Ident {
+        match self {
+            OwnedIdent::Class(class) => Ident::Class(class),
+            OwnedIdent::Id(id) => Ident::Id(id),
+            OwnedIdent::Element(element) => Ident::Element(element),
+            OwnedIdent::Quote => Ident::Quote,
+        }
+    }
+}
+
 /// Idenfying element.
 ///
 /// Individual identifiers can be aggregated in an [`Identity`] by the [`IdentityIter`].
@@ -70,6 +90,15 @@ impl<'a> Ident<'a> {
             return Some(id);
         }
         None
+    }
+
+    pub fn to_owned(&self) -> OwnedIdent {
+        match self {
+            Ident::Class(class) => OwnedIdent::Class(class.to_string()),
+            Ident::Id(id) => OwnedIdent::Id(id.to_string()),
+            Ident::Element(element) => OwnedIdent::Element(element.to_string()),
+            Ident::Quote => OwnedIdent::Quote,
+        }
     }
 }
 

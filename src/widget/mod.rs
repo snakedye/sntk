@@ -3,6 +3,7 @@ mod class;
 mod debug;
 mod div;
 mod element;
+mod headerbar;
 mod layer;
 mod onclick;
 mod popup;
@@ -24,25 +25,10 @@ pub use sntk_core::widget::*;
 use sntk_core::MouseButton;
 
 pub use {
-    button::*,
-    class::Class,
-    debug::*,
-    div::*,
-    element::Element,
-    layer::Layer,
-    progress::*,
-    radio::*,
-    revealer::*,
-    scroll::Scroll,
-    selector::Selector,
-    separator::*,
-    size::*,
-    slider::*,
-    stack::Stack,
-    switcher::Switcher,
-    text::*,
-    toggle::*,
-    window::{Headerbar, Window},
+    button::*, class::Class, debug::*, div::*, element::Element, headerbar::Headerbar,
+    layer::Layer, progress::*, radio::*, revealer::*, scroll::Scroll, selector::Selector,
+    separator::*, size::*, slider::*, stack::Stack, switcher::Switcher, text::*, toggle::*,
+    window::Window,
 };
 
 pub use Unit::*;
@@ -138,22 +124,24 @@ pub trait WidgetBuilder<T>: Sized {
     }
 
     /// Creates a popup that appears when the widget is clicked.
-    fn popup_on_click<F>(
+    fn popup_on_click<W, F>(
         self,
         button: MouseButton,
         size: Size<i32>,
         f: F,
-    ) -> Pod<popup::Popup<F, Self>>
+    ) -> Pod<popup::Popup<F, Self, W>>
     where
-        F: FnMut(&mut T) -> Box<dyn Widget<T>>,
+        W: Widget<T>,
+        F: FnMut(&mut T) -> W,
     {
         Pod::new(popup::Popup::new_click(self, button, size, f))
     }
 
     /// Creates a popup that appears when the widget is hovered over.
-    fn popup_on_hover<F>(self, size: Size<i32>, f: F) -> Pod<popup::Popup<F, Self>>
+    fn popup_on_hover<W, F>(self, size: Size<i32>, f: F) -> Pod<popup::Popup<F, Self, W>>
     where
-        F: FnMut(&mut T) -> Box<dyn Widget<T>>,
+        W: Widget<T>,
+        F: FnMut(&mut T) -> W,
     {
         Pod::new(popup::Popup::new_hover(self, size, f))
     }

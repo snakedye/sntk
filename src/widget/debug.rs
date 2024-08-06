@@ -1,6 +1,6 @@
-use sntk_core::style::Themeable;
-
 use super::*;
+use log::{debug, warn};
+use sntk_core::style::Themeable;
 
 /// A wrapper widget that logs calls made to its child widget for debugging purposes.
 ///
@@ -49,12 +49,12 @@ where
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         let t_flags = self.0.event(event, cx, data);
-        println!("event: {:?} -> {:?}", event, t_flags);
+        debug!(target: "event", "{:?} => {:?}", event, t_flags);
         t_flags
     }
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         let t_flags = self.0.update(cx, data);
-        println!("update: {:?} -> {:?}", data, t_flags);
+        warn!(target: "update", "{:?} => {:?}", data, t_flags);
         t_flags
     }
     fn lifecycle(
@@ -64,15 +64,16 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
+        debug!(target: "update", "{:?} => {:?}", event, idents);
         self.0.lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         let size = self.0.layout(bc, cx);
-        println!("layout: {:?} -> {:?}", bc, size);
+        debug!(target: "layout", "{:?} => {:?}", bc, size);
         size
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        println!("paint: {:?}", rect);
+        debug!(target: "paint", "{:?}", rect);
         self.0.paint(rect, scene)
     }
 }

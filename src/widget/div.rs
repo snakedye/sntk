@@ -10,6 +10,14 @@ pub struct Div<W> {
     style: DivStyle,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct DivRef<'a, W> {
+    /// Underlying widget contained within the div.
+    widget: &'a W,
+    /// Style properties for the div.
+    style: &'a DivStyle,
+}
+
 /// Style properties for the Div widget.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct DivStyle {
@@ -44,11 +52,56 @@ impl DivStyle {
         self.radii = radii;
         self
     }
+    pub fn to_ref<'a, W>(&'a self, widget: &'a W) -> DivRef<'a, W> {
+        DivRef {
+            widget,
+            style: self,
+        }
+    }
     /// Finish the style configuration and return the div widget.
     pub fn finish<W>(self, widget: W) -> Div<W> {
         Div {
             widget,
             style: self,
+        }
+    }
+}
+
+impl<'a, W> DivRef<'a, W> {
+    pub fn paint<T>(&self, rect: &Rect, scene: &mut Scene)
+    where
+        W: Widget<T>,
+    {
+        let border_rect = rect.pad(self.style.border_width / 2.);
+        let background_rect = rect.pad(self.style.border_width);
+        let border = rectangle::Border::default()
+            .color(self.style.border)
+            .width(self.style.border_width)
+            .radii(
+                self.style
+                    .radii
+                    .map(|r| r.to_absolute(border_rect.w.min(border_rect.h))),
+            );
+        let background = rectangle::Fill::default()
+            .color(self.style.background)
+            .radii(
+                self.style
+                    .radii
+                    .map(|r| r.to_absolute(background_rect.w.min(background_rect.h))),
+            );
+        scene.push(border_rect, border.into());
+        scene.map(|mut builder| {
+            builder.push(background_rect, background.into());
+            self.widget.paint(&background_rect, &mut builder.fork())
+        });
+    }
+}
+
+impl<W> Div<W> {
+    fn get_ref(&self) -> DivRef<W> {
+        DivRef {
+            widget: &self.widget,
+            style: &self.style,
         }
     }
 }
@@ -103,27 +156,6 @@ where
         )
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        let border_rect = rect.pad(self.style.border_width / 2.);
-        let background_rect = rect.pad(self.style.border_width);
-        let border = rectangle::Border::default()
-            .color(self.style.border)
-            .width(self.style.border_width)
-            .radii(
-                self.style
-                    .radii
-                    .map(|r| r.to_absolute(border_rect.w.min(border_rect.h))),
-            );
-        let background = rectangle::Fill::default()
-            .color(self.style.background)
-            .radii(
-                self.style
-                    .radii
-                    .map(|r| r.to_absolute(background_rect.w.min(background_rect.h))),
-            );
-        scene.push(border_rect, border.into());
-        scene.map(|mut builder| {
-            builder.push(background_rect, background.into());
-            self.widget.paint(&background_rect, &mut builder.fork())
-        });
+        self.get_ref().paint(rect, scene);
     }
 }

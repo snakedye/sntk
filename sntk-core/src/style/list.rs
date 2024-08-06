@@ -37,6 +37,15 @@ impl<'a, T> List<'a, T> {
             Self::Parent(data, parent) => Some((data, parent)),
         }
     }
+    pub fn chain<F, U>(&'a self, mut items: impl Iterator<Item = T>, f: F) -> U
+    where
+        F: FnOnce(&List<T>) -> U,
+    {
+        match items.next() {
+            Some(item) => self.push(item).chain(items, f),
+            None => f(self),
+        }
+    }
     /// Create a [`ListIter`].
     pub fn iter(&'a self) -> ListIter<'a, T> {
         ListIter(self)

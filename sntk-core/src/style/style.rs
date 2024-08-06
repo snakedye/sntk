@@ -22,7 +22,7 @@ pub trait Themeable {
 
     /// Returns the identifier of the styleable object.
     fn id(&self) -> &'static str {
-        type_name::<Self>()
+        type_name::<Self>().rsplit("::").next().unwrap_or_default()
     }
 
     /// Applies the specified style to the object.

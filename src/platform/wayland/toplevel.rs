@@ -65,6 +65,9 @@ impl<T> PlatformHandle<T> for SntkToplevelHandle<'_, T> {
             super::spawn_popup(self.adapter, self.toplevel, popup, widget)
         }
     }
+    fn raw_handle(&self) -> &dyn std::any::Any {
+        self.toplevel.toplevel_state
+    }
 }
 
 impl<T> sntk_core::platform::ToplevelHandle<T> for SntkToplevelHandle<'_, T> {
