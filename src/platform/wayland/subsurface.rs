@@ -16,10 +16,7 @@ use scene::{
     Scene,
 };
 use vanilla::{
-    shell::{
-        subsurface::{SubsurfaceHandler, ZOrder},
-        CallbackQueueWeak,
-    },
+    shell::subsurface::{SubsurfaceHandler, ZOrder},
     smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEventKind},
     surface::SurfaceId,
 };
@@ -39,7 +36,6 @@ struct SntkSubsurfaceHandle<'a, T> {
 }
 
 pub struct SubsurfaceParams {
-    pub callback_queue: CallbackQueueWeak,
     pub zorder: ZOrder,
 }
 
@@ -73,6 +69,9 @@ impl<T> PlatformHandle<T> for SntkSubsurfaceHandle<'_, T> {
         } else if let Some(toplevel) = params.downcast_ref() {
             super::spawn_toplevel(self.adapter, toplevel, widget)
         }
+    }
+    fn raw_handle(&self) -> &dyn std::any::Any {
+        self.subsurface.subsurface_state
     }
 }
 
@@ -268,7 +267,6 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             subsurface.callback_queue.request_commit();
             return;
         } else if !self.scene.has_damage() {
-            subsurface.wl_surface().commit();
             return;
         }
 
@@ -410,13 +408,11 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             &mut context,
             &mut cx.data,
         );
-
-        if flags.contains(ChangeFlags::PAINT) {
-            self.paint(cx, subsurface);
-            // subsurface.callback_queue.request_commit();
-        }
         if flags.contains(ChangeFlags::ANIMATE) {
             subsurface.callback_queue.request_frame();
+        }
+        if flags.contains(ChangeFlags::PAINT) {
+            self.paint(cx, subsurface);
         }
     }
     fn frame(

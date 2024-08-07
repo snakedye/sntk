@@ -79,7 +79,6 @@ fn spawn_popup<T>(
     let anchor_rect = config.anchor_rect;
     let builder = PopupBuilder {
         grab: config.grab,
-        callback_queue: popup.callback_queue.clone(),
         offset: Some(config.offset.into()),
         size: config.size.map(|size| size.into()),
         parent: Some(toplevel.xdg_window.xdg_surface().clone()),
@@ -103,7 +102,6 @@ fn spawn_subsurface<T>(
     let builder = SubsurfaceBuilder {
         parent: wl_surface.clone(),
         z_order: subsurface.zorder.clone(),
-        callback_queue: subsurface.callback_queue.clone(),
         inner: Subsurface::new_inner(widget),
     };
     adapter

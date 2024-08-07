@@ -88,6 +88,8 @@ pub trait PlatformHandle<T> {
     /// - `params`: Window parameters such as size, position, etc.
     /// - `widget`: Boxed trait object representing the main widget of the window.
     fn spawn_window(&self, params: &dyn Any, widget: Box<dyn Widget<T>>);
+
+    fn raw_handle(&self) -> &dyn Any;
 }
 
 impl<T> PlatformHandle<T> for ShellType<'_, T> {
@@ -119,6 +121,14 @@ impl<T> PlatformHandle<T> for ShellType<'_, T> {
             Self::Popup(t) => t.set_cursor(cursor),
             Self::Toplevel(t) => t.set_cursor(cursor),
             Self::Subsurface(t) => t.set_cursor(cursor),
+        }
+    }
+
+    fn raw_handle(&self) -> &dyn Any {
+        match self {
+            Self::Popup(t) => t.raw_handle(),
+            Self::Toplevel(t) => t.raw_handle(),
+            Self::Subsurface(t) => t.raw_handle(),
         }
     }
 }

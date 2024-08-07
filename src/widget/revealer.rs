@@ -131,7 +131,7 @@ where
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         if let Event::Animate { delay } = event {
-            if !self.animation.finished() {
+            if !self.animation.finished() && *delay > 0 {
                 let _ = self.advance_animation(*delay);
                 return ChangeFlags::ANIMATE
                     | ChangeFlags::PAINT
@@ -151,7 +151,7 @@ where
     fn update(&mut self, cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
             .with(data, |_state| {
-                self.animation.advance_to(0.);
+                self.animation.advance_to(-1.);
                 ChangeFlags::ANIMATE | ChangeFlags::PAINT | ChangeFlags::LAYOUT
             })
             .unwrap_or_default()

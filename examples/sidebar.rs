@@ -23,7 +23,7 @@ where
 {
     type ThemeType = DefaultStyleSheet;
     fn get_theme(&self) -> Self::ThemeType {
-        DefaultStyleSheet::Light
+        DefaultStyleSheet::Dark
     }
 }
 
@@ -71,50 +71,43 @@ fn button_list(title: &'static str) -> impl Widget<AppState> {
 }
 
 fn sidebar() -> impl Widget<AppState> {
-    Headerbar::new(
-        Revealer::x_axis(
-            |state: &AppState| state.0,
-            keyframe::keyframes![(0.0, 0., keyframe::functions::EaseIn), (1.0, 200.,)],
-            Scroll::new(
-                button_list("terminal_1")
-                    .row(button_list("terminal_2"))
-                    .row(button_list("terminal_3"))
-                    .row(button_list("terminal_4"))
-                    .padding([10.; 4])
-                    .min_size()
-                    .y_align(Alignment::Start),
-            )
-            .min_size()
-            .y_align(Alignment::Start)
-            .div(DivStyle::default())
-            .class("sidebar")
-            // .class("frame")
-            .element("left")
-            .rev_column(separator().fixed_size().with_width(Absolute(1.))),
+    Revealer::x_axis(
+        |state: &AppState| state.0,
+        keyframe::keyframes![(0.0, 0., keyframe::functions::EaseIn), (1.0, 300.,)],
+        Scroll::new(
+            button_list("terminal_1")
+                .row(button_list("terminal_2"))
+                .row(button_list("terminal_3"))
+                .row(button_list("terminal_4"))
+                .padding([10.; 4])
+                .min_size()
+                .y_align(Alignment::Start),
         )
-        .max_size()
-        .with_width(Absolute(250.)),
+        .min_size()
+        .y_align(Alignment::Start)
+        .div(DivStyle::default())
+        .class("sidebar")
+        .rev_column(separator().fixed_size().with_width(Absolute(1.))),
     )
+    .max_size()
+    .with_width(Absolute(250.))
 }
 
 fn content() -> impl Widget<AppState> {
-    Headerbar::new(
-        Label::fixed("Sidebar")
-            .class("bold")
-            .fixed_size()
-            .with_height(Absolute(50.)),
-    )
-    .row(separator().fixed_size().with_height(Absolute(1.)))
-    .row(toggle().min_size())
-    .row(
-        Label::fixed("Toggle Sidebar")
-            .class("normal")
-            .padding([10.; 4])
-            .button()
-            .selected(|state: &AppState| state.0 == RevealerState::Revealed)
-            .on_left_click(|data, _| data.0 = !data.0)
-            .min_size(),
-    )
+    Headerbar::new(Label::fixed("Sidebar").class("bold").min_size())
+        .fixed_size()
+        .with_height(Absolute(50.))
+        .row(separator().fixed_size().with_height(Absolute(1.)))
+        .row(toggle().min_size())
+        .row(
+            Label::fixed("Toggle Sidebar")
+                .class("normal")
+                .padding([10.; 4])
+                .button()
+                .selected(|state: &AppState| state.0 == RevealerState::Revealed)
+                .on_left_click(|data, _| data.0 = !data.0)
+                .min_size(),
+        )
 }
 
 fn window() -> impl Widget<AppState> {

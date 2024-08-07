@@ -1,6 +1,6 @@
-use std::sync::{atomic::AtomicBool, Arc, OnceLock};
+use std::sync::{atomic::AtomicBool, Arc, OnceLock, RwLock};
 
-use sntk_core::shader::Function;
+use sntk_core::{shader::Function, style::identity::OwnedIdent};
 use vanilla::{event::SubsurfaceConfigure, shell::CallbackQueue};
 
 use crate::platform;
@@ -12,16 +12,33 @@ use super::*;
 pub struct Layer<W> {
     /// The optional builder function used to create subsurfaces.
     widget: Option<LayerInner<W>>,
-
+    /// The lock used to synchronize access to the layer.
     lock: Arc<AtomicBool>,
-
+    /// The list of identifiers associated with the layer.
+    idents: Arc<RwLock<Vec<OwnedIdent>>>,
+    /// The callback queue used to handle events.
     pub(super) callback_queue: vanilla::shell::CallbackQueueHandle,
 }
 
 struct LayerInner<W> {
     widget: Pod<W>,
-
+    idents: Arc<RwLock<Vec<OwnedIdent>>>,
+    pub(super) callback_queue: vanilla::shell::CallbackQueueHandle,
     lock: Arc<AtomicBool>,
+}
+
+pub fn chain<'a, 't, F, U>(
+    this: &'a Identifiers,
+    mut items: impl Iterator<Item = &'t OwnedIdent>,
+    f: F,
+) -> U
+where
+    F: FnOnce(&Identifiers) -> U,
+{
+    match items.next() {
+        Some(item) => chain(&this.push(item.borrow()), items, f),
+        None => f(this),
+    }
 }
 
 impl<W> Layer<W> {
@@ -37,14 +54,19 @@ impl<W> Layer<W> {
     /// A new `Layer` with the specified builder function and default subsurface state.
     pub fn new(widget: W) -> Self {
         let lock = Arc::new(AtomicBool::new(false));
+        let idents = Arc::new(RwLock::new(Vec::new()));
+        let callback_queue = vanilla::shell::CallbackQueueHandle::new();
         Self {
             // Store the widget displayed on the subsurface.
             widget: Some(LayerInner {
+                idents: idents.clone(),
+                callback_queue: callback_queue.clone(),
                 widget: Pod::new(widget),
                 lock: lock.clone(),
             }),
             lock,
-            callback_queue: vanilla::shell::CallbackQueueHandle::new(),
+            idents,
+            callback_queue,
         }
     }
 
@@ -58,10 +80,8 @@ where
     W: Widget<T>,
 {
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
-        if let Event::Animate { delay } = event {
-            if *delay == 0 {
-                return ChangeFlags::UPDATE | ChangeFlags::READ;
-            }
+        if let Event::Animate { delay: 0 } = event {
+            return ChangeFlags::UPDATE | ChangeFlags::STYLE;
         }
         self.widget.event(event, cx, data)
     }
@@ -79,7 +99,20 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.widget.lifecycle(event, idents, cx, data)
+        if let LifeCycle::WidgetAdded = event {
+            if let Some(subsurface) = cx
+                .platform()
+                .raw_handle()
+                .downcast_ref::<vanilla::shell::subsurface::SubsurfaceState>()
+            {
+                self.callback_queue
+                    .set(subsurface.callback_queue.clone())
+                    .expect("Failed to set callback queue.");
+            }
+        }
+        chain(idents, self.idents.read().unwrap().iter().rev(), |idents| {
+            self.widget.lifecycle(event, idents, cx, data) | ChangeFlags::PAINT
+        })
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<T>) -> Size {
         self.widget.layout(bc, cx)
@@ -102,7 +135,7 @@ where
                     ChangeFlags::PAINT | ChangeFlags::READ
                 }
             }
-            Event::Configure(_) => ChangeFlags::PAINT | ChangeFlags::READ,
+            Event::Configure(_) => ChangeFlags::PAINT | ChangeFlags::READ | ChangeFlags::STYLE,
             _ => ChangeFlags::READ,
         }
     }
@@ -119,15 +152,20 @@ where
     fn lifecycle(
         &mut self,
         event: &LifeCycle,
-        _idents: &Identifiers,
+        idents: &Identifiers,
         cx: &mut Context<T>,
         _data: &T,
     ) -> ChangeFlags {
+        if let Ok(mut vec) = self.idents.try_write() {
+            vec.clear();
+            for ident in idents.iter() {
+                vec.push(ident.to_owned());
+            }
+        }
         if let LifeCycle::WidgetAdded = event {
             if let Some(widget) = self.widget.take() {
                 cx.platform().spawn_window(
                     &platform::wayland::subsurface::SubsurfaceParams {
-                        callback_queue: self.callback_queue.downgrade(),
                         zorder: vanilla::shell::subsurface::ZOrder::Above,
                     },
                     Box::new(widget),

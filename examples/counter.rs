@@ -18,7 +18,7 @@ where
 {
     type ThemeType = DefaultStyleSheet;
     fn get_theme(&self) -> Self::ThemeType {
-        DefaultStyleSheet::Light
+        DefaultStyleSheet::Dark
     }
 }
 
@@ -90,6 +90,7 @@ fn window() -> impl Widget<Count> {
     DivStyle::default()
         .finish(
             Label::new(|c: &Count| format!("{}", c.0 as i32))
+                .class("bold")
                 .padding([10.; 4])
                 .min_size()
                 .row(

@@ -125,7 +125,7 @@ where
     }
     fn update(&mut self, _cx: &mut Context<T>, data: &T) -> ChangeFlags {
         self.lens
-            .with(data, |_| self.animation.advance_to(0.))
+            .read(data)
             .map(|_| ChangeFlags::STYLE | ChangeFlags::READ)
             .unwrap_or(ChangeFlags::READ)
     }

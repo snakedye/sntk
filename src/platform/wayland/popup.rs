@@ -11,7 +11,7 @@ use sntk_core::{
     ChangeFlags, MouseButton, Pointer,
 };
 use vanilla::{
-    shell::{popup::PopupHandler, CallbackQueueWeak},
+    shell::popup::PopupHandler,
     smithay_client_toolkit::{
         seat::pointer::{CursorIcon, PointerEventKind},
         shell::xdg::popup::ConfigureKind,
@@ -33,7 +33,6 @@ struct SntkPopupHandle<'a, T> {
 }
 
 pub struct PopupParams {
-    pub callback_queue: CallbackQueueWeak,
     pub config: sntk_core::platform::Popup,
 }
 
@@ -59,6 +58,9 @@ impl<T> PlatformHandle<T> for SntkPopupHandle<'_, T> {
         if let Some(subsurface) = params.downcast_ref() {
             super::spawn_subsurface(self.adapter, subsurface, self.popup.wl_surface(), widget)
         }
+    }
+    fn raw_handle(&self) -> &dyn std::any::Any {
+        self.popup.popup_state
     }
 }
 
