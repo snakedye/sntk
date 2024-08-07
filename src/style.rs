@@ -174,6 +174,7 @@ pub enum DefaultStyleSheet {
     #[default]
     /// The light theme.
     Light,
+    /// The dark theme.
     Dark,
 }
 
