@@ -1,7 +1,10 @@
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     style::DefaultStyleSheet,
-    widget::{Class, DivStyle, Headerbar, Label, Separator, Unit::Absolute, WidgetBuilder, Window},
+    widget::{
+        Class, DivStyle, Headerbar, Label, RowTable, Separator, Unit::Absolute, WidgetBuilder,
+        Window,
+    },
 };
 use sntk_core::{
     style::{Theme, ThemeProvider},

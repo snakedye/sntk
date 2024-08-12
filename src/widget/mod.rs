@@ -1,3 +1,4 @@
+mod alloc;
 mod button;
 mod class;
 mod debug;
@@ -17,6 +18,7 @@ mod size;
 mod slider;
 mod stack;
 mod switcher;
+mod table;
 mod text;
 mod toggle;
 mod window;
@@ -25,10 +27,10 @@ pub use sntk_core::widget::*;
 use sntk_core::MouseButton;
 
 pub use {
-    button::*, class::Class, debug::*, div::*, element::Element, headerbar::Headerbar,
-    layer::Layer, progress::*, radio::*, revealer::*, scroll::Scroll, selector::Selector,
-    separator::*, size::*, slider::*, stack::Stack, switcher::Switcher, text::*, toggle::*,
-    window::Window,
+    alloc::Alloc, button::*, class::Class, debug::*, div::*, element::Element,
+    headerbar::Headerbar, layer::Layer, progress::*, radio::*, revealer::*, scroll::Scroll,
+    selector::Selector, separator::*, size::*, slider::*, stack::Stack, switcher::Switcher,
+    table::*, text::*, toggle::*, window::Window,
 };
 
 pub use Unit::*;

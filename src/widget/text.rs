@@ -121,35 +121,37 @@ where
                 self.attrs.as_attrs(),
                 renderer::cosmic_text::Shaping::Basic,
             );
+            buf.set_wrap(
+                &mut cx.fonts().font_system,
+                renderer::cosmic_text::Wrap::Word,
+            );
         });
         if buf.redraw() {
             ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ
         } else {
-            ChangeFlags::empty()
+            ChangeFlags::READ
         }
     }
     fn lifecycle(
         &mut self,
-        event: &LifeCycle,
+        _event: &LifeCycle,
         _idents: &Identifiers,
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
         let mut buf = self.buf.borrow_mut();
-        if LifeCycle::WidgetAdded.eq(event) {
-            self.lens.with(data, |string| {
-                buf.set_text(
-                    &mut cx.fonts().font_system,
-                    string,
-                    self.attrs.as_attrs(),
-                    renderer::cosmic_text::Shaping::Basic,
-                );
-            });
-            buf.set_wrap(
+        self.lens.with(data, |string| {
+            buf.set_text(
                 &mut cx.fonts().font_system,
-                renderer::cosmic_text::Wrap::Word,
-            )
-        }
+                string,
+                self.attrs.as_attrs(),
+                renderer::cosmic_text::Shaping::Basic,
+            );
+        });
+        buf.set_wrap(
+            &mut cx.fonts().font_system,
+            renderer::cosmic_text::Wrap::Word,
+        );
         if buf.redraw() {
             ChangeFlags::PAINT | ChangeFlags::LAYOUT | ChangeFlags::READ
         } else {
@@ -170,6 +172,7 @@ where
             .color_opt
             .map(renderer::shader::Color::from)
             .unwrap_or("#ff000000".into());
+        // println!("{:?} => {:?}", self.buf.borrow().lines[0].text(), rect);
         scene.push(*rect, TextBuffer::new(&self.buf).with_color(color).into());
         self.buf.borrow_mut().set_redraw(false);
     }
