@@ -28,9 +28,11 @@ impl<I> RowTable<I> {
         let mut iter = self.iter.peekable();
         while let Some(w) = iter.next() {
             // Set the idents for the current widget
-            let idents = if i == 0 && iter.peek().is_some() {
+            let idents = if i == 0 && iter.peek().is_none() {
+                idents.push_element("single")
+            } else if i == 0 {
                 idents.push_element("top")
-            } else if i > 0 && iter.peek().is_none() {
+            } else if iter.peek().is_none() {
                 idents.push_element("bottom")
             } else {
                 idents.push_element("center")
@@ -93,7 +95,9 @@ impl<I> ColumnTable<I> {
         let mut iter = self.iter.peekable();
         while let Some(w) = iter.next() {
             // Set the idents for the current widget
-            let idents = if i == 0 && iter.peek().is_some() {
+            let idents = if i == 0 && iter.peek().is_none() {
+                idents.push_element("single")
+            } else if i == 0 {
                 idents.push_element("left")
             } else if iter.peek().is_none() {
                 idents.push_element("right")
@@ -125,7 +129,8 @@ impl<I> ColumnTable<I> {
             h = h.max(size.h);
 
             Size::new(acc.w - size.w, acc.h)
-        })
+        });
+        Size::new(w, h)
     }
 }
 

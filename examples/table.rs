@@ -60,14 +60,14 @@ where
         cx: &mut Context<Len>,
         data: &Len,
     ) -> ChangeFlags {
-        RowTable::new(self.list.iter_mut()).lifecycle(event, idents, cx, data)
+        ColumnTable::new(self.list.iter_mut()).lifecycle(event, idents, cx, data)
     }
     fn layout(&mut self, bc: &BoxConstraints, cx: &mut Context<Len>) -> scene::rect::Size {
         let len = self.list.len();
         if len == 0 {
             return bc.max;
         }
-        RowTable::new(self.list.iter_mut()).layout(len, bc, cx)
+        ColumnTable::new(self.list.iter_mut()).layout(len, bc, cx)
     }
     fn paint(&self, rect: &scene::rect::Rect, scene: &mut Scene) {
         for w in &self.list {
