@@ -91,6 +91,27 @@ impl From<(f32, f32, f32, f32)> for Color {
     }
 }
 
+impl<'a> Shader<Canvas<'a>> for Color {
+    fn is_opaque(&self) -> bool {
+        true
+    }
+    fn paint(&self, canvas: &mut Canvas<'a>, rect: Rect) {
+        let pb = canvas.get_path_builder();
+        if let Some(path) = rectangle::path(pb, rect, [0.; 4]) {
+            canvas.fill_path(
+                path,
+                Paint {
+                    shader: tiny_skia::Shader::SolidColor(self.0),
+                    blend_mode: tiny_skia::BlendMode::SourceOver,
+                    anti_alias: false,
+                    force_hq_pipeline: false,
+                },
+                tiny_skia::Transform::identity(),
+            )
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub struct ClearShader;
 

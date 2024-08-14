@@ -212,7 +212,7 @@ pub struct SceneBuilder<'a, T> {
 
 impl<'a, T> SceneBuilder<'a, T> {
     /// Get the current [`Id`] of the [`SceneBuilder`].
-    fn current_id(&self) -> Id {
+    pub fn current_id(&self) -> Id {
         Id::new(self.index.get())
     }
     pub fn fork_at<'c>(&'c mut self, parent: Id) -> SceneBuilder<'c, T>
@@ -283,21 +283,19 @@ impl<'a, T> SceneBuilder<'a, T> {
         *self.index += 1;
         id
     }
+    /// Scan the rest of the scene to damage the remaining [`Node`]s.
     pub fn finish(mut self)
     where
-        T: Default + PartialEq,
+        T: Default + PartialEq + std::fmt::Debug,
     {
         let index = *self.index;
         let len = self.alloc().len();
 
-        for i in index..len {
-            let id = Id::new(i);
-            if let Some(node) = self.alloc().get(id) {
-                self.push(node.rect(), T::default());
-            }
+        for id in (index..len).map(|i| Id::new(i)) {
+            let node = self.scene.alloc.get(id).unwrap();
+            self.parent = node.parent();
+            self.push(node.rect(), T::default());
         }
-
-        self.scene.alloc.truncate(index);
     }
 }
 

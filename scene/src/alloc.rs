@@ -99,7 +99,7 @@ impl<T> Alloc<T> {
             })
     }
     /// Truncate the [`Alloc`] to a certain length.
-    pub(crate) fn truncate(&mut self, len: usize) {
+    pub fn truncate(&mut self, len: usize) {
         self.alloc.truncate(len)
     }
 }

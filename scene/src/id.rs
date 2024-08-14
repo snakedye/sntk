@@ -8,7 +8,7 @@ impl Id {
     pub(crate) const fn new(id: usize) -> Self {
         Id(id)
     }
-    pub(crate) const fn raw(self) -> usize {
+    pub const fn raw(self) -> usize {
         self.0
     }
 }

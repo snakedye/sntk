@@ -36,8 +36,20 @@ impl<W> Pod<W> {
             widget,
             size: Size::default(),
             focus: PointerFocus::Out,
-            flags: ChangeFlags::empty(),
+            flags: ChangeFlags::READ,
         }
+    }
+}
+
+impl<W> AsRef<W> for Pod<W> {
+    fn as_ref(&self) -> &W {
+        &self.widget
+    }
+}
+
+impl<W> AsMut<W> for Pod<W> {
+    fn as_mut(&mut self) -> &mut W {
+        &mut self.widget
     }
 }
 

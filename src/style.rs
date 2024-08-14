@@ -199,19 +199,19 @@ fn and_match(iter: ClassIter, classes: &[&str]) -> bool {
 fn corners(idents: &Identifiers) -> [Unit; 4] {
     let identity = idents.identities().next().unwrap();
     [
-        ["top", "left"]
+        ["top", "left", "single"]
             .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
-        ["top", "right"]
+        ["top", "right", "single"]
             .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
-        ["bottom", "right"]
+        ["bottom", "right", "single"]
             .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
-        ["bottom", "left"]
+        ["bottom", "left", "single"]
             .contains(&identity.element())
             .then_some(Unit::Absolute(10.))
             .unwrap_or_default(),
