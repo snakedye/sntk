@@ -61,7 +61,7 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.lens.with(data, |_| {});
+        self.lens.read(data);
         let class = if self.lens.cache() { "raised" } else { "flat" };
         self.widget.set_class(class);
         self.widget.lifecycle(event, idents, cx, data) | ChangeFlags::READ

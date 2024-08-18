@@ -105,7 +105,7 @@ where
         data: &T,
     ) -> ChangeFlags {
         if let LifeCycle::WidgetAdded = event {
-            self.lens.with(data, |_| ());
+            self.lens.read(data);
             self.widget.lifecycle(event, idents, cx, data)
         } else {
             self.lens

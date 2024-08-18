@@ -262,3 +262,26 @@ impl<F> MemoizeHash<F> {
         out
     }
 }
+
+#[macro_export]
+macro_rules! create_lens {
+    // The macro takes four arguments: lens name, struct type, field name, and field type.
+    ($lens_name:ident { $struct_name:ty, $field:ident : $field_type:ty }) => {
+        // Define the lens struct
+        pub struct $lens_name;
+
+        // Implement the LensRef trait for immutable access
+        impl LensRef<$struct_name, $field_type> for $lens_name {
+            fn with<F: FnOnce(&$field_type)>(&self, data: &$struct_name, f: F) {
+                f(&data.$field);
+            }
+        }
+
+        // Implement the LensMut trait for mutable access
+        impl LensMut<$struct_name, $field_type> for $lens_name {
+            fn with_mut<F: FnOnce(&mut $field_type)>(&self, data: &mut $struct_name, f: F) {
+                f(&mut data.$field);
+            }
+        }
+    };
+}

@@ -78,7 +78,7 @@ where
         _cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        self.lens.with(data, |_| ());
+        self.lens.read(data);
         let class = if self.lens.cache() {
             "selected"
         } else {

@@ -166,7 +166,7 @@ where
     ) -> ChangeFlags {
         if let LifeCycle::WidgetAdded = event {
             self.animation.advance_to(f64::MAX);
-            self.lens.with(data, |_state| {});
+            self.lens.read(data);
         }
         self.widget.lifecycle(event, idents, cx, data)
     }
