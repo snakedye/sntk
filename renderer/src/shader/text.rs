@@ -129,7 +129,7 @@ impl Shader<Canvas<'_>> for TextBuffer {
                         shader: tiny_skia::Shader::SolidColor(self.color.unwrap()),
                         blend_mode: tiny_skia::BlendMode::SourceOver,
                         anti_alias: true,
-                        force_hq_pipeline: false,
+                        force_hq_pipeline: true,
                     };
                     canvas.fill_path(
                         path,

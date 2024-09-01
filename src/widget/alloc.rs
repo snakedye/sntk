@@ -43,12 +43,12 @@ where
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         self.widget.paint(rect, scene);
-        let max = scene.current_id().raw();
+        let max = scene.next_id().raw();
 
         if max > self.size.get() {
             self.size.set(max + max / 2);
         }
-        while scene.current_id().raw() < self.size.get() {
+        while scene.next_id().raw() < self.size.get() {
             scene.push(Rect::new(rect.x, rect.y, 0., 0.), SntkShader::empty());
         }
     }

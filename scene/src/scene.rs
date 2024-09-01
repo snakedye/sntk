@@ -1,7 +1,7 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::{
-    alloc::{Alloc, Node},
+    alloc::{Alloc, Asset},
     id::Id,
     rect::Rect,
     shader::Shader,
@@ -22,9 +22,9 @@ impl Damage {
     }
 }
 
-#[derive(Debug)]
 /// A linear scene graph.
 /// It is a collection of [`Node`]s, each with a unique [`Id`].
+#[derive(Debug)]
 pub struct Scene<T> {
     /// Allocator for managing [`Shader`] in the scene.
     alloc: Alloc<T>,
@@ -33,69 +33,89 @@ pub struct Scene<T> {
 }
 
 impl<T> Scene<T> {
+    /// Create a new [`Scene`] with the provided allocator.
     pub fn new(alloc: Alloc<T>) -> Self {
         Self {
             alloc,
             damage: Vec::new(),
         }
     }
+
     /// Insert a [`Node`] into the scene.
-    fn insert(&mut self, mut id: Id, node: Node<T>) -> (Id, Option<Damage>)
+    ///
+    /// If the node already exists, it updates the node and potentially records damage.
+    /// Returns the node's id and any damage that occurred.
+    fn insert(&mut self, id: Id, node: Asset<T>) -> Option<Damage>
     where
         T: PartialEq,
     {
-        let damage = if let Some(root) = self.alloc.get(node.parent()).and_then(|node| node.root) {
-            let rect = node.rect();
-
-            match self.alloc.get(id) {
-                Some(t_node) => node.ne(t_node).then(|| {
-                    self.alloc.insert(id, node);
-                    Damage::new(root, self.alloc.get(root).unwrap().rect().merge(&rect))
-                }),
-                None => {
-                    id = self.alloc.push(node);
-                    Some(Damage::new(
-                        root,
-                        self.alloc.get(root).unwrap().rect().merge(&rect),
-                    ))
-                }
-            }
-        } else {
-            match self.alloc.get(id) {
-                Some(t_node) => {
-                    let rect = t_node.rect().merge(&node.rect());
-
-                    node.ne(t_node).then(|| {
-                        self.alloc.insert(id, node);
-                        Damage::new(id, rect)
-                    })
-                }
-                None => {
-                    let rect = node.rect();
-                    id = self.alloc.push(node);
-                    Some(Damage::new(id, rect))
-                }
-            }
-        };
-
-        (id, damage)
+        match self.alloc.get(node.parent()).and_then(|node| node.root) {
+            Some(root) => self.insert_with_root(id, node, root),
+            None => self.insert_without_root(id, node),
+        }
     }
-    /// Check if a [`Node`] is dirty.
-    fn is_dirty(&self, id: Id) -> bool {
+
+    /// Helper function to handle insertion when a root is present.
+    fn insert_with_root(&mut self, id: Id, node: Asset<T>, root: Id) -> Option<Damage>
+    where
+        T: PartialEq,
+    {
+        let rect = node.rect();
+
+        match self.alloc.get(id) {
+            Some(existing_node) => node.ne(existing_node).then(|| {
+                self.alloc.set(id, node);
+                Damage::new(root, self.alloc.get(root).unwrap().rect().merge(&rect))
+            }),
+            None => {
+                self.alloc.push(node);
+                Some(Damage::new(
+                    root,
+                    self.alloc.get(root).unwrap().rect().merge(&rect),
+                ))
+            }
+        }
+    }
+
+    /// Helper function to handle insertion when no root is present.
+    fn insert_without_root(&mut self, mut id: Id, node: Asset<T>) -> Option<Damage>
+    where
+        T: PartialEq,
+    {
+        match self.alloc.get(id) {
+            Some(existing_node) => {
+                let rect = existing_node.rect().merge(&node.rect());
+                node.ne(existing_node).then(|| {
+                    self.alloc.set(id, node);
+                    Damage::new(id, rect)
+                })
+            }
+            None => {
+                let rect = node.rect();
+                id = self.alloc.push(node);
+                Some(Damage::new(id, rect))
+            }
+        }
+    }
+
+    /// Check if a [`Node`] is dirty, i.e., if it or its parent has been damaged.
+    fn is_node_dirty(&self, id: Id) -> bool {
         if let Some((damage_id, node)) = self.damage.last().map(|d| d.id).zip(self.alloc.get(id)) {
             if id.raw() > damage_id.raw() {
-                return self.is_dirty(node.parent());
+                return self.is_node_dirty(node.parent());
             } else if id == damage_id {
                 return true;
             }
         }
         false
     }
+
     /// A reference to the [`Alloc`] backing the [`Scene`].
     pub fn alloc(&self) -> &Alloc<T> {
         &self.alloc
     }
-    /// Create a [`SceneBuilder`].
+
+    /// Create a [`SceneBuilder`] for constructing and modifying the scene.
     pub fn builder(&mut self) -> SceneBuilder<T> {
         SceneBuilder {
             index: Boc::Owned(0),
@@ -103,6 +123,8 @@ impl<T> Scene<T> {
             scene: self,
         }
     }
+
+    /// Clear the damaged areas within the scene, rendering them transparent.
     fn clear_inner<C>(&self, id: Id, canvas: &mut C, rect: Rect)
     where
         T: Shader<C>,
@@ -120,38 +142,44 @@ impl<T> Scene<T> {
             shader.clear(canvas, rect);
         }
     }
+
     /// Check if the scene has any damage.
     pub fn has_damage(&self) -> bool {
         !self.damage.is_empty()
     }
+
     /// Get an iterator over the damaged areas.
     pub fn damage(&self) -> impl Iterator<Item = Rect> + '_ {
         self.damage.iter().map(|d| d.rect)
     }
-    /// Get a draining iterator over the damaged areas.
+
+    /// Get a draining iterator over the damaged areas, consuming the damage vector.
     pub fn drain_damage(&mut self) -> impl Iterator<Item = Rect> + '_ {
         self.damage.drain(0..).map(|d| d.rect)
     }
-    /// Clear the damaged areas.
+
+    /// Clear the damaged areas by applying the corresponding shader.
     pub fn clear<C>(&self, canvas: &mut C)
     where
         T: Shader<C>,
     {
-        for damage in self.damage.iter() {
+        for damage in &self.damage {
             self.clear_inner(damage.id, canvas, damage.rect)
         }
     }
+
     /// Paint the damaged areas.
     pub fn paint<C>(&self, canvas: &mut C)
     where
         T: Shader<C>,
     {
-        for damage in self.damage.iter() {
+        for damage in &self.damage {
             for node in self.alloc.branch_iter(damage.id) {
                 node.as_ref().paint(canvas, node.rect());
             }
         }
     }
+
     /// Paint the entire scene.
     pub fn full_paint<C>(&self, canvas: &mut C)
     where
@@ -171,9 +199,12 @@ enum Boc<'a, T> {
 }
 
 impl<'a, T> Boc<'a, T> {
+    /// Clone the `Boc` by borrowing its value.
     fn clone(&mut self) -> Boc<T> {
         Boc::Borrowed(self.deref_mut())
     }
+
+    /// Get the inner value if it's copyable.
     fn get(&self) -> T
     where
         T: Copy,
@@ -202,8 +233,8 @@ impl<'a, T> DerefMut for Boc<'a, T> {
     }
 }
 
+/// A helper type to build and replace [`Asset`]s in the [`Scene`].
 #[derive(Debug)]
-/// An helper type to build and replace [`Element`] of the [`Scene`].
 pub struct SceneBuilder<'a, T> {
     parent: Id,
     index: Boc<'a, usize>,
@@ -211,10 +242,12 @@ pub struct SceneBuilder<'a, T> {
 }
 
 impl<'a, T> SceneBuilder<'a, T> {
-    /// Get the current [`Id`] of the [`SceneBuilder`].
-    pub fn current_id(&self) -> Id {
+    /// Get the [`Id`] of the next [`Asset`].
+    pub fn next_id(&self) -> Id {
         Id::new(self.index.get())
     }
+
+    /// Fork the [`SceneBuilder`] at a specific parent [`Id`].
     pub fn fork_at<'c>(&'c mut self, parent: Id) -> SceneBuilder<'c, T>
     where
         'a: 'c,
@@ -225,7 +258,8 @@ impl<'a, T> SceneBuilder<'a, T> {
             scene: self.scene,
         }
     }
-    /// Fork the [`SceneBuilder`].
+
+    /// Fork the [`SceneBuilder`] at the current index.
     pub fn fork<'c>(&'c mut self) -> SceneBuilder<'c, T>
     where
         'a: 'c,
@@ -236,7 +270,8 @@ impl<'a, T> SceneBuilder<'a, T> {
             scene: self.scene,
         }
     }
-    /// Mark the parent [`Element`] as root of the group.
+
+    /// Mark the parent [`Asset`] as root of the group.
     pub fn group<'c>(&'c mut self) -> SceneBuilder<'c, T>
     where
         'a: 'c,
@@ -252,58 +287,55 @@ impl<'a, T> SceneBuilder<'a, T> {
         }
         scene_builder
     }
+
+    /// Apply a mapping function to the [`SceneBuilder`].
     pub fn map<'c, F, U>(&'c mut self, f: F) -> U
     where
-        'a: 'c,
         F: FnOnce(SceneBuilder<'c, T>) -> U,
+        'a: 'c,
     {
-        let sb = SceneBuilder {
-            parent: Id::new(self.index.saturating_sub(1)),
-            index: self.index.clone(),
-            scene: self.scene,
-        };
-        f(sb)
+        f(self.fork())
     }
-    /// Push a new [`Element`] to the [`Scene`].
+
+    /// Insert an [`Asset`] in the scene.
     pub fn push(&mut self, rect: Rect, texture: T) -> Id
     where
         T: PartialEq,
     {
-        let id = self.current_id();
-        let mut node = Node::new(self.parent, rect.ceil(), texture);
+        let id = self.next_id();
+        let mut node = Asset::new(self.parent, rect.ceil(), texture);
         if let Some(parent) = self.scene.alloc.get(self.parent) {
             node.root = parent.root;
         }
-        let (id, damage) = self.scene.insert(id, node);
-        if let Some(damage) =
-            damage.filter(|d| !self.scene.is_dirty(id) && d.rect != Rect::default())
+
+        if let Some(damage) = self
+            .scene
+            .insert(id, node)
+            .filter(|_| !self.scene.is_node_dirty(id))
         {
             self.scene.damage.push(damage);
         }
         *self.index += 1;
         id
     }
+
     /// Scan the rest of the scene to damage the remaining [`Node`]s.
     pub fn finish(mut self)
     where
         T: Default + PartialEq + std::fmt::Debug,
     {
         let index = *self.index;
-        let len = self.alloc().len();
+        let len = self.scene.alloc.len();
 
-        for id in (index..len).map(|i| Id::new(i)) {
-            let node = self.scene.alloc.get(id).unwrap();
-            self.parent = node.parent();
-            self.push(node.rect(), T::default());
+        for id in (index..len).map(Id::new) {
+            if let Some(node) = self.scene.alloc.get(id) {
+                // Mark the parent node
+                self.parent = node.parent();
+
+                // Replace the node with a default value
+                self.push(node.rect(), T::default());
+            }
         }
-    }
-}
-
-impl<T> Deref for SceneBuilder<'_, T> {
-    type Target = Scene<T>;
-
-    fn deref(&self) -> &Self::Target {
-        self.scene
     }
 }
 
@@ -379,6 +411,8 @@ mod tests {
             scene_builder.push(Rect::default(), i);
         }
 
+        scene.drain_damage().count();
+
         let mut scene_builder = scene.builder();
 
         for i in 0..4 {
@@ -436,7 +470,7 @@ mod tests {
 
         let id = Id::new(4);
 
-        assert_eq!(true, scene.is_dirty(id));
+        assert_eq!(true, scene.is_node_dirty(id));
     }
 
     #[test]
