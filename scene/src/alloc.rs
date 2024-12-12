@@ -88,12 +88,8 @@ impl<T> Alloc<T> {
 
     /// Replace an `Asset` at the specified `Id` with a new one.
     pub fn set(&mut self, id: Id, node: Asset<T>) {
-        if id.raw() < self.alloc.len() {
-            self.alloc[id.raw()] = node;
-        } else {
-            // Consider adding error handling for invalid IDs.
-            panic!("Attempted to insert at an invalid Id: {:?}", id);
-        }
+        assert!(id.raw() < self.alloc.len(), "{:?}", id);
+        self.alloc[id.raw()] = node;
     }
 
     /// Get a reference to an `Asset` by `Id`.
@@ -113,14 +109,14 @@ impl<T> Alloc<T> {
 
     /// Get an iterator over an `Asset` and its children, starting from a root `Id`.
     pub fn branch_iter(&self, root: Id) -> impl Iterator<Item = &Asset<T>> {
-        let mut i = 0;
-        self.alloc[root.raw().min(self.alloc.len().saturating_sub(1))..]
+        let start_index = root.raw().min(self.alloc.len().saturating_sub(1));
+        let root_raw = root.raw();
+
+        self.alloc[start_index..]
             .iter()
-            .take_while(move |e| {
-                i += 1;
-                let parent = e.parent();
-                parent.raw() >= root.raw() || i == 1
-            })
+            .enumerate()
+            .take_while(move |(index, asset)| asset.parent().raw() >= root_raw || *index == 0)
+            .map(|(_, asset)| asset)
     }
 
     /// Truncate the allocation to the specified length.

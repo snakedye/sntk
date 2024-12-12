@@ -173,7 +173,7 @@ where
             .map(renderer::shader::Color::from)
             .unwrap_or("#ff000000".into());
         // println!("{:?} => {:?}", self.buf.borrow().lines[0].text(), rect);
-        scene.push(*rect, TextBuffer::new(&self.buf).with_color(color).into());
+        scene.add(*rect, TextBuffer::new(&self.buf).with_color(color).into());
         self.buf.borrow_mut().set_redraw(false);
     }
 }

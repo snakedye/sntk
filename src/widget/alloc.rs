@@ -49,7 +49,7 @@ where
             self.size.set(max + max / 2);
         }
         while scene.next_id().raw() < self.size.get() {
-            scene.push(Rect::new(rect.x, rect.y, 0., 0.), SntkShader::empty());
+            scene.add(Rect::new(rect.x, rect.y, 0., 0.), SntkShader::empty());
         }
     }
 }

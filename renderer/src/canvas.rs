@@ -31,18 +31,22 @@ impl<'a> Canvas<'a> {
         }
     }
 
-    pub fn transform(&self) -> Transform {
-        self.transform
-    }
-
+    // Commit the surface.
     pub fn is_defered(&self) -> bool {
         self.defer
     }
 
+    // Defer the surface commit.
     pub fn defer(&mut self) {
         self.defer = true;
     }
 
+    /// Gets the current transformation matrix.
+    pub fn transform(&self) -> Transform {
+        self.transform
+    }
+
+    /// Sets a new transformation matrix.
     pub fn set_transform(&mut self, transform: Transform) {
         self.transform = transform;
     }
@@ -53,7 +57,7 @@ impl<'a> Canvas<'a> {
     }
 
     /// Fill a [`Path`].
-    pub fn fill_path(&mut self, path: Path, paint: Paint, transform: Transform) {
+    pub fn fill(&mut self, path: Path, paint: Paint, transform: Transform) {
         self.pixmap.fill_path(
             &path,
             &paint,
@@ -65,7 +69,7 @@ impl<'a> Canvas<'a> {
     }
 
     /// Stroke a [`Path`].
-    pub fn stroke_path(&mut self, path: Path, stroke: &Stroke, paint: Paint, transform: Transform) {
+    pub fn stroke(&mut self, path: Path, stroke: &Stroke, paint: Paint, transform: Transform) {
         self.pixmap.stroke_path(
             &path,
             &paint,

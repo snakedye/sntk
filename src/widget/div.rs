@@ -89,10 +89,10 @@ impl<'a, W> DivRef<'a, W> {
                     .radii
                     .map(|r| r.to_absolute(background_rect.w.min(background_rect.h))),
             );
-        scene.push(border_rect, border.into());
-        scene.map(|mut builder| {
-            builder.push(background_rect, background.into());
-            self.widget.paint(&background_rect, &mut builder.fork())
+        scene.add(border_rect, border.into());
+        scene.build(|mut builder| {
+            builder.add(background_rect, background.into());
+            self.widget.paint(&background_rect, &mut builder.children())
         });
     }
 }

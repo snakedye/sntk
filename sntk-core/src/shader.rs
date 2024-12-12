@@ -16,14 +16,13 @@ pub struct SntkShader {
 
 #[derive(PartialEq, Clone, Debug, Default)]
 pub enum SntkShaderType {
-    Quad(rectangle::Fill),
-    StrokeQuad(rectangle::Border),
-    Text(TextBuffer),
     #[default]
     Empty,
     Clear,
-    // Surface,
-    Func(Function),
+    Quad(rectangle::Fill),
+    StrokeQuad(rectangle::Border),
+    Text(TextBuffer),
+    CustomShader(CustomShader),
 }
 
 impl SntkShader {
@@ -45,9 +44,9 @@ impl SntkShader {
     pub fn clear() -> Self {
         Self::new(SntkShaderType::Clear, Transform::identity())
     }
-    pub fn func(func: Function) -> Self {
+    pub fn custom(custom_shader: CustomShader) -> Self {
         Self {
-            shader: SntkShaderType::Func(func),
+            shader: SntkShaderType::CustomShader(custom_shader),
             transform: Transform::identity(),
         }
     }
@@ -60,7 +59,7 @@ impl SntkShader {
             SntkShaderType::Quad(shader) => shader,
             SntkShaderType::StrokeQuad(shader) => shader,
             SntkShaderType::Text(shader) => shader,
-            SntkShaderType::Func(shader) => shader,
+            SntkShaderType::CustomShader(shader) => shader,
             SntkShaderType::Clear => &ClearShader,
             // Self::Surface => &SurfaceShader,
             SntkShaderType::Empty => &(),
@@ -93,24 +92,24 @@ impl From<ClearShader> for SntkShader {
 }
 
 #[derive(Clone, Debug)]
-pub struct Function {
+pub struct CustomShader {
     data: Weak<dyn Any>,
     func: fn(&dyn Any, &mut Canvas, Rect),
 }
 
-impl PartialEq for Function {
+impl PartialEq for CustomShader {
     fn eq(&self, other: &Self) -> bool {
         self.func == other.func && self.data.ptr_eq(&other.data)
     }
 }
 
-impl Function {
+impl CustomShader {
     pub fn new(data: Weak<dyn Any>, func: fn(&dyn Any, &mut Canvas, Rect)) -> Self {
         Self { data, func }
     }
 }
 
-impl Shader<Canvas<'_>> for Function {
+impl Shader<Canvas<'_>> for CustomShader {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: Rect) {
         if let Some(data) = Weak::upgrade(&self.data) {
             (self.func)(data.as_ref(), canvas, rect)

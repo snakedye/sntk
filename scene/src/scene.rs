@@ -100,14 +100,15 @@ impl<T> Scene<T> {
 
     /// Check if a [`Node`] is dirty, i.e., if it or its parent has been damaged.
     fn is_node_dirty(&self, id: Id) -> bool {
-        if let Some((damage_id, node)) = self.damage.last().map(|d| d.id).zip(self.alloc.get(id)) {
-            if id.raw() > damage_id.raw() {
-                return self.is_node_dirty(node.parent());
-            } else if id == damage_id {
-                return true;
-            }
+        match self.damage.last() {
+            Some(damage) if damage.id == id => true,
+            Some(damage) if id.raw() > damage.id.raw() => self
+                .alloc
+                .get(id)
+                .map(|node| self.is_node_dirty(node.parent()))
+                .unwrap_or(false),
+            _ => false,
         }
-        false
     }
 
     /// A reference to the [`Alloc`] backing the [`Scene`].
@@ -121,6 +122,7 @@ impl<T> Scene<T> {
             index: Boc::Owned(0),
             parent: Id::ROOT,
             scene: self,
+            depth: 0,
         }
     }
 
@@ -239,71 +241,29 @@ pub struct SceneBuilder<'a, T> {
     parent: Id,
     index: Boc<'a, usize>,
     scene: &'a mut Scene<T>,
+    depth: usize,
 }
 
 impl<'a, T> SceneBuilder<'a, T> {
-    /// Get the [`Id`] of the next [`Asset`].
-    pub fn next_id(&self) -> Id {
-        Id::new(self.index.get())
-    }
-
-    /// Fork the [`SceneBuilder`] at a specific parent [`Id`].
-    pub fn fork_at<'c>(&'c mut self, parent: Id) -> SceneBuilder<'c, T>
-    where
-        'a: 'c,
-    {
-        SceneBuilder {
+    /// Begin building a new scene subtree at the given parent
+    pub fn at(scene: &'a mut Scene<T>, parent: Id) -> Self {
+        Self {
             parent,
-            index: self.index.clone(),
-            scene: self.scene,
+            index: Boc::Owned(0),
+            scene,
+            depth: 0,
         }
     }
 
-    /// Fork the [`SceneBuilder`] at the current index.
-    pub fn fork<'c>(&'c mut self) -> SceneBuilder<'c, T>
-    where
-        'a: 'c,
-    {
-        SceneBuilder {
-            parent: Id::new(self.index.saturating_sub(1)),
-            index: self.index.clone(),
-            scene: self.scene,
-        }
-    }
-
-    /// Mark the parent [`Asset`] as root of the group.
-    pub fn group<'c>(&'c mut self) -> SceneBuilder<'c, T>
-    where
-        'a: 'c,
-    {
-        let scene_builder = self.fork();
-        if let Some(parent) = scene_builder
-            .scene
-            .alloc
-            .get_mut(scene_builder.parent)
-            .filter(|node| node.root.is_none())
-        {
-            parent.root = Some(scene_builder.parent);
-        }
-        scene_builder
-    }
-
-    /// Apply a mapping function to the [`SceneBuilder`].
-    pub fn map<'c, F, U>(&'c mut self, f: F) -> U
-    where
-        F: FnOnce(SceneBuilder<'c, T>) -> U,
-        'a: 'c,
-    {
-        f(self.fork())
-    }
-
-    /// Insert an [`Asset`] in the scene.
-    pub fn push(&mut self, rect: Rect, texture: T) -> Id
+    /// Add a new asset as a child of the current parent
+    /// add
+    pub fn add(&mut self, rect: Rect, texture: T) -> Id
     where
         T: PartialEq,
     {
-        let id = self.next_id();
+        let id = Id::new(self.index.get());
         let mut node = Asset::new(self.parent, rect.ceil(), texture);
+
         if let Some(parent) = self.scene.alloc.get(self.parent) {
             node.root = parent.root;
         }
@@ -319,7 +279,58 @@ impl<'a, T> SceneBuilder<'a, T> {
         id
     }
 
-    /// Scan the rest of the scene to damage the remaining [`Node`]s.
+    /// Create a new builder for children of the given parent ID
+    /// children_of
+    pub fn children_of<'c>(&'c mut self, parent: Id) -> SceneBuilder<'c, T>
+    where
+        'a: 'c,
+    {
+        SceneBuilder {
+            parent,
+            index: self.index.clone(),
+            scene: self.scene,
+            depth: self.depth + 1,
+        }
+    }
+
+    /// Create a builder for children of the most recently added node
+    /// children
+    pub fn children<'c>(&'c mut self) -> SceneBuilder<'c, T>
+    where
+        'a: 'c,
+    {
+        let last_id = Id::new(self.index.saturating_sub(1));
+        self.children_of(last_id)
+    }
+
+    /// Create a group from the current node and return a builder for its children
+    pub fn group<'c>(&'c mut self) -> SceneBuilder<'c, T>
+    where
+        'a: 'c,
+    {
+        let builder = self.children();
+        if let Some(parent) = builder
+            .scene
+            .alloc
+            .get_mut(builder.parent)
+            .filter(|node| node.root.is_none())
+        {
+            parent.root = Some(builder.parent);
+        }
+        builder
+    }
+
+    /// Apply a function to build a subtree
+    /// build
+    pub fn build<'c, F, U>(&'c mut self, f: F) -> U
+    where
+        F: FnOnce(SceneBuilder<'c, T>) -> U,
+        'a: 'c,
+    {
+        f(self.children())
+    }
+
+    /// Finish building and clean up any remaining nodes
     pub fn finish(mut self)
     where
         T: Default + PartialEq + std::fmt::Debug,
@@ -329,13 +340,15 @@ impl<'a, T> SceneBuilder<'a, T> {
 
         for id in (index..len).map(Id::new) {
             if let Some(node) = self.scene.alloc.get(id) {
-                // Mark the parent node
                 self.parent = node.parent();
-
-                // Replace the node with a default value
-                self.push(node.rect(), T::default());
+                self.add(node.rect(), T::default());
             }
         }
+    }
+
+    // Private helper
+    pub fn next_id(&self) -> Id {
+        Id::new(self.index.get())
     }
 }
 
@@ -350,12 +363,12 @@ mod tests {
 
         let mut scene_builder = scene.builder();
 
-        scene_builder.push(Rect::UNBOUNDED, 0);
-        scene_builder.push(Rect::UNBOUNDED, 21);
-        let mut builder_a = SceneBuilder::fork_at(&mut scene_builder, Id::new(1));
-        builder_a.push(Rect::UNBOUNDED, 2);
-        builder_a.push(Rect::UNBOUNDED, 3);
-        scene_builder.push(Rect::UNBOUNDED, 4);
+        scene_builder.add(Rect::UNBOUNDED, 0);
+        scene_builder.add(Rect::UNBOUNDED, 21);
+        let mut builder_a = SceneBuilder::children_of(&mut scene_builder, Id::new(1));
+        builder_a.add(Rect::UNBOUNDED, 2);
+        builder_a.add(Rect::UNBOUNDED, 3);
+        scene_builder.add(Rect::UNBOUNDED, 4);
 
         assert_eq!(
             Some(Id::new(1)),
@@ -380,19 +393,19 @@ mod tests {
         let mut scene_builder = scene.builder();
 
         for i in 0..4 {
-            scene_builder.push(Rect::UNBOUNDED, i);
+            scene_builder.add(Rect::UNBOUNDED, i);
         }
-        let mut builder_a = scene_builder.fork_at(Id::new(3));
-        builder_a.push(Rect::UNBOUNDED, 4);
+        let mut builder_a = scene_builder.children_of(Id::new(3));
+        builder_a.add(Rect::UNBOUNDED, 4);
 
         scene.damage.clear();
         let mut scene_builder = scene.builder();
 
-        scene_builder.push(Rect::UNBOUNDED, 0);
-        scene_builder.push(Rect::UNBOUNDED, 1);
-        scene_builder.push(Rect::UNBOUNDED, 2);
-        scene_builder.push(Rect::UNBOUNDED, 1);
-        scene_builder.push(Rect::UNBOUNDED, 5);
+        scene_builder.add(Rect::UNBOUNDED, 0);
+        scene_builder.add(Rect::UNBOUNDED, 1);
+        scene_builder.add(Rect::UNBOUNDED, 2);
+        scene_builder.add(Rect::UNBOUNDED, 1);
+        scene_builder.add(Rect::UNBOUNDED, 5);
 
         assert_eq!(Id::new(3), scene.damage[0].id);
         assert_eq!(Id::new(4), scene.damage[1].id);
@@ -408,7 +421,7 @@ mod tests {
         let test_rect = Rect::new(0., 0., 100., 100.);
 
         for i in 0..4 {
-            scene_builder.push(Rect::default(), i);
+            scene_builder.add(Rect::default(), i);
         }
 
         scene.drain_damage().count();
@@ -416,7 +429,7 @@ mod tests {
         let mut scene_builder = scene.builder();
 
         for i in 0..4 {
-            scene_builder.push(test_rect, i);
+            scene_builder.add(test_rect, i);
         }
 
         let rect = scene.damage().next().unwrap().clone();
@@ -432,14 +445,14 @@ mod tests {
         let mut scene_builder = scene.builder();
 
         for i in 0..4 {
-            scene_builder.push(Rect::UNBOUNDED, i);
+            scene_builder.add(Rect::UNBOUNDED, i);
         }
-        let mut builder_a = scene_builder.fork_at(Id::new(3));
+        let mut builder_a = scene_builder.children_of(Id::new(3));
         for i in 0..3 {
-            builder_a.push(Rect::UNBOUNDED, i);
+            builder_a.add(Rect::UNBOUNDED, i);
         }
         for i in 0..2 {
-            scene_builder.push(Rect::UNBOUNDED, i);
+            scene_builder.add(Rect::UNBOUNDED, i);
         }
 
         let count = scene.alloc.branch_iter(Id::new(3)).count();
@@ -455,18 +468,18 @@ mod tests {
         let mut scene_builder = scene.builder();
 
         for i in 0..4 {
-            scene_builder.push(Rect::UNBOUNDED, i);
+            scene_builder.add(Rect::UNBOUNDED, i);
         }
-        let mut builder_a = scene_builder.fork_at(Id::new(3));
-        builder_a.push(Rect::UNBOUNDED, 2);
-        scene_builder.push(Rect::UNBOUNDED, 5);
+        let mut builder_a = scene_builder.children_of(Id::new(3));
+        builder_a.add(Rect::UNBOUNDED, 2);
+        scene_builder.add(Rect::UNBOUNDED, 5);
 
         let mut scene_builder = scene.builder();
 
-        scene_builder.push(Rect::UNBOUNDED, 0);
-        scene_builder.push(Rect::UNBOUNDED, 1);
-        scene_builder.push(Rect::UNBOUNDED, 2);
-        scene_builder.push(Rect::UNBOUNDED, 5);
+        scene_builder.add(Rect::UNBOUNDED, 0);
+        scene_builder.add(Rect::UNBOUNDED, 1);
+        scene_builder.add(Rect::UNBOUNDED, 2);
+        scene_builder.add(Rect::UNBOUNDED, 5);
 
         let id = Id::new(4);
 
@@ -480,10 +493,10 @@ mod tests {
 
         let mut scene_builder = scene.builder();
         for i in 0..5 {
-            scene_builder.push(Rect::UNBOUNDED, i);
-            scene_builder.map(|mut builder| {
+            scene_builder.add(Rect::UNBOUNDED, i);
+            scene_builder.build(|mut builder| {
                 for j in 1..5 {
-                    builder.push(Rect::UNBOUNDED, j);
+                    builder.add(Rect::UNBOUNDED, j);
                 }
             });
         }
@@ -500,24 +513,24 @@ mod tests {
 
         let mut scene_builder = scene.builder();
 
-        scene_builder.push(Rect::new(0., 0., 2000., 2000.), i32::MAX);
-        scene_builder.push(rect, i32::MIN);
+        scene_builder.add(Rect::new(0., 0., 2000., 2000.), i32::MAX);
+        scene_builder.add(rect, i32::MIN);
         let mut group = scene_builder.group();
 
         for i in 0..5 {
-            group.push(rect, i);
+            group.add(rect, i);
         }
 
         scene.drain_damage().count();
 
         scene_builder = scene.builder();
 
-        scene_builder.push(Rect::new(0., 0., 2000., 2000.), i32::MAX);
-        scene_builder.push(rect, i32::MIN);
+        scene_builder.add(Rect::new(0., 0., 2000., 2000.), i32::MAX);
+        scene_builder.add(rect, i32::MIN);
         let mut group = scene_builder.group();
 
         for i in 0..6 {
-            group.push(rect, i);
+            group.add(rect, i);
         }
 
         assert_eq!(scene.damage[0].id, Id::new(1));
@@ -533,24 +546,24 @@ mod tests {
 
         let mut scene_builder = scene.builder();
 
-        scene_builder.push(Rect::UNBOUNDED, i32::MAX);
-        scene_builder.push(rect, i32::MIN);
+        scene_builder.add(Rect::UNBOUNDED, i32::MAX);
+        scene_builder.add(rect, i32::MIN);
         let mut group = scene_builder.group();
 
         for i in 0..5 {
-            group.push(rect, i);
+            group.add(rect, i);
         }
 
         scene.drain_damage().count();
 
         scene_builder = scene.builder();
 
-        scene_builder.push(Rect::UNBOUNDED, i32::MAX);
-        scene_builder.push(rect, i32::MIN);
+        scene_builder.add(Rect::UNBOUNDED, i32::MAX);
+        scene_builder.add(rect, i32::MIN);
         let mut group = scene_builder.group();
 
         for i in 0..5 {
-            group.push(rect, i);
+            group.add(rect, i);
         }
 
         assert_eq!(scene.damage.len(), 0)
@@ -564,17 +577,17 @@ mod tests {
         let mut scene_builder = scene.builder();
 
         for i in 0..5 {
-            scene_builder.push(Rect::UNBOUNDED, i);
+            scene_builder.add(Rect::UNBOUNDED, i);
         }
 
         scene.damage.clear();
         let mut scene_builder = scene.builder();
 
         for i in 0..3 {
-            scene_builder.push(Rect::UNBOUNDED, i);
+            scene_builder.add(Rect::UNBOUNDED, i);
         }
         for _ in 3..5 {
-            scene_builder.push(Rect::UNBOUNDED, 1);
+            scene_builder.add(Rect::UNBOUNDED, 1);
         }
 
         assert_eq!(scene.damage.len(), 2);

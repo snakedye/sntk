@@ -66,7 +66,7 @@ impl<T> Widget<T> for Separator {
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         match self.style {
             SeparatorStyle::Color(color) => {
-                scene.push(*rect, Fill::default().color(color).into());
+                scene.add(*rect, Fill::default().color(color).into());
             }
         }
     }

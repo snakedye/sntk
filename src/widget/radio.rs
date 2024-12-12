@@ -97,7 +97,7 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.push(*rect, SntkShader::empty());
+        scene.add(*rect, SntkShader::empty());
         Widget::<()>::paint(&self.style.finish(()), rect, &mut scene.group())
     }
 }

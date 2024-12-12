@@ -1,6 +1,6 @@
 use std::sync::{atomic::AtomicBool, Arc, OnceLock, RwLock};
 
-use sntk_core::{shader::Function, style::identity::OwnedIdent};
+use sntk_core::{shader::CustomShader, style::identity::OwnedIdent};
 use vanilla::{event::SubsurfaceConfigure, shell::CallbackQueue};
 
 use crate::platform;
@@ -183,26 +183,29 @@ where
             .get()
             .map(|_| self.callback_queue.downgrade().unwrap())
             .unwrap_or_default();
-        scene.push(
+        scene.add(
             Rect::new(rect.x + rect.w / 2., rect.y + rect.h / 2., 0., 0.),
             sntk_core::shader::SntkShader::empty(),
         );
-        scene.map(|mut scene| {
-            scene.push(
+        scene.build(|mut scene| {
+            scene.add(
                 *rect,
-                sntk_core::shader::SntkShader::func(Function::new(queue, |queue, canvas, rect| {
-                    canvas.defer();
-                    let queue: &OnceLock<CallbackQueue> = queue.downcast_ref().unwrap();
-                    if let Some(callback_queue) = queue.get() {
-                        callback_queue.request(vanilla::shell::Command::Subsurface(
-                            vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {
-                                position: Some((rect.x as i32, rect.y as i32)),
-                                new_size: Some((rect.w as u32, rect.h as u32)),
-                                parent_size: (None, None),
-                            }),
-                        ));
-                    }
-                })),
+                sntk_core::shader::SntkShader::custom(CustomShader::new(
+                    queue,
+                    |queue, canvas, rect| {
+                        canvas.defer();
+                        let queue: &OnceLock<CallbackQueue> = queue.downcast_ref().unwrap();
+                        if let Some(callback_queue) = queue.get() {
+                            callback_queue.request(vanilla::shell::Command::Subsurface(
+                                vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {
+                                    position: Some((rect.x as i32, rect.y as i32)),
+                                    new_size: Some((rect.w as u32, rect.h as u32)),
+                                    parent_size: (None, None),
+                                }),
+                            ));
+                        }
+                    },
+                )),
             );
         });
     }

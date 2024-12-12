@@ -169,7 +169,7 @@ impl<'a> Shader<Canvas<'a>> for Fill {
                 anti_alias: true,
                 force_hq_pipeline: false,
             };
-            canvas.fill_path(path, paint, tiny_skia::Transform::identity());
+            canvas.fill(path, paint, tiny_skia::Transform::identity());
         }
     }
     fn clear(&self, canvas: &mut Canvas<'a>, rect: scene::rect::Rect) {
@@ -180,7 +180,7 @@ impl<'a> Shader<Canvas<'a>> for Fill {
                 anti_alias: false,
                 force_hq_pipeline: false,
             };
-            canvas.fill_path(path, paint, tiny_skia::Transform::identity());
+            canvas.fill(path, paint, tiny_skia::Transform::identity());
         }
     }
 }
@@ -200,7 +200,7 @@ impl<'a> Shader<Canvas<'a>> for Border {
             let mut stroke = Stroke::default();
             stroke.line_cap = tiny_skia::LineCap::Square;
             stroke.width = self.width;
-            canvas.stroke_path(
+            canvas.stroke(
                 path,
                 &stroke,
                 paint,

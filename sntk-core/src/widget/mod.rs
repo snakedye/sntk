@@ -111,6 +111,6 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.push(*rect, self.clone().into());
+        scene.add(*rect, self.clone().into());
     }
 }

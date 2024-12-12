@@ -38,8 +38,8 @@ where
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         if self.lens.cache() {
-            scene.push(*rect, SntkShader::empty());
-            scene.map(|mut scene| self.widget.paint(rect, &mut scene))
+            scene.add(*rect, SntkShader::empty());
+            scene.build(|mut scene| self.widget.paint(rect, &mut scene))
         } else {
             self.widget.paint(rect, scene);
         }

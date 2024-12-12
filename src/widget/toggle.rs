@@ -169,7 +169,7 @@ where
             Padding::new(Painter::new(handle_renderer))
                 .padding(self.style.padding.map(|u| u as f32)),
         );
-        scene.push(*rect, SntkShader::empty());
+        scene.add(*rect, SntkShader::empty());
         Widget::<()>::paint(&toggle, rect, &mut scene.group())
     }
 }

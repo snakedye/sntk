@@ -160,7 +160,7 @@ where
         let handle_width = rect.w.min(rect.h);
 
         // The group's root node.
-        let _ = scene.push(
+        let _ = scene.add(
             rect.pad(-handle_width / handle_ratio / 2.),
             sntk_core::shader::SntkShader::empty(),
         );

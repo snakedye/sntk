@@ -248,7 +248,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let mut scene = self.scene.builder();
 
-        scene.push(
+        scene.add(
             scene::rect::Rect::new(
                 0.,
                 0.,
@@ -265,7 +265,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 w as f32,
                 h as f32,
             ),
-            &mut scene.fork(),
+            &mut scene.children(),
         );
 
         scene.finish();

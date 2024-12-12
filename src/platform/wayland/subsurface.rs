@@ -256,9 +256,9 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             self.surface_size.h as f32,
         );
 
-        scene.push(root, SntkShader::clear());
+        scene.add(root, SntkShader::clear());
 
-        self.widget.paint(&root, &mut scene.fork());
+        self.widget.paint(&root, &mut scene.children());
 
         scene.finish();
 

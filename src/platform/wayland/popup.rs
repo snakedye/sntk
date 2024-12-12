@@ -72,7 +72,7 @@ impl<T> Popup<T> {
         let mut scene = Scene::new(Alloc::new());
         scene
             .builder()
-            .push(scene::rect::Rect::default(), SntkShader::clear()); // We put a simple root shader so there's damage on the first frame.
+            .add(scene::rect::Rect::default(), SntkShader::clear()); // We put a simple root shader so there's damage on the first frame.
         Self {
             size: Size::new(0, 0),
             widget,
@@ -276,14 +276,14 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         let mut scene = self.scene.builder();
 
-        scene.push(
+        scene.add(
             scene::rect::Rect::new(0., 0., w as f32, h as f32),
             renderer::shader::ClearShader.into(),
         );
 
         self.widget.paint(
             &scene::rect::Rect::new(0., 0., w as f32, h as f32),
-            &mut scene.fork(),
+            &mut scene.children(),
         );
 
         scene.finish();
