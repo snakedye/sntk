@@ -321,7 +321,6 @@ impl<'a, T> SceneBuilder<'a, T> {
     }
 
     /// Apply a function to build a subtree
-    /// build
     pub fn build<'c, F, U>(&'c mut self, f: F) -> U
     where
         F: FnOnce(SceneBuilder<'c, T>) -> U,

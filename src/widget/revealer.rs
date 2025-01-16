@@ -140,11 +140,11 @@ where
             }
         }
 
-        let flags = !self
-            .animation
-            .finished()
-            .then_some(ChangeFlags::ANIMATE)
-            .unwrap_or_default();
+        let flags = if !self.animation.finished() {
+            ChangeFlags::ANIMATE
+        } else {
+            ChangeFlags::empty()
+        };
 
         self.widget.event(event, cx, data) | flags
     }
@@ -164,7 +164,7 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        if let LifeCycle::WidgetAdded = event {
+        if !self.widget.is_alive() {
             self.animation.advance_to(f64::MAX);
             self.lens.read(data);
         }

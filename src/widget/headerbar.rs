@@ -24,7 +24,7 @@ where
     fn event(&mut self, event: &Event, cx: &mut Context<T>, data: &mut T) -> ChangeFlags {
         if let Event::Configure(flags) = event {
             if !flags.contains(WindowState::RESIZING) {
-                return self.widget.event(event, cx, data) | ChangeFlags::UPDATE;
+                return self.widget.event(event, cx, data) | ChangeFlags::STYLE;
             }
         }
         self.widget.event(event, cx, data)

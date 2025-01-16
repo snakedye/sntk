@@ -2,7 +2,11 @@ use renderer::scene::rect::{Rect, Size, Vec2D};
 use renderer::scene::SceneBuilder;
 
 use crate::context::Context;
-use crate::{event::Event, flags::ChangeFlags, lifecycle::LifeCycle, style::identity::Identifiers};
+use crate::{
+    event::Event,
+    flags::{ChangeFlags, LifeCycle},
+    style::identity::Identifiers,
+};
 
 mod column;
 // mod div;

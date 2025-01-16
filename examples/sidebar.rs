@@ -23,7 +23,7 @@ where
 {
     type ThemeType = DefaultStyleSheet;
     fn get_theme(&self) -> Self::ThemeType {
-        DefaultStyleSheet::Dark
+        DefaultStyleSheet::Light
     }
 }
 

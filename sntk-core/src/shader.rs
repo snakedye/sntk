@@ -1,4 +1,4 @@
-use std::{any::Any, sync::Weak};
+use std::sync::Weak;
 
 use renderer::{
     scene::{rect::Rect, shader::Shader},
@@ -93,31 +93,30 @@ impl From<ClearShader> for SntkShader {
 
 #[derive(Clone, Debug)]
 pub struct CustomShader {
-    data: Weak<dyn Any>,
-    func: fn(&dyn Any, &mut Canvas, Rect),
+    shader: Weak<dyn for<'a> Shader<Canvas<'a>> + 'static>,
 }
 
 impl PartialEq for CustomShader {
     fn eq(&self, other: &Self) -> bool {
-        self.func == other.func && self.data.ptr_eq(&other.data)
+        Weak::ptr_eq(&self.shader, &other.shader)
     }
 }
 
 impl CustomShader {
-    pub fn new(data: Weak<dyn Any>, func: fn(&dyn Any, &mut Canvas, Rect)) -> Self {
-        Self { data, func }
+    pub fn new(shader: Weak<dyn for<'a> Shader<Canvas<'a>> + 'static>) -> Self {
+        Self { shader }
     }
 }
 
 impl Shader<Canvas<'_>> for CustomShader {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: Rect) {
-        if let Some(data) = Weak::upgrade(&self.data) {
-            (self.func)(data.as_ref(), canvas, rect)
+        if let Some(shader) = self.shader.upgrade() {
+            shader.clear(canvas, rect);
         }
     }
     fn paint(&self, canvas: &mut Canvas<'_>, rect: Rect) {
-        if let Some(data) = Weak::upgrade(&self.data) {
-            (self.func)(data.as_ref(), canvas, rect)
+        if let Some(shader) = self.shader.upgrade() {
+            shader.paint(canvas, rect);
         }
     }
     fn is_opaque(&self) -> bool {
@@ -129,8 +128,6 @@ impl Shader<Canvas<'_>> for SntkShader {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
         let old_transform = canvas.transform();
         let transform = self.transform;
-        // let invert_transform = transform.invert().unwrap();
-
         canvas.set_transform(canvas.transform().pre_concat(transform));
         self.as_shader().clear(canvas, rect);
         canvas.set_transform(old_transform);
@@ -138,8 +135,6 @@ impl Shader<Canvas<'_>> for SntkShader {
     fn paint(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
         let old_transform = canvas.transform();
         let transform = self.transform;
-        // let invert_transform = transform.invert().unwrap();
-
         canvas.set_transform(canvas.transform().pre_concat(transform));
         self.as_shader().paint(canvas, rect);
         canvas.set_transform(old_transform);

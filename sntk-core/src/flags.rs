@@ -20,9 +20,6 @@ bitflags::bitflags! {
         /// Indicates a change in widget style.
         const READ = 0b10000000;
 
-        /// Indicates the addition of a new widget.
-        const WIDGET_ADDED = 0b00100000;
-
         /// Indicates a change in pointer focus.
         const POINTER_FOCUS = 0b01000000;
 
@@ -30,7 +27,7 @@ bitflags::bitflags! {
         const INIT = Self::UPDATE.bits() | Self::LAYOUT.bits() | Self::PAINT.bits() | Self::STYLE.bits() | Self::READ.bits();
 
         /// A combination of flags indicating changes related to widget lifecycle and style.
-        const LIFECYCLE = Self::STYLE.bits() | Self::WIDGET_ADDED.bits();
+        const LIFECYCLE = Self::STYLE.bits();
     }
 }
 
@@ -67,6 +64,18 @@ bitflags::bitflags! {
 
         /// A combination of flags indicating any tiled state (left, right, top, or bottom).
         const TILED = Self::TILED_BOTTOM.bits() | Self::TILED_TOP.bits() | Self::TILED_RIGHT.bits() | Self::TILED_LEFT.bits();
+    }
+}
+
+bitflags::bitflags! {
+    /// A set of flags indicating changes or events in the widget system.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct LifeCycle: u16 {
+        /// Send to widget when it is added to the application.
+        const WIDGET_ADDED = 0b00100000;
+
+        /// Indicates a change in widget style.
+        const STYLE = 0b00010000;
     }
 }
 

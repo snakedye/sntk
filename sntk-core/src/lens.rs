@@ -143,14 +143,15 @@ where
 }
 
 impl<L, U> Memoize<L, U> {
-    /// A 'Memoize' instance initialized with a hash value of zero.
+    // Create a new instance of the Memoize struct.
     pub fn new(lens: L) -> Self {
         Self {
-            data: Cell::new(None), // Initialize 'hash' with zero using a Cell for interior mutability.
+            data: Cell::new(None), // Initialize 'data' with None using a Cell for interior mutability.
             lens,
         }
     }
 
+    /// Get the cached data.
     pub fn cache(&self) -> U
     where
         U: Copy + Default,

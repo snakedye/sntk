@@ -107,7 +107,7 @@ impl<T, W: Widget<T>> Widget<T> for PopupInner<W> {
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        if let LifeCycle::WidgetAdded = event {
+        if event.contains(LifeCycle::WIDGET_ADDED) {
             if let Some(popup) = cx
                 .platform()
                 .raw_handle()

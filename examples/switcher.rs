@@ -1,3 +1,5 @@
+// Completely broken example, needs to be fixed
+
 use sntk::{
     platform::{init_client, wayland::TopLevel},
     widget::{DivStyle, Label, Switcher, WidgetBuilder},

@@ -8,7 +8,7 @@ use sntk_core::{
     shader::SntkShader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
-    ChangeFlags, MouseButton, Pointer,
+    ChangeFlags, LifeCycle, MouseButton, Pointer,
 };
 use vanilla::{
     shell::popup::PopupHandler,
@@ -101,10 +101,11 @@ impl<T> Popup<T> {
         if flags.contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(cx, data)
         }
-        if flags.intersects(ChangeFlags::STYLE) {
-            flags |=
-                self.widget
-                    .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
+        let lifecycle = LifeCycle::from_bits_truncate(flags.bits());
+        if !lifecycle.is_empty() {
+            flags |= self
+                .widget
+                .lifecycle(&lifecycle, &Identifiers::new(), cx, data);
         }
         if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
@@ -159,7 +160,7 @@ impl<T> PopupHandler<WaylandContext<T>> for Popup<T> {
 
         if let ConfigureKind::Initial = configure.kind {
             flags = self.lifecycle(
-                sntk_core::LifeCycle::WidgetAdded,
+                sntk_core::LifeCycle::all(),
                 ChangeFlags::LAYOUT | ChangeFlags::PAINT,
                 &mut context,
                 &mut cx.data,

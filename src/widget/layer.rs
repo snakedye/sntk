@@ -1,7 +1,8 @@
-use std::sync::{atomic::AtomicBool, Arc, OnceLock, RwLock};
+use std::sync::{atomic::AtomicBool, Arc, RwLock, Weak};
 
+use renderer::Canvas;
 use sntk_core::{shader::CustomShader, style::identity::OwnedIdent};
-use vanilla::{event::SubsurfaceConfigure, shell::CallbackQueue};
+use vanilla::{event::SubsurfaceConfigure, shell::CallbackQueueHandle};
 
 use crate::platform;
 
@@ -16,9 +17,12 @@ pub struct Layer<W> {
     lock: Arc<AtomicBool>,
     /// The list of identifiers associated with the layer.
     idents: Arc<RwLock<Vec<OwnedIdent>>>,
-    /// The callback queue used to handle events.
-    pub(super) callback_queue: vanilla::shell::CallbackQueueHandle,
+    /// The shader used to configure subsurfaces.
+    shader: Arc<SubsurfaceShader>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LayerSurfaceSyncError;
 
 struct LayerInner<W> {
     widget: Pod<W>,
@@ -66,12 +70,26 @@ impl<W> Layer<W> {
             }),
             lock,
             idents,
-            callback_queue,
+            shader: SubsurfaceShader::new(callback_queue),
+            // callback_queue,
         }
     }
 
     pub fn is_alive(&self) -> bool {
-        self.callback_queue.get().is_some()
+        self.shader.queue.get().is_some()
+    }
+
+    pub fn sync(&self) -> Result<(), LayerSurfaceSyncError> {
+        if !self.lock.swap(false, std::sync::atomic::Ordering::Relaxed) {
+            self.lock.store(true, std::sync::atomic::Ordering::Relaxed);
+            self.shader
+                .queue
+                .get()
+                .inspect(|callback_queue| callback_queue.request_sync());
+            return Ok(());
+        }
+
+        Err(LayerSurfaceSyncError)
     }
 }
 
@@ -99,7 +117,7 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        if let LifeCycle::WidgetAdded = event {
+        if event.contains(LifeCycle::WIDGET_ADDED) {
             if let Some(subsurface) = cx
                 .platform()
                 .raw_handle()
@@ -142,7 +160,8 @@ where
     fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
         if !self.lock.swap(false, std::sync::atomic::Ordering::Relaxed) {
             self.lock.store(true, std::sync::atomic::Ordering::Relaxed);
-            self.callback_queue
+            self.shader
+                .queue
                 .get()
                 .inspect(|callback_queue| callback_queue.request_sync());
         }
@@ -162,15 +181,18 @@ where
                 vec.push(ident.to_owned());
             }
         }
-        if let LifeCycle::WidgetAdded = event {
-            if let Some(widget) = self.widget.take() {
-                cx.platform().spawn_window(
-                    &platform::wayland::subsurface::SubsurfaceParams {
-                        zorder: vanilla::shell::subsurface::ZOrder::Above,
-                    },
-                    Box::new(widget),
-                );
+        if event.contains(LifeCycle::STYLE) {
+            if let Err(err) = self.sync() {
+                log::error!("Failed to synchronize layer surface: {:?}", err);
             }
+        }
+        if let Some(widget) = self.widget.take() {
+            cx.platform().spawn_window(
+                &platform::wayland::subsurface::SubsurfaceParams {
+                    zorder: vanilla::shell::subsurface::ZOrder::Above,
+                },
+                Box::new(widget),
+            );
         }
         ChangeFlags::READ
     }
@@ -178,35 +200,57 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        let queue = self
-            .callback_queue
-            .get()
-            .map(|_| self.callback_queue.downgrade().unwrap())
-            .unwrap_or_default();
         scene.add(
-            Rect::new(rect.x + rect.w / 2., rect.y + rect.h / 2., 0., 0.),
+            rect.center().into(), // Center the subsurface.
             sntk_core::shader::SntkShader::empty(),
         );
         scene.build(|mut scene| {
-            scene.add(
-                *rect,
-                sntk_core::shader::SntkShader::custom(CustomShader::new(
-                    queue,
-                    |queue, canvas, rect| {
-                        canvas.defer();
-                        let queue: &OnceLock<CallbackQueue> = queue.downcast_ref().unwrap();
-                        if let Some(callback_queue) = queue.get() {
-                            callback_queue.request(vanilla::shell::Command::Subsurface(
-                                vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {
-                                    position: Some((rect.x as i32, rect.y as i32)),
-                                    new_size: Some((rect.w as u32, rect.h as u32)),
-                                    parent_size: (None, None),
-                                }),
-                            ));
-                        }
-                    },
-                )),
-            );
+            if self.is_alive() {
+                scene.add(
+                    Rect::new(rect.x, rect.y, rect.w, rect.h),
+                    sntk_core::shader::SntkShader::custom(CustomShader::new(
+                        SubsurfaceShader::as_dyn(&self.shader),
+                    )),
+                );
+            } else {
+                scene.add(
+                    Rect::new(rect.x, rect.y, rect.w, rect.h),
+                    sntk_core::shader::SntkShader::empty(),
+                );
+            }
         });
+    }
+}
+
+// A shader used to configure subsurfaces.
+struct SubsurfaceShader {
+    queue: CallbackQueueHandle,
+}
+
+impl SubsurfaceShader {
+    fn new(queue: CallbackQueueHandle) -> Arc<Self> {
+        Arc::new(SubsurfaceShader { queue })
+    }
+    fn as_dyn(t: &Arc<Self>) -> Weak<(dyn for<'a> scene::shader::Shader<Canvas<'a>> + 'static)> {
+        let t = Arc::downgrade(t);
+        return t;
+    }
+}
+
+impl<'a> scene::shader::Shader<Canvas<'a>> for SubsurfaceShader {
+    fn is_opaque(&self) -> bool {
+        false
+    }
+    fn paint(&self, canvas: &mut Canvas<'a>, rect: scene::rect::Rect) {
+        canvas.defer();
+        if let Some(queue) = self.queue.get() {
+            queue.request(vanilla::shell::Command::Subsurface(
+                vanilla::shell::SubsurfaceCommand::Configure(SubsurfaceConfigure {
+                    position: Some((rect.x as i32, rect.y as i32)),
+                    new_size: Some((rect.w as u32, rect.h as u32)),
+                    parent_size: (None, None),
+                }),
+            ));
+        }
     }
 }
