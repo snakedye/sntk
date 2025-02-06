@@ -303,6 +303,11 @@ impl<'a, T> SceneBuilder<'a, T> {
         self.children_of(last_id)
     }
 
+    /// Get the number of children added to the current parent
+    pub fn children_count(&self) -> usize {
+        self.index.get() - self.parent.raw()
+    }
+
     /// Create a group from the current node and return a builder for its children
     pub fn group<'c>(&'c mut self) -> SceneBuilder<'c, T>
     where
@@ -343,11 +348,6 @@ impl<'a, T> SceneBuilder<'a, T> {
                 self.add(node.rect(), T::default());
             }
         }
-    }
-
-    // Private helper
-    pub fn next_id(&self) -> Id {
-        Id::new(self.index.get())
     }
 }
 

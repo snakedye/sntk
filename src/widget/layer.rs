@@ -18,7 +18,7 @@ pub struct Layer<W> {
     /// The list of identifiers associated with the layer.
     idents: Arc<RwLock<Vec<OwnedIdent>>>,
     /// The shader used to configure subsurfaces.
-    shader: Arc<SubsurfaceShader>,
+    surface_shader: Arc<SubsurfaceShader>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,19 +70,19 @@ impl<W> Layer<W> {
             }),
             lock,
             idents,
-            shader: SubsurfaceShader::new(callback_queue),
+            surface_shader: SubsurfaceShader::new(callback_queue),
             // callback_queue,
         }
     }
 
     pub fn is_alive(&self) -> bool {
-        self.shader.queue.get().is_some()
+        self.surface_shader.queue.get().is_some()
     }
 
     pub fn sync(&self) -> Result<(), LayerSurfaceSyncError> {
         if !self.lock.swap(false, std::sync::atomic::Ordering::Relaxed) {
             self.lock.store(true, std::sync::atomic::Ordering::Relaxed);
-            self.shader
+            self.surface_shader
                 .queue
                 .get()
                 .inspect(|callback_queue| callback_queue.request_sync());
@@ -160,7 +160,7 @@ where
     fn update(&mut self, _cx: &mut Context<T>, _data: &T) -> ChangeFlags {
         if !self.lock.swap(false, std::sync::atomic::Ordering::Relaxed) {
             self.lock.store(true, std::sync::atomic::Ordering::Relaxed);
-            self.shader
+            self.surface_shader
                 .queue
                 .get()
                 .inspect(|callback_queue| callback_queue.request_sync());
@@ -209,7 +209,7 @@ where
                 scene.add(
                     Rect::new(rect.x, rect.y, rect.w, rect.h),
                     sntk_core::shader::SntkShader::custom(CustomShader::new(
-                        SubsurfaceShader::as_dyn(&self.shader),
+                        SubsurfaceShader::as_dyn(&self.surface_shader),
                     )),
                 );
             } else {

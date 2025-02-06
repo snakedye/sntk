@@ -5,6 +5,8 @@ pub mod widget;
 pub use renderer;
 pub use scene;
 
+pub use sntk_core as core;
+
 pub fn add(left: usize, right: usize) -> usize {
     left + right
 }
