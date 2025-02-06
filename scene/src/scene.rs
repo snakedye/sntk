@@ -122,7 +122,6 @@ impl<T> Scene<T> {
             index: Boc::Owned(0),
             parent: Id::ROOT,
             scene: self,
-            depth: 0,
         }
     }
 
@@ -241,7 +240,6 @@ pub struct SceneBuilder<'a, T> {
     parent: Id,
     index: Boc<'a, usize>,
     scene: &'a mut Scene<T>,
-    depth: usize,
 }
 
 impl<'a, T> SceneBuilder<'a, T> {
@@ -251,7 +249,6 @@ impl<'a, T> SceneBuilder<'a, T> {
             parent,
             index: Boc::Owned(0),
             scene,
-            depth: 0,
         }
     }
 
@@ -289,7 +286,6 @@ impl<'a, T> SceneBuilder<'a, T> {
             parent,
             index: self.index.clone(),
             scene: self.scene,
-            depth: self.depth + 1,
         }
     }
 
