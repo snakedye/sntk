@@ -190,6 +190,14 @@ impl<T> Scene<T> {
             node.as_ref().paint(canvas, node.rect());
         }
     }
+
+    /// Get the depth of a node in the scene.
+    pub fn depth(&self, id: Id) -> usize {
+        self.alloc
+            .get(id)
+            .filter(|node| node.parent() != id)
+            .map_or(0, |node| 1 + self.depth(node.parent()))
+    }
 }
 
 /// Borrow on clone
@@ -250,6 +258,11 @@ impl<'a, T> SceneBuilder<'a, T> {
             index: Boc::Owned(0),
             scene,
         }
+    }
+
+    /// Get the depth of the current parent
+    pub fn depth(&self) -> usize {
+        self.scene.depth(self.parent)
     }
 
     /// Add a new asset as a child of the current parent
@@ -586,5 +599,30 @@ mod tests {
         }
 
         assert_eq!(scene.damage.len(), 2);
+    }
+
+    #[test]
+    fn scene_depth() {
+        let alloc = Alloc::new();
+        let mut scene = Scene::new(alloc);
+
+        let mut scene_builder = scene.builder();
+
+        for i in 0..4 {
+            scene_builder.add(Rect::UNBOUNDED, i);
+        }
+        let mut builder_a = scene_builder.children_of(Id::new(3));
+        for i in 0..3 {
+            builder_a.add(Rect::UNBOUNDED, i);
+        }
+        let mut builder_b = scene_builder.children_of(Id::new(5));
+        for i in 0..2 {
+            builder_b.add(Rect::UNBOUNDED, i);
+        }
+
+        assert_eq!(0, scene.depth(Id::ROOT));
+        assert_eq!(1, scene.depth(Id::new(1)));
+        assert_eq!(2, scene.depth(Id::new(4)));
+        assert_eq!(3, scene.depth(Id::new(8)));
     }
 }
