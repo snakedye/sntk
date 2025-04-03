@@ -13,7 +13,7 @@ impl Paintable for Cross {
     fn paint(&self, rect: &scene::rect::Rect, scene: &mut sntk::widget::Scene) {
         let width = 10.;
         let len = rect.w.max(rect.h);
-        scene.push(*rect, sntk_core::shader::SntkShader::empty());
+        scene.add(*rect, sntk_core::shader::SntkShader::empty());
         let mut scene = scene.group();
         let fill = Fill::default().color((0, 0, 0, 1.)).radii([5.; 4]);
 
@@ -23,7 +23,7 @@ impl Paintable for Cross {
 
         let angle = 90. - (rect.h / rect.w).atan() * 180. / std::f32::consts::PI;
 
-        scene.push(
+        scene.add(
             bar,
             sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
                 angle,
@@ -31,7 +31,7 @@ impl Paintable for Cross {
                 rect.y + rect.h / 2.,
             )),
         );
-        scene.push(
+        scene.add(
             bar,
             sntk_core::shader::SntkShader::quad(fill).transform(transform.post_rotate_at(
                 -angle,

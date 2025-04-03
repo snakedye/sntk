@@ -1,4 +1,4 @@
-use std::{any::Any, sync::Weak};
+use std::sync::Weak;
 
 use renderer::{
     scene::{rect::Rect, shader::Shader},
@@ -16,14 +16,13 @@ pub struct SntkShader {
 
 #[derive(PartialEq, Clone, Debug, Default)]
 pub enum SntkShaderType {
-    Quad(rectangle::Fill),
-    StrokeQuad(rectangle::Border),
-    Text(TextBuffer),
     #[default]
     Empty,
     Clear,
-    // Surface,
-    Func(Function),
+    Quad(rectangle::Fill),
+    StrokeQuad(rectangle::Border),
+    Text(TextBuffer),
+    CustomShader(CustomShader),
 }
 
 impl SntkShader {
@@ -45,9 +44,9 @@ impl SntkShader {
     pub fn clear() -> Self {
         Self::new(SntkShaderType::Clear, Transform::identity())
     }
-    pub fn func(func: Function) -> Self {
+    pub fn custom(custom_shader: CustomShader) -> Self {
         Self {
-            shader: SntkShaderType::Func(func),
+            shader: SntkShaderType::CustomShader(custom_shader),
             transform: Transform::identity(),
         }
     }
@@ -60,7 +59,7 @@ impl SntkShader {
             SntkShaderType::Quad(shader) => shader,
             SntkShaderType::StrokeQuad(shader) => shader,
             SntkShaderType::Text(shader) => shader,
-            SntkShaderType::Func(shader) => shader,
+            SntkShaderType::CustomShader(shader) => shader,
             SntkShaderType::Clear => &ClearShader,
             // Self::Surface => &SurfaceShader,
             SntkShaderType::Empty => &(),
@@ -93,32 +92,31 @@ impl From<ClearShader> for SntkShader {
 }
 
 #[derive(Clone, Debug)]
-pub struct Function {
-    data: Weak<dyn Any>,
-    func: fn(&dyn Any, &mut Canvas, Rect),
+pub struct CustomShader {
+    shader: Weak<dyn for<'a> Shader<Canvas<'a>> + 'static>,
 }
 
-impl PartialEq for Function {
+impl PartialEq for CustomShader {
     fn eq(&self, other: &Self) -> bool {
-        self.func == other.func && self.data.ptr_eq(&other.data)
+        Weak::ptr_eq(&self.shader, &other.shader)
     }
 }
 
-impl Function {
-    pub fn new(data: Weak<dyn Any>, func: fn(&dyn Any, &mut Canvas, Rect)) -> Self {
-        Self { data, func }
+impl CustomShader {
+    pub fn new(shader: Weak<dyn for<'a> Shader<Canvas<'a>> + 'static>) -> Self {
+        Self { shader }
     }
 }
 
-impl Shader<Canvas<'_>> for Function {
+impl Shader<Canvas<'_>> for CustomShader {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: Rect) {
-        if let Some(data) = Weak::upgrade(&self.data) {
-            (self.func)(data.as_ref(), canvas, rect)
+        if let Some(shader) = self.shader.upgrade() {
+            shader.clear(canvas, rect);
         }
     }
     fn paint(&self, canvas: &mut Canvas<'_>, rect: Rect) {
-        if let Some(data) = Weak::upgrade(&self.data) {
-            (self.func)(data.as_ref(), canvas, rect)
+        if let Some(shader) = self.shader.upgrade() {
+            shader.paint(canvas, rect);
         }
     }
     fn is_opaque(&self) -> bool {
@@ -130,8 +128,6 @@ impl Shader<Canvas<'_>> for SntkShader {
     fn clear(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
         let old_transform = canvas.transform();
         let transform = self.transform;
-        // let invert_transform = transform.invert().unwrap();
-
         canvas.set_transform(canvas.transform().pre_concat(transform));
         self.as_shader().clear(canvas, rect);
         canvas.set_transform(old_transform);
@@ -139,8 +135,6 @@ impl Shader<Canvas<'_>> for SntkShader {
     fn paint(&self, canvas: &mut Canvas<'_>, rect: renderer::scene::rect::Rect) {
         let old_transform = canvas.transform();
         let transform = self.transform;
-        // let invert_transform = transform.invert().unwrap();
-
         canvas.set_transform(canvas.transform().pre_concat(transform));
         self.as_shader().paint(canvas, rect);
         canvas.set_transform(old_transform);

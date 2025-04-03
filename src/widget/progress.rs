@@ -126,10 +126,10 @@ where
         bc.max
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
-        scene.push(*rect, SntkShader::empty());
+        scene.add(*rect, SntkShader::empty());
         let mut scene = scene.group();
-        scene.push(*rect, self.style.background(rect).into());
-        scene.push(
+        scene.add(*rect, self.style.background(rect).into());
+        scene.add(
             throught_rect(self.lens.cache(), rect),
             self.style
                 .throught(&throught_rect(self.lens.cache(), rect))

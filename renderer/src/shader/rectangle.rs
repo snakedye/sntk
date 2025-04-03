@@ -67,92 +67,31 @@ impl Border {
 
 pub(crate) fn path(mut pb: PathBuilder, rect: Rect, radii: [f32; 4]) -> Option<Path> {
     let Rect { x, y, w, h } = rect;
+    let [tl, tr, br, bl] = radii.map(|r| r.min(w).min(h));
 
-    let mut cursor = Point::new(x, y);
+    pb.move_to(x, y + tl);
 
-    let [tl, tr, br, bl] = radii.map(|r| r.min(rect.w).min(rect.h));
+    // Top left corner
+    pb.cubic_to(x, y + tl, x, y, x + tl, y);
 
-    // Positioning the cursor
-    cursor.y += tl;
-    pb.move_to(cursor.x, cursor.y);
+    // Top edge
+    pb.line_to(x + w - tr, y);
 
-    // Drawing the outline
-    pb.cubic_to(
-        cursor.x,
-        cursor.y,
-        cursor.x,
-        cursor.y - tl,
-        {
-            cursor.x += tl;
-            cursor.x
-        },
-        {
-            cursor.y -= tl;
-            cursor.y
-        },
-    );
-    pb.line_to(
-        {
-            cursor.x = x + w - tr;
-            cursor.x
-        },
-        cursor.y,
-    );
-    pb.cubic_to(
-        cursor.x,
-        cursor.y,
-        cursor.x + tr,
-        cursor.y,
-        {
-            cursor.x += tr;
-            cursor.x
-        },
-        {
-            cursor.y += tr;
-            cursor.y
-        },
-    );
-    pb.line_to(cursor.x, {
-        cursor.y = y + h - br;
-        cursor.y
-    });
-    pb.cubic_to(
-        cursor.x,
-        cursor.y,
-        cursor.x,
-        cursor.y + br,
-        {
-            cursor.x -= br;
-            cursor.x
-        },
-        {
-            cursor.y += br;
-            cursor.y
-        },
-    );
-    pb.line_to(
-        {
-            cursor.x = x + bl;
-            cursor.x
-        },
-        cursor.y,
-    );
-    pb.cubic_to(
-        cursor.x,
-        cursor.y,
-        cursor.x - bl,
-        cursor.y,
-        {
-            cursor.x -= bl;
-            cursor.x
-        },
-        {
-            cursor.y -= bl;
-            cursor.y
-        },
-    );
+    // Top right corner
+    pb.cubic_to(x + w - tr, y, x + w, y, x + w, y + tr);
 
-    // Closing path
+    // Right edge
+    pb.line_to(x + w, y + h - br);
+
+    // Bottom right corner
+    pb.cubic_to(x + w, y + h - br, x + w, y + h, x + w - br, y + h);
+
+    // Bottom edge
+    pb.line_to(x + bl, y + h);
+
+    // Bottom left corner
+    pb.cubic_to(x + bl, y + h, x, y + h, x, y + h - bl);
+
     pb.close();
     pb.finish()
 }
@@ -169,7 +108,7 @@ impl<'a> Shader<Canvas<'a>> for Fill {
                 anti_alias: true,
                 force_hq_pipeline: false,
             };
-            canvas.fill_path(path, paint, tiny_skia::Transform::identity());
+            canvas.fill(path, paint, tiny_skia::Transform::identity());
         }
     }
     fn clear(&self, canvas: &mut Canvas<'a>, rect: scene::rect::Rect) {
@@ -180,7 +119,7 @@ impl<'a> Shader<Canvas<'a>> for Fill {
                 anti_alias: false,
                 force_hq_pipeline: false,
             };
-            canvas.fill_path(path, paint, tiny_skia::Transform::identity());
+            canvas.fill(path, paint, tiny_skia::Transform::identity());
         }
     }
 }
@@ -200,7 +139,7 @@ impl<'a> Shader<Canvas<'a>> for Border {
             let mut stroke = Stroke::default();
             stroke.line_cap = tiny_skia::LineCap::Square;
             stroke.width = self.width;
-            canvas.stroke_path(
+            canvas.stroke(
                 path,
                 &stroke,
                 paint,

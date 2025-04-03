@@ -44,7 +44,7 @@ mod tests {
                 .color((223, 224, 92, 1.))
                 .radii([0.; 4]);
 
-            builder.push(Rect::new(i as f32, 0., width as f32, 100.), rect);
+            builder.add(Rect::new(i as f32, 0., width as f32, 100.), rect);
         }
 
         let mut pixmap = Pixmap::new(500, 100).unwrap();
@@ -70,7 +70,7 @@ mod tests {
                 .color((223, 224, 92, 1.))
                 .radii([0.; 4]);
 
-            builder.push(Rect::new(i as f32, 0., width as f32, 100.), rect);
+            builder.add(Rect::new(i as f32, 0., width as f32, 100.), rect);
         }
 
         let mut pixmap = Pixmap::new(500, 100).unwrap();
@@ -91,7 +91,7 @@ mod tests {
                     .radii([0.; 4]);
             }
 
-            builder.push(Rect::new(i as f32, 0., width as f32, 100.), rect);
+            builder.add(Rect::new(i as f32, 0., width as f32, 100.), rect);
         }
 
         scene.paint(&mut canvas);
@@ -112,7 +112,7 @@ mod tests {
 
         let mut builder = scene.builder();
 
-        builder.push(Rect::new(0., 0., 500., 100.), bg);
+        builder.add(Rect::new(0., 0., 500., 100.), bg);
 
         let width = 50;
 
@@ -121,7 +121,7 @@ mod tests {
                 .color((223, 224, 92, 1.))
                 .radii([0.; 4]);
 
-            builder.push(Rect::new(i as f32, 0., width as f32, 100.), rect);
+            builder.add(Rect::new(i as f32, 0., width as f32, 100.), rect);
         }
 
         let mut pixmap = Pixmap::new(500, 100).unwrap();
@@ -132,7 +132,7 @@ mod tests {
 
         let mut builder = scene.builder();
 
-        builder.push(Rect::new(0., 0., 500., 100.), bg);
+        builder.add(Rect::new(0., 0., 500., 100.), bg);
 
         for i in (0..(500 - width)).step_by(100) {
             let rect;
@@ -144,7 +144,7 @@ mod tests {
                     .radii([0.; 4]);
             }
 
-            builder.push(Rect::new(i as f32, 0., width as f32, 100.), rect);
+            builder.add(Rect::new(i as f32, 0., width as f32, 100.), rect);
         }
 
         scene.clear(&mut canvas);
@@ -183,7 +183,7 @@ mod tests {
             Rect::new(10., 20., 100., 35.),
             Rect::new(100., 50., 100., 35.),
         ] {
-            builder.push(rect, text_buf.clone());
+            builder.add(rect, text_buf.clone());
         }
 
         scene.full_paint(&mut canvas);

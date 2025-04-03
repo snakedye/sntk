@@ -8,7 +8,7 @@ use sntk_core::{
     shader::SntkShader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
-    ChangeFlags, MouseButton, Pointer, WindowState,
+    ChangeFlags, LifeCycle, MouseButton, Pointer, WindowState,
 };
 use vanilla::{
     shell::toplevel::TopLevelHandler,
@@ -139,10 +139,11 @@ impl<T> TopLevel<T> {
         if flags.contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(cx, data)
         }
-        if flags.intersects(ChangeFlags::STYLE) {
-            flags |=
-                self.widget
-                    .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
+        let lifecycle = LifeCycle::from_bits_truncate(flags.bits());
+        if !lifecycle.is_empty() {
+            flags |= self
+                .widget
+                .lifecycle(&lifecycle, &Identifiers::new(), cx, data);
         }
         if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.size;
@@ -206,7 +207,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
         if configure.new_size.0.zip(configure.new_size.1).is_none() {
             self.size = size;
             flags = self.lifecycle(
-                sntk_core::LifeCycle::WidgetAdded,
+                sntk_core::LifeCycle::all(),
                 ChangeFlags::LAYOUT | ChangeFlags::PAINT,
                 &mut context,
                 &mut cx.data,
@@ -248,7 +249,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
 
         let mut scene = self.scene.builder();
 
-        scene.push(
+        scene.add(
             scene::rect::Rect::new(
                 0.,
                 0.,
@@ -265,7 +266,7 @@ impl<T> TopLevelHandler<WaylandContext<T>> for TopLevel<T> {
                 w as f32,
                 h as f32,
             ),
-            &mut scene.fork(),
+            &mut scene.children(),
         );
 
         scene.finish();

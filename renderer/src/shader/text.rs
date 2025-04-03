@@ -131,7 +131,7 @@ impl Shader<Canvas<'_>> for TextBuffer {
                         anti_alias: true,
                         force_hq_pipeline: true,
                     };
-                    canvas.fill_path(
+                    canvas.fill(
                         path,
                         paint,
                         tiny_skia::Transform::from_translate(glyph.x as f32, glyph.y as f32),

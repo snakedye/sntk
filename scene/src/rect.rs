@@ -10,6 +10,15 @@ pub struct Point<T = f32> {
     pub y: T,
 }
 
+impl<T> From<Point<T>> for Rect<T>
+where
+    T: Default,
+{
+    fn from(Point { x, y }: Point<T>) -> Self {
+        Rect::new(x, y, T::default(), T::default())
+    }
+}
+
 impl<T> Point<T> {
     pub const fn new(x: T, y: T) -> Point<T> {
         Self { x, y }
@@ -103,6 +112,10 @@ impl Rect {
 
     pub fn ceil(&self) -> Rect {
         Rect::new(self.x.floor(), self.y.floor(), self.w.ceil(), self.h.ceil())
+    }
+
+    pub fn center(&self) -> Point {
+        Point::new(self.x + self.w / 2., self.y + self.h / 2.)
     }
 
     pub fn to_int(&self) -> Rect<i32> {

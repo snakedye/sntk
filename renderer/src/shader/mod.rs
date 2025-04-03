@@ -98,7 +98,7 @@ impl<'a> Shader<Canvas<'a>> for Color {
     fn paint(&self, canvas: &mut Canvas<'a>, rect: Rect) {
         let pb = canvas.get_path_builder();
         if let Some(path) = rectangle::path(pb, rect, [0.; 4]) {
-            canvas.fill_path(
+            canvas.fill(
                 path,
                 Paint {
                     shader: tiny_skia::Shader::SolidColor(self.0),
@@ -122,7 +122,7 @@ impl<'a> Shader<Canvas<'a>> for ClearShader {
     fn paint(&self, canvas: &mut Canvas<'a>, rect: Rect) {
         let pb = canvas.get_path_builder();
         if let Some(path) = rectangle::path(pb, rect, [0.; 4]) {
-            canvas.fill_path(
+            canvas.fill(
                 path,
                 Paint {
                     shader: tiny_skia::Shader::SolidColor(tiny_skia::Color::TRANSPARENT),

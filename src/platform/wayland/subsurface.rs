@@ -7,7 +7,7 @@ use sntk_core::{
     shader::SntkShader,
     style::identity::Identifiers,
     widget::{BoxConstraints, Widget},
-    ChangeFlags, MouseButton, Pointer, WindowState,
+    ChangeFlags, LifeCycle, MouseButton, Pointer, WindowState,
 };
 
 use scene::{
@@ -141,10 +141,11 @@ impl<T> Subsurface<T> {
         if flags.contains(ChangeFlags::UPDATE) {
             flags |= self.widget.update(cx, data)
         }
-        if flags.intersects(ChangeFlags::STYLE) {
-            flags |=
-                self.widget
-                    .lifecycle(&sntk_core::LifeCycle::Style, &Identifiers::new(), cx, data)
+        let lifecycle = LifeCycle::from_bits_truncate(flags.bits());
+        if !lifecycle.is_empty() {
+            flags |= self
+                .widget
+                .lifecycle(&lifecycle, &Identifiers::new(), cx, data);
         }
         if flags.contains(ChangeFlags::LAYOUT) {
             let Size { w, h } = self.surface_size;
@@ -210,7 +211,7 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
 
         if configure.new_size.is_none() {
             flags |= self.lifecycle(
-                sntk_core::LifeCycle::WidgetAdded,
+                sntk_core::LifeCycle::all(),
                 ChangeFlags::empty(),
                 &mut context,
                 &mut cx.data,
@@ -256,9 +257,9 @@ impl<T> SubsurfaceHandler<WaylandContext<T>> for Subsurface<T> {
             self.surface_size.h as f32,
         );
 
-        scene.push(root, SntkShader::clear());
+        scene.add(root, SntkShader::clear());
 
-        self.widget.paint(&root, &mut scene.fork());
+        self.widget.paint(&root, &mut scene.children());
 
         scene.finish();
 

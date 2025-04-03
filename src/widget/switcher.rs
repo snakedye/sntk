@@ -38,8 +38,8 @@ where
     }
     fn paint(&self, rect: &Rect, scene: &mut Scene) {
         if self.lens.cache() {
-            scene.push(*rect, SntkShader::empty());
-            scene.map(|mut scene| self.widget.paint(rect, &mut scene))
+            scene.add(*rect, SntkShader::empty());
+            scene.build(|mut scene| self.widget.paint(rect, &mut scene))
         } else {
             self.widget.paint(rect, scene);
         }
@@ -104,7 +104,7 @@ where
         cx: &mut Context<T>,
         data: &T,
     ) -> ChangeFlags {
-        if let LifeCycle::WidgetAdded = event {
+        if event.contains(LifeCycle::WIDGET_ADDED) {
             self.lens.read(data);
             self.widget.lifecycle(event, idents, cx, data)
         } else {

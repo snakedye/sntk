@@ -56,10 +56,12 @@ impl<L> Toggle<L> {
     where
         L: Lens<T, bool>,
     {
+        let mut animation = keyframes![(0.0, 0., keyframe::functions::EaseInCubic), (1.0, 150.,)];
+        animation.advance_to(f64::MAX);
         Pod::new(Self {
             style: ToggleStyle::default(),
             lens: Memoize::new(lens),
-            animation: keyframes![(0.0, 0., keyframe::functions::EaseInCubic), (1.0, 150.,)],
+            animation,
         })
     }
 
@@ -131,7 +133,7 @@ where
     }
     fn lifecycle(
         &mut self,
-        event: &LifeCycle,
+        _event: &LifeCycle,
         idents: &Identifiers,
         _cx: &mut Context<T>,
         data: &T,
@@ -150,10 +152,6 @@ where
                 ChangeFlags::STYLE | ChangeFlags::READ
             })
             .unwrap_or(ChangeFlags::READ);
-        if let LifeCycle::WidgetAdded = event {
-            self.animation.advance_to(f64::MAX);
-            return flags | ChangeFlags::ANIMATE;
-        }
         return flags;
     }
     fn layout(&mut self, bc: &BoxConstraints, _cx: &mut Context<T>) -> Size {
@@ -169,7 +167,7 @@ where
             Padding::new(Painter::new(handle_renderer))
                 .padding(self.style.padding.map(|u| u as f32)),
         );
-        scene.push(*rect, SntkShader::empty());
+        scene.add(*rect, SntkShader::empty());
         Widget::<()>::paint(&toggle, rect, &mut scene.group())
     }
 }
